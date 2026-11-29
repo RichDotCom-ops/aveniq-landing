@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aveniq – Sketch it. Organize it. Ship it.</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fdfcf8;--dot:#d9d6c8;--ink:#1d2b22;--mut:#566259;--g:#2f9e44;--b:#2f6fdb;--r:#e8590c;--y:#fff3a3;--card:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b2420;--dot:#2c3a33;--ink:#f1f5ee;--mut:#a9b8ad;--card:#222d27;--y:#6d6322}}
+:root[data-theme="dark"]{--bg:#1b2420;--dot:#2c3a33;--ink:#f1f5ee;--mut:#a9b8ad;--card:#222d27;--y:#6d6322}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);background-image:radial-gradient(var(--dot) 1.5px,transparent 1.5px);background-size:26px 26px;color:var(--ink);font-family:"Patrick Hand","Segoe Print","Comic Sans MS",cursive;font-size:19px;line-height:1.45;overflow-x:hidden}
+h1,h2,h3,.hd{font-family:Caveat,"Segoe Print","Comic Sans MS",cursive;line-height:1;margin:0}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+.sk{border:2.5px solid var(--ink);border-radius:18px 6px 20px 8px/8px 20px 6px 18px;background:var(--card)}
+nav{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:2.5px dashed var(--ink)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:62px}
+.logo{font-family:Caveat,cursive;font-size:34px;font-weight:700;display:flex;gap:8px;align-items:center}
+.logo i{color:var(--g);font-style:normal;display:inline-block;animation:spin 9s linear infinite}
+.links{display:flex;gap:22px;align-items:center}
+.btn{display:inline-block;font-family:Caveat,cursive;font-size:25px;font-weight:700;background:var(--g);color:#fff;padding:8px 22px;border:2.5px solid var(--ink);border-radius:14px 5px 16px 6px/6px 16px 5px 14px;box-shadow:4px 4px 0 var(--ink);cursor:pointer;transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translate(-2px,-2px) rotate(-1deg);box-shadow:7px 7px 0 var(--ink)}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.btn.sm{font-size:20px;padding:4px 14px;box-shadow:3px 3px 0 var(--ink)}
+.btn.alt{background:var(--card);color:var(--ink)}
+.hero{display:grid;grid-template-columns:1.05fr 1fr;gap:34px;align-items:center;padding:54px 0 30px}
+h1{font-size:clamp(46px,7vw,82px);letter-spacing:-1px;margin-bottom:16px}
+h2{font-size:clamp(38px,5vw,58px);margin-bottom:8px}
+.mk{position:relative;display:inline-block;color:var(--g)}
+.mk svg{position:absolute;left:-2%;bottom:-14px;width:104%;height:16px;overflow:visible}
+.ul{fill:none;stroke:var(--r);stroke-width:5;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.1s .6s ease-out forwards}
+.sub{color:var(--mut);font-size:22px;max-width:480px;margin:0 0 26px}
+.tag{display:inline-block;background:var(--y);padding:2px 14px;transform:rotate(-2deg);font-size:20px;margin-bottom:14px;border:2px solid var(--ink);border-radius:4px}
+.board{padding:16px;transform:rotate(1.2deg);animation:float 6s ease-in-out infinite;position:relative}
+.tape{position:absolute;top:-14px;left:50%;width:90px;height:26px;background:rgba(255,220,100,.7);transform:translateX(-50%) rotate(-3deg);border:1.5px solid rgba(0,0,0,.2)}
+.bar{display:flex;gap:6px;align-items:center;margin-bottom:12px}.bar b{width:11px;height:11px;border-radius:50%;border:2px solid var(--ink)}.bar .btn{margin-left:auto}
+.pane{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.box{padding:12px;min-height:210px;font-size:17px}.box h3{font-size:28px;margin-bottom:6px}
+.box ul{margin:0;padding:0;list-style:none}
+.box li{margin:6px 0;opacity:0;transform:translateX(-12px);animation:in .5s forwards}
+.box li.d:before{content:"☐ "}
+.plan li:before{content:"● ";color:var(--g)}.plan li.w:before{color:var(--r)}
+section{padding:60px 0}
+.lead{color:var(--mut);font-size:22px;margin:0 0 26px}
+.two{display:grid;grid-template-columns:1fr 80px 1fr;gap:10px;align-items:center}
+.panel{padding:22px;min-height:230px}
+.sticky{background:var(--y);padding:18px;transform:rotate(-4deg);box-shadow:5px 7px 0 rgba(0,0,0,.18);max-width:250px;font-family:Caveat,cursive;font-size:30px;line-height:1.2;color:#2a2400;animation:wob 4s ease-in-out infinite}
+.arr{width:70px;animation:nudge 1.4s infinite}.arr path{fill:none;stroke:var(--g);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.sec{margin:10px 0}.sec b{font-family:Caveat,cursive;font-size:28px;color:var(--g)}.sec.w b{color:var(--r)}.sec span{display:block;color:var(--mut)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.card{padding:22px;transition:transform .25s}.card:nth-child(odd){transform:rotate(-1deg)}.card:nth-child(even){transform:rotate(1deg)}
+.card:hover{transform:rotate(0) translateY(-8px)}
+.card h3{font-size:34px;margin-bottom:4px}
+.num{display:inline-grid;place-items:center;width:46px;height:46px;border:3px solid var(--b);border-radius:50%;font-family:Caveat,cursive;font-size:32px;font-weight:700;color:var(--b);margin-bottom:6px}
+.ico{font-size:38px}
+.pad{position:relative;padding:12px}
+canvas{display:block;width:100%;height:320px;background:var(--card);touch-action:none;cursor:crosshair;border-radius:14px 5px 16px 6px/6px 16px 5px 14px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.sw{width:30px;height:30px;border-radius:50%;border:3px solid var(--ink);cursor:pointer;padding:0}.sw.on{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ink)}
+.hint{position:absolute;top:40px;left:50%;transform:translateX(-50%);font-family:Caveat,cursive;font-size:32px;color:var(--mut);pointer-events:none;transition:opacity .4s;text-align:center}
+.price{display:grid;grid-template-columns:repeat(2,1fr);gap:28px;max-width:740px;margin:0 auto}
+.price .card{padding:26px}.big{font-family:Caveat,cursive;font-size:60px;font-weight:700;line-height:1}.big small{font-size:24px;font-weight:400}
+.price ul{list-style:none;padding:0;margin:14px 0 20px}.price li:before{content:"✓ ";color:var(--g);font-weight:bold}
+.price .btn{display:block;text-align:center}
+.pro{background:var(--y);color:#2a2400;border-color:#2a2400}.pro .btn{background:var(--g)}
+footer{border-top:2.5px dashed var(--ink);padding:30px 0;margin-top:30px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center}
+.rv{opacity:0;transform:translateY(30px);transition:opacity .7s,transform .7s}.rv.on{opacity:1;transform:none}
+@keyframes in{to{opacity:1;transform:none}}@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes float{50%{transform:rotate(1.2deg) translateY(-12px)}}@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes wob{50%{transform:rotate(-1.5deg) translateY(-6px)}}@keyframes nudge{50%{transform:translateX(10px)}}
+@media(max-width:820px){.hero,.two,.grid3,.price{grid-template-columns:1fr}.arr{transform:rotate(90deg);margin:0 auto}.links a:not(.btn){display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv,.box li{opacity:1;transform:none}.ul{stroke-dashoffset:0}}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><a class="logo" href="#top"><i>✦</i>Aveniq</a><div class="links"><a href="#how">How it works</a><a href="#doodle">Canvas</a><a href="#pricing">Pricing</a><a class="btn sm" href="#doodle">Open blank canvas →</a></div></div></nav>
+<main id="top" class="wrap">
+<div class="hero">
+ <div>
+  <span class="tag">✏️ for teams who hate post-meeting busywork</span>
+  <h1>Scribble the chaos. Get a <span class="mk">clean plan<svg viewBox="0 0 200 10" preserveAspectRatio="none"><path class="ul" pathLength="1" d="M2 6 C40 1 80 9 120 4 S180 6 198 3"/></svg></span> in 10 seconds.</h1>
+  <p class="sub">Your whole workflow on one single screen. No folders, no templates, no switching views. Dump your notes and sketches, hit one button, and Aveniq pulls out the decisions, tasks and blockers.</p>
+  <a class="btn" href="#doodle">Try the live canvas – no sign-up →</a>
+ </div>
+ <div class="sk board"><div class="tape"></div>
+  <div class="bar"><b style="background:#f25f57"></b><b style="background:#fdbc2e"></b><b style="background:#28c840"></b><button class="btn sm" id="org">Organize Plan</button></div>
+  <div class="pane">
+   <div class="sk box"><h3>Messy notes</h3><ul><li class="d" style="animation-delay:.3s">Build dashboard</li><li class="d" style="animation-delay:.6s">Fix mobile bugs</li><li class="d" style="animation-delay:.9s">Launch next week?</li><li class="d" style="animation-delay:1.2s">@team review design</li><li class="d" style="animation-delay:1.5s">API is slow…</li></ul></div>
+   <div class="sk box"><h3>Project plan</h3><ul class="plan" id="plan"></ul></div>
+  </div>
+ </div>
+</div>
+
+<section class="rv"><h2>From chaos… to clarity ✨</h2><p class="lead">Same meeting. Totally different Monday.</p>
+<div class="two">
+ <div class="sk panel"><h3 class="hd" style="font-size:36px;margin-bottom:12px">Before</h3><div class="sticky">☐ Fix bugs??<br>☐ Launch soon…<br>☐ Call team</div></div>
+ <svg class="arr" viewBox="0 0 70 40"><path d="M4 20 C20 14 40 26 64 20 M50 8 L65 20 L50 32"/></svg>
+ <div class="sk panel"><h3 class="hd" style="font-size:36px;margin-bottom:6px">After</h3><div class="sec"><b>Decisions made</b><span>Launch next week</span></div><div class="sec"><b>Action items</b><span>Build dashboard, fix mobile bugs</span></div><div class="sec w"><b>Blockers</b><span>API delays</span></div></div>
+</div></section>
+
+<section id="how" class="rv"><h2>Three steps. That’s the whole thing.</h2><p class="lead">No tutorial. No onboarding call. Just momentum.</p>
+<div class="grid3">
+ <div class="sk card"><div class="num">1</div><h3>Dump it all in</h3><p>Typed notes, rough sketches, half-finished thoughts. Aveniq doesn’t judge.</p></div>
+ <div class="sk card"><div class="num">2</div><h3>Click once</h3><p>Hit “Organize Plan” and watch tasks and decisions snap into place.</p></div>
+ <div class="sk card"><div class="num">3</div><h3>Share a link</h3><p>Send one clean link to Slack, Notion or email. Done. 🚀</p></div>
+</div></section>
+
+<section id="doodle" class="rv"><div class="sk pad"><div class="hint" id="hint">↓ start drawing anywhere ↓</div><canvas id="cv"></canvas></div>
+<div class="tools"><button class="sw on" data-c="ink" style="background:var(--ink)" aria-label="Ink"></button><button class="sw" data-c="#2f9e44" style="background:#2f9e44" aria-label="Green"></button><button class="sw" data-c="#2f6fdb" style="background:#2f6fdb" aria-label="Blue"></button><button class="sw" data-c="#e8590c" style="background:#e8590c" aria-label="Orange"></button><button class="btn sm alt" id="clr">Clear</button></div>
+</section>
+
+<section id="pricing" class="rv"><h2 style="text-align:center">Pricing you don’t have to think about.</h2><p class="lead" style="text-align:center">Start free. Upgrade when you’re hooked.</p>
+<div class="price">
+ <div class="sk card"><h3>Free</h3><div class="big">$0 <small>/ forever</small></div><ul><li>Unlimited personal canvases</li><li>Basic export</li></ul><a class="btn alt" href="#doodle">Start for free</a></div>
+ <div class="sk card pro"><h3>Pro</h3><div class="big">$9 <small>/ month</small></div><ul><li>Unlimited saved canvases</li><li>Slack &amp; Notion one-click sync</li></ul><a class="btn" href="#doodle">Upgrade to Pro</a></div>
+</div></section>
+</main>
+<footer><div class="wrap"><a class="logo" href="#top"><i>✦</i>Aveniq</a><span>Privacy Policy · Terms of Service · support@aveniq.com</span><span class="hd" style="font-size:30px">Think it. Sketch it. Ship it.</span></div></footer>
+<script>
+(function(){
+var items=[["Decision: launch next week"],["Action: build dashboard"],["Action: fix mobile bugs"],["Action: @team review design"],["Blocker: API delays","w"]],plan=document.getElementById("plan");
+function run(){plan.innerHTML="";items.forEach(function(it,i){var li=document.createElement("li");li.textContent=it[0];if(it[1])li.className="w";li.style.animationDelay=(i*.35)+"s";plan.appendChild(li)})}
+setTimeout(run,2200);document.getElementById("org").addEventListener("click",run);
+var io=new IntersectionObserver(function(e){e.forEach(function(x){if(x.isIntersecting){x.target.classList.add("on");io.unobserve(x.target)}})},{threshold:.12});
+document.querySelectorAll(".rv").forEach(function(el){io.observe(el)});
+var cv=document.getElementById("cv"),cx=cv.getContext("2d"),col="ink",down=false,hint=document.getElementById("hint");
+function size(){var r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;cx.scale(d,d);cx.lineWidth=4;cx.lineCap="round";cx.lineJoin="round"}
+size();window.addEventListener("resize",size);
+function pos(e){var r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
+function colr(){return col==="ink"?getComputedStyle(document.body).color:col}
+cv.addEventListener("pointerdown",function(e){down=true;hint.style.opacity=0;cv.setPointerCapture(e.pointerId);var p=pos(e);cx.strokeStyle=colr();cx.beginPath();cx.moveTo(p[0],p[1]);cx.lineTo(p[0]+.1,p[1]+.1);cx.stroke()});
+cv.addEventListener("pointermove",function(e){if(!down)return;var p=pos(e);cx.lineTo(p[0],p[1]);cx.stroke();cx.beginPath();cx.moveTo(p[0],p[1])});
+["pointerup","pointercancel"].forEach(function(t){cv.addEventListener(t,function(){down=false})});
+document.querySelectorAll(".sw").forEach(function(b){b.addEventListener("click",function(){col=b.dataset.c;document.querySelectorAll(".sw").forEach(function(x){x.classList.remove("on")});b.classList.add("on")})});
+document.getElementById("clr").addEventListener("click",function(){cx.clearRect(0,0,cv.width,cv.height);hint.style.opacity=1});
+})();
+</script>
+</body>
+</html>
