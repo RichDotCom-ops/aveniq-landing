@@ -3,140 +3,227 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Aveniq – Sketch it. Organize it. Ship it.</title>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<title>Aveniq – Messy meeting notes into a clear plan</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#fdfcf8;--dot:#d9d6c8;--ink:#1d2b22;--mut:#566259;--g:#2f9e44;--b:#2f6fdb;--r:#e8590c;--y:#fff3a3;--card:#fff;
+:root{--bg:#fff;--card:#fff;--soft:#f6f8f6;--ink:#0f1f14;--mut:#5d6b62;--line:#e3e8e4;--g:#16803c;--g2:#22c55e;--r:#d9480f;--b:#2563eb;--y:#fff3a3;--dot:#dfe5e0;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b2420;--dot:#2c3a33;--ink:#f1f5ee;--mut:#a9b8ad;--card:#222d27;--y:#6d6322}}
-:root[data-theme="dark"]{--bg:#1b2420;--dot:#2c3a33;--ink:#f1f5ee;--mut:#a9b8ad;--card:#222d27;--y:#6d6322}
-*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:70px}
-body{margin:0;background:var(--bg);background-image:radial-gradient(var(--dot) 1.5px,transparent 1.5px);background-size:26px 26px;color:var(--ink);font-family:"Patrick Hand","Segoe Print","Comic Sans MS",cursive;font-size:19px;line-height:1.45;overflow-x:hidden}
-h1,h2,h3,.hd{font-family:Caveat,"Segoe Print","Comic Sans MS",cursive;line-height:1;margin:0}
-a{color:inherit;text-decoration:none}
-.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
-.sk{border:2.5px solid var(--ink);border-radius:18px 6px 20px 8px/8px 20px 6px 18px;background:var(--card)}
-nav{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:2.5px dashed var(--ink)}
-nav .wrap{display:flex;align-items:center;justify-content:space-between;height:62px}
-.logo{font-family:Caveat,cursive;font-size:34px;font-weight:700;display:flex;gap:8px;align-items:center}
-.logo i{color:var(--g);font-style:normal;display:inline-block;animation:spin 9s linear infinite}
-.links{display:flex;gap:22px;align-items:center}
-.btn{display:inline-block;font-family:Caveat,cursive;font-size:25px;font-weight:700;background:var(--g);color:#fff;padding:8px 22px;border:2.5px solid var(--ink);border-radius:14px 5px 16px 6px/6px 16px 5px 14px;box-shadow:4px 4px 0 var(--ink);cursor:pointer;transition:transform .15s,box-shadow .15s}
-.btn:hover{transform:translate(-2px,-2px) rotate(-1deg);box-shadow:7px 7px 0 var(--ink)}
-.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
-.btn.sm{font-size:20px;padding:4px 14px;box-shadow:3px 3px 0 var(--ink)}
-.btn.alt{background:var(--card);color:var(--ink)}
-.hero{display:grid;grid-template-columns:1.05fr 1fr;gap:34px;align-items:center;padding:54px 0 30px}
-h1{font-size:clamp(46px,7vw,82px);letter-spacing:-1px;margin-bottom:16px}
-h2{font-size:clamp(38px,5vw,58px);margin-bottom:8px}
-.mk{position:relative;display:inline-block;color:var(--g)}
-.mk svg{position:absolute;left:-2%;bottom:-14px;width:104%;height:16px;overflow:visible}
-.ul{fill:none;stroke:var(--r);stroke-width:5;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.1s .6s ease-out forwards}
-.sub{color:var(--mut);font-size:22px;max-width:480px;margin:0 0 26px}
-.tag{display:inline-block;background:var(--y);padding:2px 14px;transform:rotate(-2deg);font-size:20px;margin-bottom:14px;border:2px solid var(--ink);border-radius:4px}
-.board{padding:16px;transform:rotate(1.2deg);animation:float 6s ease-in-out infinite;position:relative}
-.tape{position:absolute;top:-14px;left:50%;width:90px;height:26px;background:rgba(255,220,100,.7);transform:translateX(-50%) rotate(-3deg);border:1.5px solid rgba(0,0,0,.2)}
-.bar{display:flex;gap:6px;align-items:center;margin-bottom:12px}.bar b{width:11px;height:11px;border-radius:50%;border:2px solid var(--ink)}.bar .btn{margin-left:auto}
-.pane{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.box{padding:12px;min-height:210px;font-size:17px}.box h3{font-size:28px;margin-bottom:6px}
-.box ul{margin:0;padding:0;list-style:none}
-.box li{margin:6px 0;opacity:0;transform:translateX(-12px);animation:in .5s forwards}
-.box li.d:before{content:"☐ "}
-.plan li:before{content:"● ";color:var(--g)}.plan li.w:before{color:var(--r)}
-section{padding:60px 0}
-.lead{color:var(--mut);font-size:22px;margin:0 0 26px}
-.two{display:grid;grid-template-columns:1fr 80px 1fr;gap:10px;align-items:center}
-.panel{padding:22px;min-height:230px}
-.sticky{background:var(--y);padding:18px;transform:rotate(-4deg);box-shadow:5px 7px 0 rgba(0,0,0,.18);max-width:250px;font-family:Caveat,cursive;font-size:30px;line-height:1.2;color:#2a2400;animation:wob 4s ease-in-out infinite}
-.arr{width:70px;animation:nudge 1.4s infinite}.arr path{fill:none;stroke:var(--g);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
-.sec{margin:10px 0}.sec b{font-family:Caveat,cursive;font-size:28px;color:var(--g)}.sec.w b{color:var(--r)}.sec span{display:block;color:var(--mut)}
-.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
-.card{padding:22px;transition:transform .25s}.card:nth-child(odd){transform:rotate(-1deg)}.card:nth-child(even){transform:rotate(1deg)}
-.card:hover{transform:rotate(0) translateY(-8px)}
-.card h3{font-size:34px;margin-bottom:4px}
-.num{display:inline-grid;place-items:center;width:46px;height:46px;border:3px solid var(--b);border-radius:50%;font-family:Caveat,cursive;font-size:32px;font-weight:700;color:var(--b);margin-bottom:6px}
-.ico{font-size:38px}
-.pad{position:relative;padding:12px}
-canvas{display:block;width:100%;height:320px;background:var(--card);touch-action:none;cursor:crosshair;border-radius:14px 5px 16px 6px/6px 16px 5px 14px}
-.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
-.sw{width:30px;height:30px;border-radius:50%;border:3px solid var(--ink);cursor:pointer;padding:0}.sw.on{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ink)}
-.hint{position:absolute;top:40px;left:50%;transform:translateX(-50%);font-family:Caveat,cursive;font-size:32px;color:var(--mut);pointer-events:none;transition:opacity .4s;text-align:center}
-.price{display:grid;grid-template-columns:repeat(2,1fr);gap:28px;max-width:740px;margin:0 auto}
-.price .card{padding:26px}.big{font-family:Caveat,cursive;font-size:60px;font-weight:700;line-height:1}.big small{font-size:24px;font-weight:400}
-.price ul{list-style:none;padding:0;margin:14px 0 20px}.price li:before{content:"✓ ";color:var(--g);font-weight:bold}
-.price .btn{display:block;text-align:center}
-.pro{background:var(--y);color:#2a2400;border-color:#2a2400}.pro .btn{background:var(--g)}
-footer{border-top:2.5px dashed var(--ink);padding:30px 0;margin-top:30px}
-footer .wrap{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center}
-.rv{opacity:0;transform:translateY(30px);transition:opacity .7s,transform .7s}.rv.on{opacity:1;transform:none}
-@keyframes in{to{opacity:1;transform:none}}@keyframes draw{to{stroke-dashoffset:0}}
-@keyframes float{50%{transform:rotate(1.2deg) translateY(-12px)}}@keyframes spin{to{transform:rotate(360deg)}}
-@keyframes wob{50%{transform:rotate(-1.5deg) translateY(-6px)}}@keyframes nudge{50%{transform:translateX(10px)}}
-@media(max-width:820px){.hero,.two,.grid3,.price{grid-template-columns:1fr}.arr{transform:rotate(90deg);margin:0 auto}.links a:not(.btn){display:none}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv,.box li{opacity:1;transform:none}.ul{stroke-dashoffset:0}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1511;--card:#151e19;--soft:#19241e;--ink:#eef4ef;--mut:#9fb0a5;--line:#26352c;--dot:#26352c;--y:#6d6322}}
+:root[data-theme="dark"]{--bg:#0e1511;--card:#151e19;--soft:#19241e;--ink:#eef4ef;--mut:#9fb0a5;--line:#26352c;--dot:#26352c;--y:#6d6322}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.55;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+h1,h2,h3,h4,.logo,.btn{font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif}
+a{color:inherit;text-decoration:none;cursor:pointer}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.hb{display:flex;align-items:center;justify-content:space-between;height:62px}
+.logo{font-weight:800;font-size:22px;display:flex;gap:8px;align-items:center;letter-spacing:-.5px}.logo i{color:var(--g2);font-style:normal;animation:spin 10s linear infinite}
+#nav{display:flex;gap:6px;align-items:center;font-size:14px;font-weight:500}#nav a:not(.btn){padding:8px 12px;border-radius:8px;color:var(--mut)}#nav a:not(.btn):hover{background:var(--soft);color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--g);color:#fff;border:0;padding:11px 20px;border-radius:10px;font-weight:700;font-size:15px;cursor:pointer;transition:transform .15s,box-shadow .15s,background .15s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(22,128,60,.28)}
+.btn.sm{padding:7px 13px;font-size:13px}.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}.btn.ghost:hover{box-shadow:0 6px 16px rgba(0,0,0,.08)}.btn.danger{background:var(--r)}
+.view{display:none}.view.on{display:block;animation:fade .35s}
+.hero{display:grid;grid-template-columns:1.05fr 1fr;gap:44px;align-items:center;padding:64px 0 40px}
+h1{font-size:clamp(36px,5.2vw,60px);line-height:1.04;letter-spacing:-2px;font-weight:800;margin:0 0 18px}
+h2{font-size:clamp(28px,3.6vw,40px);letter-spacing:-1px;font-weight:800;margin:0 0 8px}
+.hl{background:linear-gradient(90deg,var(--g),var(--g2),var(--g));background-size:200%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 4s linear infinite}
+.sub{color:var(--mut);font-size:19px;max-width:500px;margin:0 0 26px}.cta{display:flex;gap:12px;flex-wrap:wrap}
+.demo{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 60px rgba(15,31,20,.12);padding:14px;animation:float 6s ease-in-out infinite}
+.dots{display:flex;gap:6px;margin-bottom:12px;align-items:center}.dots b{width:10px;height:10px;border-radius:50%;background:#f25f57}.dots b:nth-child(2){background:#fdbc2e}.dots b:nth-child(3){background:#28c840}.dots .btn{margin-left:auto}
+.pane{display:grid;grid-template-columns:1fr 1fr;gap:10px}.box{border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px;min-height:190px;background:var(--soft)}.box h4{margin:0 0 8px;font-size:13px}
+.box ul{margin:0;padding:0;list-style:none}.box li{margin:6px 0;opacity:0;transform:translateX(-10px);animation:in .5s forwards}.pl li:before{content:"● ";color:var(--g2)}.pl li.w:before{color:#f59e0b}
+section{padding:56px 0}.lead{color:var(--mut);font-size:18px;margin:0 0 28px}
+.grid{display:grid;gap:18px}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;transition:transform .25s,box-shadow .25s}.card:hover{transform:translateY(-6px);box-shadow:0 18px 36px rgba(15,31,20,.1)}
+.card h3{margin:6px 0 4px;font-size:18px;letter-spacing:-.3px}.card p{margin:0;color:var(--mut);font-size:15px}
+.ico{width:42px;height:42px;border-radius:12px;background:color-mix(in srgb,var(--g2) 16%,transparent);display:grid;place-items:center;font-size:20px}
+.zone{margin-top:10px}.pricing{max-width:740px;margin:0 auto}.big{font-family:"Plus Jakarta Sans";font-size:44px;font-weight:800;letter-spacing:-1px}.big small{font-size:15px;font-weight:500;color:var(--mut)}
+.pricing ul{list-style:none;padding:0;margin:14px 0 20px;font-size:15px}.pricing li:before{content:"✓ ";color:var(--g2);font-weight:800}.pricing .btn{width:100%;justify-content:center}
+.pro{background:#0b3d1e;color:#fff;border-color:#0b3d1e}.pro li:before{color:var(--g2)}.pro .btn{background:var(--g2);color:#06220f}
+footer{border-top:1px solid var(--line);padding:28px 0;margin-top:30px;font-size:14px;color:var(--mut)}footer .wrap{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center}
+.rv{opacity:0;transform:translateY(28px);transition:opacity .7s,transform .7s}.rv.on{opacity:1;transform:none}
+.auth{max-width:420px;margin:56px auto;padding:30px}.tabs{display:flex;background:var(--soft);border-radius:10px;padding:4px;margin-bottom:20px}.tabs button{flex:1;border:0;background:transparent;color:var(--mut);padding:9px;border-radius:8px;font:600 14px "Plus Jakarta Sans";cursor:pointer}.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+label.f{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}.in{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}.in:focus{outline:2px solid var(--g2);outline-offset:1px}
+.err{color:var(--r);font-size:14px;min-height:20px;margin:10px 0 0}.note{font-size:12.5px;color:var(--mut);margin-top:14px}
+.page{padding:36px 0}.page h2{margin-bottom:4px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:22px 0}.stat b{font:800 32px "Plus Jakarta Sans";display:block}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.acts{display:flex;gap:8px;margin-top:14px}.empty{color:var(--mut);font-size:14px}
+.ws{display:grid;grid-template-columns:minmax(220px,26%) 1fr minmax(270px,31%);gap:14px;height:calc(100vh - 190px);min-height:540px}
+.z{border:1px solid var(--line);border-radius:14px;background:var(--card);display:flex;flex-direction:column;overflow:hidden;min-height:0}
+.zh{padding:9px 12px;border-bottom:1px solid var(--line);font:700 13px "Plus Jakarta Sans";display:flex;gap:6px;align-items:center;flex-wrap:wrap}.zh .sp{flex:1}
+#notes{flex:1;border:0;resize:none;padding:14px;font:15px/1.6 Inter,sans-serif;background:transparent;color:var(--ink);outline:0}
+.tb{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 9px;font:600 13px Inter;cursor:pointer}.tb.on{background:var(--g);color:#fff;border-color:var(--g)}
+.bw{flex:1;position:relative;background-image:radial-gradient(var(--dot) 1.2px,transparent 1.2px);background-size:22px 22px;min-height:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}.ask{position:absolute;z-index:3;padding:6px 8px;border:2px solid var(--g);border-radius:8px;font:14px Inter;width:150px;background:var(--card);color:var(--ink)}
+#plan{flex:1;overflow:auto;padding:12px}.ps{margin-bottom:14px}.ps h4{margin:0 0 6px;font-size:14px;display:flex;align-items:center;gap:6px}.ps h4:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--g2)}.ps.b h4:before{background:var(--b)}.ps.r h4:before{background:#f59e0b}
+.ps ul{list-style:none;margin:0;padding:0}.ps li{padding:7px 10px;border:1px solid var(--line);border-radius:9px;margin-bottom:6px;font-size:14px;background:var(--soft)}.ps label{cursor:pointer}.ps .dn{text-decoration:line-through;color:var(--mut)}
+.ps em{font-style:normal;background:color-mix(in srgb,var(--b) 14%,transparent);color:var(--b);padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600;margin-left:6px}
+.zf{padding:10px 12px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
+.ti{border:0;background:transparent;color:var(--ink);font:800 20px "Plus Jakarta Sans";letter-spacing:-.4px;min-width:0;flex:1;outline:0}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#0f1f14;color:#fff;padding:10px 18px;border-radius:99px;font-size:14px;z-index:50;animation:fade .25s}
+@keyframes in{to{opacity:1;transform:none}}@keyframes fade{from{opacity:0;transform:translateY(8px)}}@keyframes float{50%{transform:translateY(-10px)}}@keyframes spin{to{transform:rotate(360deg)}}@keyframes shine{to{background-position:200%}}
+@media(max-width:900px){.hero,.g3,.g2,.stats{grid-template-columns:1fr}.ws{grid-template-columns:1fr;height:auto}.z{min-height:380px}#nav a.hm{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv,.box li{opacity:1;transform:none}}
 </style>
 </head>
 <body>
-<nav><div class="wrap"><a class="logo" href="#top"><i>✦</i>Aveniq</a><div class="links"><a href="#how">How it works</a><a href="#doodle">Canvas</a><a href="#pricing">Pricing</a><a class="btn sm" href="#doodle">Open blank canvas →</a></div></div></nav>
-<main id="top" class="wrap">
-<div class="hero">
- <div>
-  <span class="tag">✏️ for teams who hate post-meeting busywork</span>
-  <h1>Scribble the chaos. Get a <span class="mk">clean plan<svg viewBox="0 0 200 10" preserveAspectRatio="none"><path class="ul" pathLength="1" d="M2 6 C40 1 80 9 120 4 S180 6 198 3"/></svg></span> in 10 seconds.</h1>
-  <p class="sub">Your whole workflow on one single screen. No folders, no templates, no switching views. Dump your notes and sketches, hit one button, and Aveniq pulls out the decisions, tasks and blockers.</p>
-  <a class="btn" href="#doodle">Try the live canvas – no sign-up →</a>
- </div>
- <div class="sk board"><div class="tape"></div>
-  <div class="bar"><b style="background:#f25f57"></b><b style="background:#fdbc2e"></b><b style="background:#28c840"></b><button class="btn sm" id="org">Organize Plan</button></div>
-  <div class="pane">
-   <div class="sk box"><h3>Messy notes</h3><ul><li class="d" style="animation-delay:.3s">Build dashboard</li><li class="d" style="animation-delay:.6s">Fix mobile bugs</li><li class="d" style="animation-delay:.9s">Launch next week?</li><li class="d" style="animation-delay:1.2s">@team review design</li><li class="d" style="animation-delay:1.5s">API is slow…</li></ul></div>
-   <div class="sk box"><h3>Project plan</h3><ul class="plan" id="plan"></ul></div>
-  </div>
- </div>
-</div>
+<header><div class="wrap hb"><a class="logo" data-go="landing"><i>✦</i>Aveniq</a><nav id="nav"></nav></div></header>
 
-<section class="rv"><h2>From chaos… to clarity ✨</h2><p class="lead">Same meeting. Totally different Monday.</p>
-<div class="two">
- <div class="sk panel"><h3 class="hd" style="font-size:36px;margin-bottom:12px">Before</h3><div class="sticky">☐ Fix bugs??<br>☐ Launch soon…<br>☐ Call team</div></div>
- <svg class="arr" viewBox="0 0 70 40"><path d="M4 20 C20 14 40 26 64 20 M50 8 L65 20 L50 32"/></svg>
- <div class="sk panel"><h3 class="hd" style="font-size:36px;margin-bottom:6px">After</h3><div class="sec"><b>Decisions made</b><span>Launch next week</span></div><div class="sec"><b>Action items</b><span>Build dashboard, fix mobile bugs</span></div><div class="sec w"><b>Blockers</b><span>API delays</span></div></div>
+<div id="v-landing" class="view on"><main class="wrap">
+<div class="hero"><div>
+ <h1>Turn messy meeting notes into a <span class="hl">clear plan</span> in 10 seconds.</h1>
+ <p class="sub">Your whole workflow on one single screen. No folders, no templates, no switching views. Type, sketch, click once, share.</p>
+ <div class="cta"><a class="btn" data-go="app" data-arg="new">Open Blank Canvas →</a><a class="btn ghost" data-go="auth" data-arg="signup">Create free account</a></div></div>
+ <div class="demo"><div class="dots"><b></b><b></b><b></b><button class="btn sm" id="org0">Organize Plan</button></div>
+ <div class="pane"><div class="box"><h4>Raw notes</h4><ul><li style="animation-delay:.3s">Build dashboard</li><li style="animation-delay:.6s">Fix mobile bugs</li><li style="animation-delay:.9s">Launch next week?</li><li style="animation-delay:1.2s">@team review design</li><li style="animation-delay:1.5s">API is slow…</li></ul></div>
+ <div class="box"><h4>Project plan</h4><ul class="pl" id="pl0"></ul></div></div></div></div>
+
+<section class="rv"><h2>Everything you need. Nothing you don’t.</h2><p class="lead">Three zones, one screen, zero setup.</p>
+<div class="grid g3">
+ <div class="card"><div class="ico">⚡</div><h3>Zero-setup instant canvas</h3><p>Open it and start. No mandatory sign-up, no folder trees, no template pickers.</p></div>
+ <div class="card"><div class="ico">📝</div><h3>Raw notes scratchpad</h3><p>A distraction-free text area for meeting bullets and chat logs. Tag owners with @mentions.</p></div>
+ <div class="card"><div class="ico">✏️</div><h3>Lightweight sketchboard</h3><p>Pen, boxes, circles, arrows and sticky notes. Just enough to map a flow while you talk.</p></div>
+ <div class="card"><div class="ico">✨</div><h3>One-click Organize Plan</h3><p>Scans your notes and diagram labels into Decisions, Action Items and Blockers.</p></div>
+ <div class="card"><div class="ico">🔗</div><h3>One-click export &amp; share</h3><p>Copy a clean summary for Slack, Teams or email, or share a read-only link.</p></div>
 </div></section>
 
-<section id="how" class="rv"><h2>Three steps. That’s the whole thing.</h2><p class="lead">No tutorial. No onboarding call. Just momentum.</p>
-<div class="grid3">
- <div class="sk card"><div class="num">1</div><h3>Dump it all in</h3><p>Typed notes, rough sketches, half-finished thoughts. Aveniq doesn’t judge.</p></div>
- <div class="sk card"><div class="num">2</div><h3>Click once</h3><p>Hit “Organize Plan” and watch tasks and decisions snap into place.</p></div>
- <div class="sk card"><div class="num">3</div><h3>Share a link</h3><p>Send one clean link to Slack, Notion or email. Done. 🚀</p></div>
-</div></section>
+<section id="how" class="rv"><h2>How it works</h2><p class="lead">No tutorial. No hassle.</p>
+<div class="grid g3"><div class="card"><div class="ico">1</div><h3>Dump your rough notes &amp; sketches</h3><p>Type bullets on the left, draw in the middle.</p></div><div class="card"><div class="ico">2</div><h3>Click once to extract tasks &amp; decisions</h3><p>Organize Plan does the sorting for you.</p></div><div class="card"><div class="ico">3</div><h3>Share a clean link anywhere</h3><p>Slack, Notion, Teams, email. Done.</p></div></div></section>
 
-<section id="doodle" class="rv"><div class="sk pad"><div class="hint" id="hint">↓ start drawing anywhere ↓</div><canvas id="cv"></canvas></div>
-<div class="tools"><button class="sw on" data-c="ink" style="background:var(--ink)" aria-label="Ink"></button><button class="sw" data-c="#2f9e44" style="background:#2f9e44" aria-label="Green"></button><button class="sw" data-c="#2f6fdb" style="background:#2f6fdb" aria-label="Blue"></button><button class="sw" data-c="#e8590c" style="background:#e8590c" aria-label="Orange"></button><button class="btn sm alt" id="clr">Clear</button></div>
-</section>
-
-<section id="pricing" class="rv"><h2 style="text-align:center">Pricing you don’t have to think about.</h2><p class="lead" style="text-align:center">Start free. Upgrade when you’re hooked.</p>
-<div class="price">
- <div class="sk card"><h3>Free</h3><div class="big">$0 <small>/ forever</small></div><ul><li>Unlimited personal canvases</li><li>Basic export</li></ul><a class="btn alt" href="#doodle">Start for free</a></div>
- <div class="sk card pro"><h3>Pro</h3><div class="big">$9 <small>/ month</small></div><ul><li>Unlimited saved canvases</li><li>Slack &amp; Notion one-click sync</li></ul><a class="btn" href="#doodle">Upgrade to Pro</a></div>
+<section id="pricing" class="rv"><h2 style="text-align:center">Simple pricing</h2><p class="lead" style="text-align:center">Free while we’re getting started. No card needed.</p>
+<div class="pricing" style="max-width:380px"><div class="card"><h3>Free</h3><div class="big">$0 <small>/ forever</small></div><ul><li>Unlimited personal canvases</li><li>Basic export</li></ul><a class="btn" data-go="auth" data-arg="signup">Start for free</a></div>
 </div></section>
-</main>
-<footer><div class="wrap"><a class="logo" href="#top"><i>✦</i>Aveniq</a><span>Privacy Policy · Terms of Service · support@aveniq.com</span><span class="hd" style="font-size:30px">Think it. Sketch it. Ship it.</span></div></footer>
+</main><footer><div class="wrap"><span class="logo"><i>✦</i>Aveniq</span><span>Privacy Policy · Terms of Service · support@aveniq.com</span></div></footer></div>
+
+<div id="v-auth" class="view"><div class="wrap"><div class="card auth" style="transform:none"><div class="tabs"><button id="t-login">Log in</button><button id="t-signup">Sign up</button></div>
+<div id="nmw"><label class="f">Name</label><input class="in" id="a-name" autocomplete="name"></div>
+<label class="f">Email</label><input class="in" id="a-email" type="email" autocomplete="email"><label class="f">Password</label><input class="in" id="a-pw" type="password" autocomplete="current-password">
+<p class="err" id="a-err"></p><button class="btn" id="a-go" style="width:100%;justify-content:center">Continue</button>
+<p class="note">Demo accounts are stored only in this browser. Add a real backend (like Supabase) before launch.</p></div></div></div>
+
+<div id="v-dash" class="view"><div class="wrap page"><div class="row"><div><h2 id="d-hi">Dashboard</h2><span class="empty">Your saved canvases</span></div><a class="btn" data-go="app" data-arg="new">+ New canvas</a></div>
+<div class="stats"><div class="card stat"><b id="s1">0</b><span class="empty">Canvases</span></div><div class="card stat"><b id="s2">0</b><span class="empty">Open action items</span></div><div class="card stat"><b id="s3">0</b><span class="empty">Blockers</span></div></div><div class="grid g3" id="docs"></div></div></div>
+
+<div id="v-set" class="view"><div class="wrap page" style="max-width:640px"><h2>Settings</h2><p class="lead">Manage your profile and preferences.</p>
+<div class="card" style="transform:none"><label class="f" style="margin-top:0">Display name</label><input class="in" id="s-name"><label class="f">Email</label><input class="in" id="s-email" disabled><label class="f">Theme</label><select class="in" id="s-theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select>
+<div class="acts"><button class="btn" id="s-save">Save changes</button></div></div>
+<div class="card" style="margin-top:16px;transform:none"><h3>Account</h3><p>Plan: Free</p><div class="acts"><button class="btn ghost" id="s-out">Log out</button><button class="btn ghost" id="s-clr">Delete all canvases</button><button class="btn danger" id="s-del">Delete account</button></div></div></div></div>
+
+<div id="v-app" class="view"><div class="wrap" style="padding-top:14px;padding-bottom:20px">
+<div class="row" style="margin-bottom:12px"><input class="ti" id="title" placeholder="Untitled canvas" maxlength="60"><div class="acts" style="margin:0"><button class="btn ghost sm" id="back">← Back</button><button class="btn sm" id="save">Save</button></div></div>
+<div class="ws">
+ <div class="z"><div class="zh">📝 Raw notes</div><textarea id="notes" placeholder="Type meeting bullets, paste chat logs…&#10;Tag owners with @name&#10;Tip: start a line with Decision:, Action: or Blocker: to be exact."></textarea></div>
+ <div class="z"><div class="zh"><button class="tb on" data-t="pen" title="Pen">✎ Pen</button><button class="tb" data-t="box" title="Box">▭</button><button class="tb" data-t="circ" title="Circle">◯</button><button class="tb" data-t="arrow" title="Arrow">➜</button><button class="tb" data-t="sticky" title="Sticky note">🗒</button><button class="tb" data-t="erase" title="Eraser">⌫</button><span class="sp"></span><button class="tb" id="undo">↶ Undo</button><button class="tb" id="clr">Clear</button></div><div class="bw"><canvas id="cv"></canvas></div></div>
+ <div class="z"><div class="zh">✅ Plan<span class="sp"></span><button class="btn sm" id="org">✨ Organize Plan</button></div><div id="plan"></div><div class="zf"><button class="btn ghost sm" id="cs">Copy Summary</button><button class="btn ghost sm" id="sl">Share Link</button></div></div>
+</div></div></div>
+
+<div id="v-share" class="view"><div class="wrap page" style="max-width:680px"><span class="empty">Read-only plan · made with Aveniq</span><h2 id="sh-t"></h2><div id="sh-b" style="margin:18px 0"></div><a class="btn" data-go="app" data-arg="new">Open Blank Canvas →</a></div></div>
+
 <script>
 (function(){
-var items=[["Decision: launch next week"],["Action: build dashboard"],["Action: fix mobile bugs"],["Action: @team review design"],["Blocker: API delays","w"]],plan=document.getElementById("plan");
-function run(){plan.innerHTML="";items.forEach(function(it,i){var li=document.createElement("li");li.textContent=it[0];if(it[1])li.className="w";li.style.animationDelay=(i*.35)+"s";plan.appendChild(li)})}
-setTimeout(run,2200);document.getElementById("org").addEventListener("click",run);
-var io=new IntersectionObserver(function(e){e.forEach(function(x){if(x.isIntersecting){x.target.classList.add("on");io.unobserve(x.target)}})},{threshold:.12});
-document.querySelectorAll(".rv").forEach(function(el){io.observe(el)});
-var cv=document.getElementById("cv"),cx=cv.getContext("2d"),col="ink",down=false,hint=document.getElementById("hint");
-function size(){var r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;cx.scale(d,d);cx.lineWidth=4;cx.lineCap="round";cx.lineJoin="round"}
-size();window.addEventListener("resize",size);
-function pos(e){var r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
-function colr(){return col==="ink"?getComputedStyle(document.body).color:col}
-cv.addEventListener("pointerdown",function(e){down=true;hint.style.opacity=0;cv.setPointerCapture(e.pointerId);var p=pos(e);cx.strokeStyle=colr();cx.beginPath();cx.moveTo(p[0],p[1]);cx.lineTo(p[0]+.1,p[1]+.1);cx.stroke()});
-cv.addEventListener("pointermove",function(e){if(!down)return;var p=pos(e);cx.lineTo(p[0],p[1]);cx.stroke();cx.beginPath();cx.moveTo(p[0],p[1])});
-["pointerup","pointercancel"].forEach(function(t){cv.addEventListener(t,function(){down=false})});
-document.querySelectorAll(".sw").forEach(function(b){b.addEventListener("click",function(){col=b.dataset.c;document.querySelectorAll(".sw").forEach(function(x){x.classList.remove("on")});b.classList.add("on")})});
-document.getElementById("clr").addEventListener("click",function(){cx.clearRect(0,0,cv.width,cv.height);hint.style.opacity=1});
+var $=function(s){return document.querySelector(s)},$$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+function g(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var users=g('aq_users',{}),me=g('aq_me',null),cur,view='landing',mode='login',tool='pen',objs=[],dr=null,dpr=1,armed={};
+function toast(m){var t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(function(){t.remove()},2200)}
+function theme(t){var r=document.documentElement;if(t==='light'||t==='dark')r.setAttribute('data-theme',t);else r.removeAttribute('data-theme');setTimeout(draw,0)}
+theme((me&&users[me]&&users[me].theme)||g('aq_theme','system'));
+function docs(){return g('aq_docs_'+me,[])}
+function nav(){var h='';if(view==='share'||view==='landing'||!me){h=(view==='landing'?'<a class="hm" href="#how">How it works</a><a class="hm" href="#pricing">Pricing</a>':'')+(me?'<a data-go="dash">Dashboard</a>':'<a data-go="auth" data-arg="login">Log in</a><a class="btn sm" data-go="auth" data-arg="signup">Sign up free</a>')}
+else h='<a data-go="dash">Dashboard</a><a data-go="set">Settings</a><a class="btn sm" data-go="app" data-arg="new">+ New</a>';
+if(me&&view==='landing')h+='<a class="btn sm" data-go="app" data-arg="new">Open Canvas</a>';$('#nav').innerHTML=h}
+function go(v,arg){if((v==='dash'||v==='set')&&!me){v='auth';arg='login'}
+$$('.view').forEach(function(e){e.classList.remove('on')});view=v;$('#v-'+v).classList.add('on');window.scrollTo(0,0);nav();
+if(v==='auth')setMode(arg||'login');if(v==='dash')dash();if(v==='set'){var u=users[me];$('#s-name').value=u.name;$('#s-email').value=me;$('#s-theme').value=u.theme||'system'}
+if(v==='app')openApp(arg)}
+document.addEventListener('click',function(e){var t=e.target.closest('[data-go]');if(t){e.preventDefault();go(t.dataset.go,t.dataset.arg);return}
+var a=e.target.closest('a[href^="#"]');if(a&&view!=='landing'&&a.getAttribute('href')!=='#'&&a.getAttribute('href').indexOf('#s=')!==0)go('landing')});
+/* auth */
+function setMode(m){mode=m;$('#t-login').className=m==='login'?'on':'';$('#t-signup').className=m==='signup'?'on':'';$('#nmw').style.display=m==='signup'?'block':'none';$('#a-err').textContent=''}
+$('#t-login').onclick=function(){setMode('login')};$('#t-signup').onclick=function(){setMode('signup')};
+function hs(p){var h=5381;for(var i=0;i<p.length;i++)h=((h<<5)+h+p.charCodeAt(i))|0;return String(h)}
+$('#a-go').onclick=function(){var em=$('#a-email').value.trim().toLowerCase(),pw=$('#a-pw').value,er=$('#a-err');
+if(!/^\S+@\S+\.\S+$/.test(em)){er.textContent='Enter a valid email.';return}if(pw.length<6){er.textContent='Password needs at least 6 characters.';return}
+if(mode==='signup'){if(users[em]){er.textContent='That email already has an account.';return}users[em]={name:$('#a-name').value.trim()||em.split('@')[0],pw:hs(pw),theme:g('aq_theme','system')};sv('aq_users',users)}
+else if(!users[em]||users[em].pw!==hs(pw)){er.textContent='Wrong email or password.';return}
+me=em;sv('aq_me',me);theme(users[me].theme||'system');var back=cur&&cur.pending;$('#a-pw').value='';if(back){cur.pending=0;go('app','keep');saveDoc()}else go('dash')};
+/* dashboard */
+function dash(){var d=docs(),a=0,b=0;$('#d-hi').textContent='Hi, '+esc(users[me].name)+' 👋';
+d.forEach(function(x){if(x.plan){a+=x.plan.a.filter(function(i){return!i.done}).length;b+=x.plan.b.length}});$('#s1').textContent=d.length;$('#s2').textContent=a;$('#s3').textContent=b;
+$('#docs').innerHTML=d.length?d.map(function(x){return'<div class="card"><h3>'+esc(x.title)+'</h3><p>'+(x.plan?x.plan.a.length+' actions · '+x.plan.b.length+' blockers':'Not organized yet')+'</p><p style="font-size:13px;margin-top:4px">Updated '+new Date(x.upd).toLocaleDateString()+'</p><div class="acts"><button class="btn sm" data-go="app" data-arg="'+x.id+'">Open</button><button class="btn ghost sm" data-del="'+x.id+'">Delete</button></div></div>'}).join(''):'<p class="empty">No saved canvases yet. Hit “New canvas” to make your first one.</p>'}
+$('#docs').onclick=function(e){var i=e.target.dataset.del;if(!i)return;sv('aq_docs_'+me,docs().filter(function(x){return x.id!==i}));dash()};
+/* settings */
+$('#s-save').onclick=function(){var u=users[me];u.name=$('#s-name').value.trim()||u.name;u.theme=$('#s-theme').value;sv('aq_users',users);sv('aq_theme',u.theme);theme(u.theme);toast('Settings saved')};
+$('#s-theme').onchange=function(){theme(this.value)};
+$('#s-out').onclick=function(){me=null;sv('aq_me',null);go('landing')};
+function two(id,msg,fn){$(id).onclick=function(){var b=this;if(!armed[id]){armed[id]=1;b.dataset.o=b.textContent;b.textContent='Click again to confirm';setTimeout(function(){armed[id]=0;b.textContent=b.dataset.o},3000)}else{armed[id]=0;b.textContent=b.dataset.o;fn();toast(msg)}}}
+two('#s-clr','All canvases deleted',function(){sv('aq_docs_'+me,[])});
+two('#s-del','Account deleted',function(){sv('aq_docs_'+me,[]);delete users[me];sv('aq_users',users);me=null;sv('aq_me',null);go('landing')});
+/* workspace */
+function openApp(arg){if(arg==='keep'){}else if(arg==='new'||!arg){cur={id:null,title:'',notes:'',objs:[],plan:null}}else{var f=docs().filter(function(x){return x.id===arg})[0];cur=f?JSON.parse(JSON.stringify(f)):{id:null,title:'',notes:'',objs:[],plan:null}}
+$('#title').value=cur.title;$('#notes').value=cur.notes;objs=cur.objs;rp();setTimeout(fit,30)}
+$('#back').onclick=function(){go(me?'dash':'landing')};
+function saveDoc(){cur.title=$('#title').value.trim()||'Untitled canvas';cur.notes=$('#notes').value;cur.objs=objs;cur.upd=Date.now();if(!cur.id)cur.id='c'+Date.now();var d=docs(),i=d.map(function(x){return x.id}).indexOf(cur.id);if(i<0)d.unshift(JSON.parse(JSON.stringify(cur)));else d[i]=JSON.parse(JSON.stringify(cur));sv('aq_docs_'+me,d);toast('Saved to your dashboard')}
+$('#save').onclick=function(){if(!me){cur.title=$('#title').value;cur.notes=$('#notes').value;cur.objs=objs;cur.pending=1;toast('Create a free account to save');go('auth','signup');return}saveDoc()};
+/* sketchboard */
+var cv=$('#cv'),cx=cv.getContext('2d');
+function fit(){var r=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;cv.width=r.width*dpr;cv.height=r.height*dpr;draw()}
+window.addEventListener('resize',function(){if(view==='app')fit()});
+function ink(){return getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()||'#000'}
+function wrap(t,x,y,w,lh){var ws=t.split(' '),l='',ls=[];ws.forEach(function(s){var n=l?l+' '+s:s;if(cx.measureText(n).width>w&&l){ls.push(l);l=s}else l=n});ls.push(l);ls.forEach(function(s,i){cx.fillText(s,x,y+i*lh)})}
+function one(o){var c=ink();cx.strokeStyle=c;cx.fillStyle=c;cx.lineWidth=2.5;cx.lineCap='round';cx.lineJoin='round';cx.font='600 14px Inter,sans-serif';cx.textAlign='center';cx.textBaseline='middle';
+if(o.t==='pen'){cx.beginPath();o.p.forEach(function(p,i){i?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1])});cx.stroke()}
+else if(o.t==='box'){cx.beginPath();cx.roundRect?cx.roundRect(o.x,o.y,o.w,o.h,8):cx.rect(o.x,o.y,o.w,o.h);cx.stroke();if(o.l)wrap(o.l,o.x+o.w/2,o.y+o.h/2,Math.abs(o.w)-12,17)}
+else if(o.t==='circ'){cx.beginPath();cx.ellipse(o.x+o.w/2,o.y+o.h/2,Math.abs(o.w/2),Math.abs(o.h/2),0,0,7);cx.stroke();if(o.l)wrap(o.l,o.x+o.w/2,o.y+o.h/2,Math.abs(o.w)*.7,17)}
+else if(o.t==='arrow'){var a=Math.atan2(o.y2-o.y,o.x2-o.x);cx.beginPath();cx.moveTo(o.x,o.y);cx.lineTo(o.x2,o.y2);cx.moveTo(o.x2-14*Math.cos(a-.45),o.y2-14*Math.sin(a-.45));cx.lineTo(o.x2,o.y2);cx.lineTo(o.x2-14*Math.cos(a+.45),o.y2-14*Math.sin(a+.45));cx.stroke()}
+else{cx.save();cx.fillStyle='#fff3a3';cx.shadowColor='rgba(0,0,0,.2)';cx.shadowBlur=8;cx.shadowOffsetY=3;cx.fillRect(o.x,o.y,130,96);cx.restore();cx.fillStyle='#2a2400';cx.textAlign='left';cx.textBaseline='top';wrap(o.l,o.x+10,o.y+10,110,17)}}
+function draw(){cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,cv.width,cv.height);objs.forEach(one);if(dr)one(dr)}
+function bb(o){if(o.t==='pen'){var xs=o.p.map(function(p){return p[0]}),ys=o.p.map(function(p){return p[1]});return[Math.min.apply(0,xs),Math.min.apply(0,ys),Math.max.apply(0,xs),Math.max.apply(0,ys)]}
+if(o.t==='arrow')return[Math.min(o.x,o.x2),Math.min(o.y,o.y2),Math.max(o.x,o.x2),Math.max(o.y,o.y2)];if(o.t==='sticky')return[o.x,o.y,o.x+130,o.y+96];return[Math.min(o.x,o.x+o.w),Math.min(o.y,o.y+o.h),Math.max(o.x,o.x+o.w),Math.max(o.y,o.y+o.h)]}
+function hit(o,x,y){if(o.t==='pen')return o.p.some(function(p){return Math.abs(p[0]-x)<9&&Math.abs(p[1]-y)<9});var b=bb(o);return x>=b[0]-6&&x<=b[2]+6&&y>=b[1]-6&&y<=b[3]+6}
+function pt(e){var r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
+function ask(x,y,cb){var i=document.createElement('input'),d=0;i.className='ask';i.style.left=Math.max(4,Math.min(x,cv.clientWidth-160))+'px';i.style.top=Math.max(4,Math.min(y,cv.clientHeight-40))+'px';i.placeholder='Label, then Enter';$('.bw').appendChild(i);setTimeout(function(){i.focus()},0);
+function done(){if(d)return;d=1;var v=i.value.trim();i.remove();cb(v);draw()}i.onkeydown=function(e){if(e.key==='Enter')done();if(e.key==='Escape'){i.value='';done()}};i.onblur=done}
+$$('.tb[data-t]').forEach(function(b){b.onclick=function(){tool=b.dataset.t;$$('.tb[data-t]').forEach(function(x){x.classList.toggle('on',x===b)})}});
+$('#undo').onclick=function(){objs.pop();draw()};$('#clr').onclick=function(){objs.length=0;draw()};
+cv.addEventListener('pointerdown',function(e){var p=pt(e);cv.setPointerCapture(e.pointerId);
+if(tool==='erase'){for(var i=objs.length-1;i>=0;i--)if(hit(objs[i],p[0],p[1])){objs.splice(i,1);break}draw();return}
+if(tool==='sticky'){var s={t:'sticky',x:p[0]-65,y:p[1]-48,l:''};ask(s.x,s.y,function(v){if(v){s.l=v;objs.push(s)}});return}
+dr=tool==='pen'?{t:'pen',p:[p]}:tool==='arrow'?{t:'arrow',x:p[0],y:p[1],x2:p[0],y2:p[1]}:{t:tool,x:p[0],y:p[1],w:0,h:0,l:'',s:p}});
+cv.addEventListener('pointermove',function(e){if(!dr)return;var p=pt(e);if(dr.t==='pen')dr.p.push(p);else if(dr.t==='arrow'){dr.x2=p[0];dr.y2=p[1]}else{dr.w=p[0]-dr.x;dr.h=p[1]-dr.y}draw()});
+function up(){if(!dr)return;var o=dr;dr=null;
+if(o.t==='pen'){if(o.p.length>2)objs.push(o)}else if(o.t==='arrow'){if(Math.hypot(o.x2-o.x,o.y2-o.y)>12)objs.push(o)}
+else if(Math.abs(o.w)>16&&Math.abs(o.h)>16){objs.push(o);ask(o.x+Math.abs(o.w)/2-60,o.y+Math.abs(o.h)/2-14,function(v){o.l=v})}draw()}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+/* organize engine */
+function organize(){var old={};(cur.plan?cur.plan.a:[]).forEach(function(x){old[x.t.toLowerCase()]=x.done});
+var L=$('#notes').value.split('\n').concat(objs.filter(function(o){return o.l}).map(function(o){return o.l})),seen={},P={d:[],a:[],b:[]};
+L.forEach(function(l){var r=l.replace(/^\s*(?:[-*•]|\d+[.)]|\[[ xX]?\]|☐)\s*/,'').trim();if(r.length<3)return;var m=r.match(/^(decisions?|decided|actions?|todo|tasks?|blockers?|blocked|risks?)\s*[:\-–]\s*(.+)/i),ty;
+if(m){var k=m[1].toLowerCase().charAt(0);ty=k==='d'?'d':(k==='b'||k==='r')?'b':'a';r=m[2]}
+else ty=/\b(decid|decision|agreed|approved|confirmed|going with|signed off|settled)/i.test(r)?'d':/\b(blocker|blocked|stuck|waiting on|delay|slow|depends on|risk|can['’]t|cannot|issue|missing|outage|failing)/i.test(r)?'b':'a';
+var o=r.match(/@\w+/g)||[],t=r.replace(/@\w+/g,'').replace(/\s+/g,' ').replace(/[,:;\s]+$/,'').trim()||r,key=ty+t.toLowerCase();if(seen[key])return;seen[key]=1;
+if(ty==='a')P.a.push({t:t,o:o,done:!!old[t.toLowerCase()]});else P[ty].push(t)});
+cur.plan=P;rp();if(!L.join('').trim())toast('Add some notes first')}
+function sec(t,c,l){return'<div class="ps '+c+'"><h4>'+t+'</h4>'+(l?'<ul>'+l+'</ul>':'<p class="empty">Nothing here.</p>')+'</div>'}
+function html(P,ro){return sec('Decisions made','',P.d.map(function(t){return'<li>'+esc(t)+'</li>'}).join(''))+sec('Action items','b',P.a.map(function(x,i){return'<li><label><input type="checkbox" data-i="'+i+'"'+(x.done?' checked':'')+(ro?' disabled':'')+'> <span class="'+(x.done?'dn':'')+'">'+esc(x.t)+'</span></label>'+x.o.map(function(o){return'<em>'+esc(o)+'</em>'}).join('')+'</li>'}).join(''))+sec('Blockers','r',P.b.map(function(t){return'<li>'+esc(t)+'</li>'}).join(''))}
+function rp(){$('#plan').innerHTML=cur.plan?html(cur.plan):'<p class="empty">Type notes on the left, sketch in the middle, then hit <b>Organize Plan</b>.</p>'}
+$('#plan').onchange=function(e){var i=e.target.dataset.i;if(i==null)return;cur.plan.a[i].done=e.target.checked;rp()};
+$('#org').onclick=organize;
+function summary(){var P=cur.plan;if(!P){organize();P=cur.plan}var t=$('#title').value.trim()||'Meeting summary',o=[t,'','DECISIONS MADE'];
+(P.d.length?P.d:['–']).forEach(function(x){o.push('• '+x)});o.push('','ACTION ITEMS');(P.a.length?P.a:[{t:'–',o:[]}]).forEach(function(x){o.push((x.done?'☑ ':'☐ ')+x.t+(x.o.length?' ('+x.o.join(' ')+')':''))});o.push('','BLOCKERS');(P.b.length?P.b:['–']).forEach(function(x){o.push('• '+x)});return o.join('\n')}
+function copy(t,m){function fb(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove();toast(m)}
+if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){toast(m)},fb);else fb()}
+$('#cs').onclick=function(){copy(summary(),'Summary copied. Paste it into Slack, Teams or email.')};
+$('#sl').onclick=function(){if(!cur.plan)organize();var j=JSON.stringify({n:$('#title').value.trim()||'Meeting plan',p:cur.plan});copy(location.href.split('#')[0]+'#s='+btoa(unescape(encodeURIComponent(j))),'Read-only link copied')};
+function shareView(){var h=location.hash;if(h.indexOf('#s=')!==0)return false;try{var j=JSON.parse(decodeURIComponent(escape(atob(h.slice(3)))));$('#sh-t').textContent=j.n;$('#sh-b').innerHTML=html(j.p,1);go('share');return true}catch(e){return false}}
+window.addEventListener('hashchange',shareView);
+/* landing demo */
+var it=[['Decision: launch next week'],['Action: build dashboard'],['Action: fix mobile bugs'],['Action: @team review design'],['Blocker: API delays','w']];
+function run(){var u=$('#pl0');u.innerHTML='';it.forEach(function(x,i){var l=document.createElement('li');l.textContent=x[0];if(x[1])l.className='w';l.style.animationDelay=i*.35+'s';u.appendChild(l)})}
+setTimeout(run,2000);$('#org0').onclick=run;
+var io=new IntersectionObserver(function(e){e.forEach(function(x){if(x.isIntersecting){x.target.classList.add('on');io.unobserve(x.target)}})},{threshold:.12});$$('.rv').forEach(function(el){io.observe(el)});
+cur={id:null,title:'',notes:'',objs:[],plan:null};nav();shareView();
 })();
 </script>
 </body>
