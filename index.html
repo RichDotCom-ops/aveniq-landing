@@ -146,8 +146,8 @@ function g(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch
 function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 var SB_URL='https://ihbblnbqjzdewiopqmxd.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImloYmJsbmJxanpkZXdpb3BxbXhkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAyODI2NTQsImV4cCI6MjEwNTg1ODY1NH0.7n7GBT2T-BZEId3iMEVOuhSTMeDULB_cTpmTa7IyHMQ',sb=null;
-try{sb=window.supabase.createClient(SB_URL,SB_KEY)}catch(e){}
-var T='aveniq_cv_canvases',me=null,cur,view='landing',mode='login',tool='pen',objs=[],dr=null,dpr=1,armed={},cloudT=0,saving=0,pend=0,retryT=0,autoT=0,raf=0,inkc='',autoOn=g('aq_auto',true),tab='notes';
+var sbA=null;try{sb=window.supabase.createClient(SB_URL,SB_KEY);sbA=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}})}catch(e){}if(!sbA)sbA=sb;
+var T='aveniq_cv_canvases',me=null,cur,view='landing',mode='login',tool='pen',objs=[],dr=null,dpr=1,armed={},cloudT=0,saving=0,pend=0,retryN=0,warned=0,retryT=0,autoT=0,raf=0,inkc='',autoOn=g('aq_auto',true),tab='notes';
 function toast(m){var t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(function(){t.remove()},2600)}
 function theme(t){var r=document.documentElement;if(t==='light'||t==='dark')r.setAttribute('data-theme',t);else r.removeAttribute('data-theme');setTimeout(draw,0)}
 theme(g('aq_theme','system'));
@@ -193,8 +193,10 @@ async function saveDoc(){if(!me||!sb)return;if(saving){pend=1;return}save();savi
 var row=curRow(),r;delete row.id;
 try{r=await(cur.id?sb.from(T).update(row).eq('id',cur.id).select('id').single():sb.from(T).insert(row).select('id').single())}catch(e){r={error:{message:'offline'}}}
 saving=0;if(r.error&&r.error.code==='PGRST116'){cur.id=null;return saveDoc()}
-if(r.error){setStatus('Offline · will retry');clearTimeout(retryT);retryT=setTimeout(saveDoc,6000);return}
-cur.id=r.data.id;save();var c=curRow();dset([c].concat(dcache().filter(function(x){return x.id!==c.id})));setStatus('Saved ✓');if(pend)queue()}
+if(r.error){retryN++;var skew=/JWT issued at future|PGRST303/i.test((r.error.message||'')+(r.error.code||''));setStatus(skew?'Sync paused · retrying':'Offline · will retry');
+if(!warned){warned=1;toast(skew?'Cloud sync is paused (server clock issue). Your work is safe on this device.':'Offline. Saved on this device, will sync later.')}
+clearTimeout(retryT);retryT=setTimeout(saveDoc,Math.min(60000,5000*Math.pow(2,Math.min(retryN,4))));return}
+retryN=0;warned=0;cur.id=r.data.id;save();var c=curRow();dset([c].concat(dcache().filter(function(x){return x.id!==c.id})));setStatus('Saved ✓');if(pend)queue()}
 window.addEventListener('online',function(){if(me&&cur&&cur.id)saveDoc()});
 function renderDash(d,loading){var a=0,b=0;d.forEach(function(x){if(x.plan){a+=x.plan.a.filter(function(i){return!i.done}).length;b+=x.plan.b.length}});$('#s1').textContent=d.length;$('#s2').textContent=a;$('#s3').textContent=b;
 $('#docs').innerHTML=d.length?d.map(function(x){return'<div class="card"><h3>'+esc(x.title)+'</h3><p>'+(x.plan?x.plan.a.length+' actions · '+x.plan.b.length+' blockers':'Not organized yet')+'</p><p style="font-size:13px;margin-top:4px">Updated '+new Date(x.updated_at).toLocaleDateString()+'</p><div class="acts"><button class="btn sm" data-go="app" data-arg="'+x.id+'">Open</button><button class="btn ghost sm" data-del="'+x.id+'">🗑 Delete</button></div></div>'}).join(''):'<p class="empty">'+(loading?'Loading…':'No saved canvases yet. Hit “New canvas” to make your first one.')+'</p>'}
@@ -204,7 +206,7 @@ $('#docs').onclick=function(e){var i=e.target.dataset.del,b=e.target;if(!i)retur
 if(!armed[i]){armed[i]=1;b.textContent='Tap again to delete';setTimeout(function(){armed[i]=0;b.textContent='🗑 Delete'},3000);return}
 armed[i]=0;var old=dcache(),gone=old.filter(function(x){return x.id===i})[0];dset(old.filter(function(x){return x.id!==i}));renderDash(dcache());
 if(cur.id===i){cur.id=null;cur.shareId=cur.shareKey=null;save()}
-sb.from(T).delete().eq('id',i).then(function(r){if(r.error){dset(old);if(view==='dash')renderDash(old);toast('Could not delete. Restored.');return}if(gone&&gone.share_id)sb.rpc('aveniq_cv_unshare',{p_id:gone.share_id,p_key:gone.share_key})})};
+sb.from(T).delete().eq('id',i).then(function(r){if(r.error){dset(old);if(view==='dash')renderDash(old);toast('Could not delete. Restored.');return}if(gone&&gone.share_id)sbA.rpc('aveniq_cv_unshare',{p_id:gone.share_id,p_key:gone.share_key})})};
 /* settings */
 $('#s-save').onclick=function(){var t=$('#s-theme').value,pw=$('#s-pw').value;if(pw&&pw.length<6){toast('Password needs at least 6 characters');return}
 sv('aq_theme',t);theme(t);var nm=$('#s-name').value.trim()||me.name;me.name=nm;toast('Settings saved ✓');
@@ -304,10 +306,10 @@ function rid(n){var a=new Uint8Array(n),s='',c='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef
 $('#sl').onclick=function(){organize();if(!cur.plan)return;if(!sb){toast('Sharing works on the live site');return}
 if(!cur.shareId){cur.shareId=rid(12);cur.shareKey=rid(24)}var title=$('#title').value.trim()||'Meeting plan',id=cur.shareId,key=cur.shareKey,plan=cur.plan;persist();
 var url=location.origin+location.pathname+'?s='+id;
-(async function(){var r;for(var n=0;n<3;n++){try{r=await sb.rpc('aveniq_cv_save_share',{p_id:id,p_key:key,p_title:title,p_plan:plan})}catch(e){r={error:1}}if(!r.error)return;await new Promise(function(ok){setTimeout(ok,1500)})}toast('Link could not go live. Tap Share Link again.')})();
+(async function(){var r;for(var n=0;n<3;n++){try{r=await sbA.rpc('aveniq_cv_save_share',{p_id:id,p_key:key,p_title:title,p_plan:plan})}catch(e){r={error:1}}if(!r.error)return;await new Promise(function(ok){setTimeout(ok,1500)})}toast('Link could not go live. Tap Share Link again.')})();
 if(navigator.share){navigator.share({title:title,url:url}).catch(function(){})}else copy(url,'Link copied. Anyone with it can view this plan.')};
 async function shareView(){var m=location.search.match(/[?&]s=([A-Za-z0-9]{8,24})/);if(!m)return;go('share');$('#sh-t').textContent='Loading…';$('#sh-b').innerHTML='';
-var r;try{r=sb?await sb.rpc('aveniq_cv_get_share',{p_id:m[1]}):{error:1}}catch(e){r={error:1}}
+var r;try{r=sb?await sbA.rpc('aveniq_cv_get_share',{p_id:m[1]}):{error:1}}catch(e){r={error:1}}
 if(r.error||!r.data||!r.data.length){$('#sh-t').textContent='Link not found';$('#sh-b').innerHTML='<p class="empty">This plan doesn’t exist, was removed, or couldn’t be loaded.</p>';return}
 $('#sh-t').textContent=r.data[0].title||'Meeting plan';$('#sh-b').innerHTML=html(r.data[0].plan,1);document.title=(r.data[0].title||'Plan')+' · Aveniq'}
 /* landing demo */
