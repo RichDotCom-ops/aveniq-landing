@@ -3,7 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Aveniq – Messy meeting notes into a clear plan</title>
+<title>Aveniq – Turn messy meeting notes into a clear plan</title>
+<meta name="description" content="Aveniq turns messy meeting notes and rough sketches into a clear plan: decisions, action items and blockers. One screen, no setup.">
+<meta name="keywords" content="meeting notes, action items, project plan, meeting summary, sketchboard, online whiteboard, organize notes, decisions, blockers, post-meeting, task extractor, Aveniq">
+<meta name="theme-color" content="#16803c">
+<meta property="og:type" content="website"><meta property="og:title" content="Aveniq – Messy meeting notes into a clear plan"><meta property="og:description" content="Aveniq turns messy meeting notes and rough sketches into a clear plan: decisions, action items and blockers. One screen, no setup.">
+<meta name="twitter:card" content="summary"><meta name="twitter:title" content="Aveniq – Messy meeting notes into a clear plan"><meta name="twitter:description" content="Aveniq turns messy meeting notes and rough sketches into a clear plan: decisions, action items and blockers. One screen, no setup.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230b3d1e'/%3E%3Cpath fill='%2322c55e' transform='translate(3.6 3.6) scale(.7)' d='M12 1c.9 6.2 4.8 10.1 11 11-6.2.9-10.1 4.8-11 11-.9-6.2-4.8-10.1-11-11C7.2 11.1 11.1 7.2 12 1z'/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#fff;--card:#fff;--soft:#f6f8f6;--ink:#0f1f14;--mut:#5d6b62;--line:#e3e8e4;--g:#16803c;--g2:#22c55e;--r:#d9480f;--b:#2563eb;--y:#fff3a3;--dot:#dfe5e0;
@@ -18,7 +24,7 @@ a{color:inherit;text-decoration:none;cursor:pointer}
 .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
 header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
 .hb{display:flex;align-items:center;justify-content:space-between;height:62px}
-.logo{font-weight:800;font-size:22px;display:flex;gap:8px;align-items:center;letter-spacing:-.5px}.logo i{color:var(--g2);font-style:normal;animation:spin 10s linear infinite}
+.logo{font-weight:800;font-size:22px;display:flex;gap:8px;align-items:center;letter-spacing:-.5px}.logo svg{width:24px;height:24px;fill:var(--g2);animation:spin 10s linear infinite}
 #nav{display:flex;gap:6px;align-items:center;font-size:14px;font-weight:500}#nav a:not(.btn){padding:8px 12px;border-radius:8px;color:var(--mut)}#nav a:not(.btn):hover{background:var(--soft);color:var(--ink)}
 .btn{display:inline-flex;align-items:center;gap:6px;background:var(--g);color:#fff;border:0;padding:11px 20px;border-radius:10px;font-weight:700;font-size:15px;cursor:pointer;transition:transform .15s,box-shadow .15s,background .15s}
 .btn:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(22,128,60,.28)}
@@ -52,7 +58,7 @@ label.f{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}.in{width
 .z{border:1px solid var(--line);border-radius:14px;background:var(--card);display:flex;flex-direction:column;overflow:hidden;min-height:0}
 .zh{padding:9px 12px;border-bottom:1px solid var(--line);font:700 13px "Plus Jakarta Sans";display:flex;gap:6px;align-items:center;flex-wrap:wrap}.zh .sp{flex:1}
 #notes{flex:1;border:0;resize:none;padding:14px;font:15px/1.6 Inter,sans-serif;background:transparent;color:var(--ink);outline:0}
-.tb{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 9px;font:600 13px Inter;cursor:pointer}.tb.on{background:var(--g);color:#fff;border-color:var(--g)}
+.zh{gap:4px}.tb{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 8px;font:600 13px Inter;cursor:pointer}.tb.on{background:var(--g);color:#fff;border-color:var(--g)}
 .bw{flex:1;position:relative;background-image:radial-gradient(var(--dot) 1.2px,transparent 1.2px);background-size:22px 22px;min-height:0}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}.ask{position:absolute;z-index:3;padding:6px 8px;border:2px solid var(--g);border-radius:8px;font:14px Inter;width:150px;background:var(--card);color:var(--ink)}
 #plan{flex:1;overflow:auto;padding:12px}.ps{margin-bottom:14px}.ps h4{margin:0 0 6px;font-size:14px;display:flex;align-items:center;gap:6px}.ps h4:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--g2)}.ps.b h4:before{background:var(--b)}.ps.r h4:before{background:#f59e0b}
@@ -68,7 +74,7 @@ label.f{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}.in{width
 </style>
 </head>
 <body>
-<header><div class="wrap hb"><a class="logo" data-go="landing"><i>✦</i>Aveniq</a><nav id="nav"></nav></div></header>
+<header><div class="wrap hb"><a class="logo" data-go="landing"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1c.9 6.2 4.8 10.1 11 11-6.2.9-10.1 4.8-11 11-.9-6.2-4.8-10.1-11-11C7.2 11.1 11.1 7.2 12 1z"/></svg>Aveniq</a><nav id="nav"></nav></div></header>
 
 <div id="v-landing" class="view on"><main class="wrap">
 <div class="hero"><div>
@@ -80,7 +86,7 @@ label.f{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}.in{width
  <div class="box"><h4>Project plan</h4><ul class="pl" id="pl0"></ul></div></div></div></div>
 
 <section id="how" class="rv"><h2>How it works</h2><div class="grid g3"><div class="card"><div class="ico">1</div><h3>Dump notes &amp; sketches</h3></div><div class="card"><div class="ico">2</div><h3>Click “Organize Plan”</h3></div><div class="card"><div class="ico">3</div><h3>Share a clean link</h3></div></div></section>
-</main><footer><div class="wrap"><span class="logo"><i>✦</i>Aveniq</span><span>Privacy Policy · Terms of Service · support@aveniq.com</span></div></footer></div>
+</main><footer><div class="wrap"><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1c.9 6.2 4.8 10.1 11 11-6.2.9-10.1 4.8-11 11-.9-6.2-4.8-10.1-11-11C7.2 11.1 11.1 7.2 12 1z"/></svg>Aveniq</span><span>Privacy Policy · Terms of Service · support@aveniq.com</span></div></footer></div>
 
 <div id="v-auth" class="view"><div class="wrap"><div class="card auth" style="transform:none"><div class="tabs"><button id="t-login">Log in</button><button id="t-signup">Sign up</button></div>
 <div id="nmw"><label class="f">Name</label><input class="in" id="a-name" autocomplete="name"></div>
@@ -100,7 +106,7 @@ label.f{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}.in{width
 <div class="row" style="margin-bottom:12px"><input class="ti" id="title" placeholder="Untitled canvas" maxlength="60"><div class="acts" style="margin:0"><button class="btn ghost sm" id="back">← Back</button><button class="btn ghost sm" id="wipe">Clear all</button><button class="btn sm" id="save">Save</button></div></div>
 <div class="ws">
  <div class="z"><div class="zh">📝 Raw notes<span class="sp"></span><button class="tb" id="nclr">Clear</button></div><textarea id="notes" placeholder="Type meeting bullets, paste chat logs…&#10;Tag owners with @name&#10;Tip: start a line with Decision:, Action: or Blocker: to be exact."></textarea></div>
- <div class="z"><div class="zh"><button class="tb on" data-t="pen" title="Pen">✎ Pen</button><button class="tb" data-t="box" title="Box">▭</button><button class="tb" data-t="circ" title="Circle">◯</button><button class="tb" data-t="arrow" title="Arrow">➜</button><button class="tb" data-t="sticky" title="Sticky note">🗒</button><button class="tb" data-t="erase" title="Eraser">⌫</button><span class="sp"></span><button class="tb" id="undo">↶ Undo</button><button class="tb" id="clr">Clear</button></div><div class="bw"><canvas id="cv"></canvas></div></div>
+ <div class="z"><div class="zh"><button class="tb on" data-t="pen" title="Pen">✎</button><button class="tb" data-t="box" title="Box">▭</button><button class="tb" data-t="circ" title="Circle">◯</button><button class="tb" data-t="arrow" title="Arrow">➜</button><button class="tb" data-t="sticky" title="Sticky note">🗒</button><button class="tb" data-t="erase" title="Eraser">⌫</button><span class="sp"></span><button class="tb" id="undo" title="Undo">↶</button><button class="tb" id="clr">Clear</button></div><div class="bw"><canvas id="cv"></canvas></div></div>
  <div class="z"><div class="zh">✅ Plan<span class="sp"></span><button class="btn sm" id="org">✨ Organize Plan</button></div><div id="plan"></div><div class="zf"><button class="btn ghost sm" id="cs">Copy Summary</button><button class="btn ghost sm" id="sl">Share Link</button></div></div>
 </div></div></div>
 
@@ -158,7 +164,7 @@ $('#save').onclick=function(){if(!me){cur.title=$('#title').value;cur.notes=$('#
 /* sketchboard */
 var cv=$('#cv'),cx=cv.getContext('2d');
 function fit(){var r=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;cv.width=r.width*dpr;cv.height=r.height*dpr;draw()}
-window.addEventListener('resize',function(){if(view==='app')fit()});
+window.addEventListener('resize',function(){if(view==='app')fit()});if(window.ResizeObserver)new ResizeObserver(function(){if(view==='app')fit()}).observe($('.bw'));
 function ink(){return getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()||'#000'}
 function wrap(t,x,y,w,lh){var ws=t.split(' '),l='',ls=[];ws.forEach(function(s){var n=l?l+' '+s:s;if(cx.measureText(n).width>w&&l){ls.push(l);l=s}else l=n});ls.push(l);ls.forEach(function(s,i){cx.fillText(s,x,y+i*lh)})}
 function one(o){var c=ink();cx.strokeStyle=c;cx.fillStyle=c;cx.lineWidth=2.5;cx.lineCap='round';cx.lineJoin='round';cx.font='600 14px Inter,sans-serif';cx.textAlign='center';cx.textBaseline='middle';
@@ -172,7 +178,7 @@ function bb(o){if(o.t==='pen'){var xs=o.p.map(function(p){return p[0]}),ys=o.p.m
 if(o.t==='arrow')return[Math.min(o.x,o.x2),Math.min(o.y,o.y2),Math.max(o.x,o.x2),Math.max(o.y,o.y2)];if(o.t==='sticky')return[o.x,o.y,o.x+130,o.y+96];return[Math.min(o.x,o.x+o.w),Math.min(o.y,o.y+o.h),Math.max(o.x,o.x+o.w),Math.max(o.y,o.y+o.h)]}
 function hit(o,x,y){if(o.t==='pen')return o.p.some(function(p){return Math.abs(p[0]-x)<9&&Math.abs(p[1]-y)<9});var b=bb(o);return x>=b[0]-6&&x<=b[2]+6&&y>=b[1]-6&&y<=b[3]+6}
 function pt(e){var r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
-function ask(x,y,cb){var i=document.createElement('input'),d=0;i.className='ask';i.style.left=Math.max(4,Math.min(x,cv.clientWidth-160))+'px';i.style.top=Math.max(4,Math.min(y,cv.clientHeight-40))+'px';i.placeholder='Label, then Enter';$('.bw').appendChild(i);setTimeout(function(){i.focus()},0);
+function ask(x,y,cb){var i=document.createElement('input'),d=0;i.className='ask';i.style.left=Math.max(4,Math.min(x,cv.clientWidth-160))+'px';i.style.top=Math.max(4,Math.min(y,cv.clientHeight-40))+'px';i.placeholder='Label, then Enter';$('.bw').appendChild(i);i.focus();
 function done(){if(d)return;d=1;var v=i.value.trim();i.remove();cb(v);draw();persist()}i.onkeydown=function(e){if(e.key==='Enter')done();if(e.key==='Escape'){i.value='';done()}};i.onblur=done}
 $$('.tb[data-t]').forEach(function(b){b.onclick=function(){tool=b.dataset.t;$$('.tb[data-t]').forEach(function(x){x.classList.toggle('on',x===b)})}});
 $('#undo').onclick=function(){objs.pop();draw();persist()};$('#clr').onclick=function(){objs.length=0;draw();persist()};
@@ -209,15 +215,15 @@ function at(x,y){var b=null;shapes.forEach(function(s){var q=bb(s);if(x>=q[0]-24
 objs.forEach(function(a){if(a.t!=='arrow')return;var p=at(a.x,a.y),q=at(a.x2,a.y2);if(p&&q&&p!==q)P.f.push(p.l+' → '+q.l)});
 if(!$('#notes').value.trim()&&!shapes.length){toast('Add some notes or shapes first');return}
 cur.plan=P;rp();persist()}
-function it(x){return typeof x==='string'?{t:x,o:[],s:[]}:x}
+function item(x){return typeof x==='string'?{t:x,o:[],s:[]}:x}
 function chips(x){return(x.o||[]).map(function(o){return'<em>'+esc(o)+'</em>'}).join('')+(x.s||[]).map(function(s){return'<em class="sk">🖼 '+esc(s.toLowerCase()===x.t.toLowerCase()?'sketch':s)+'</em>'}).join('')}
 function sec(t,c,l){return'<div class="ps '+c+'"><h4>'+t+'</h4>'+(l?'<ul>'+l+'</ul>':'<p class="empty">Nothing here.</p>')+'</div>'}
-function html(P,ro){var li=function(a){return a.map(function(x){x=it(x);return'<li>'+esc(x.t)+chips(x)+'</li>'}).join('')};
-return sec('Decisions made','',li(P.d))+sec('Action items','b',P.a.map(function(x,i){x=it(x);return'<li><label><input type="checkbox" data-i="'+i+'"'+(x.done?' checked':'')+(ro?' disabled':'')+'> <span class="'+(x.done?'dn':'')+'">'+esc(x.t)+'</span></label>'+chips(x)+'</li>'}).join(''))+sec('Blockers','r',li(P.b))+(P.f&&P.f.length?sec('Flow from sketch','b',P.f.map(function(f){return'<li>'+esc(f)+'</li>'}).join('')):'')+(P.skip?'<p class="empty">Skipped '+P.skip+' line'+(P.skip>1?'s':'')+' with no task, decision or blocker.</p>':'')}
+function html(P,ro){var li=function(a){return a.map(function(x){x=item(x);return'<li>'+esc(x.t)+chips(x)+'</li>'}).join('')};
+return sec('Decisions made','',li(P.d))+sec('Action items','b',P.a.map(function(x,i){x=item(x);return'<li><label><input type="checkbox" data-i="'+i+'"'+(x.done?' checked':'')+(ro?' disabled':'')+'> <span class="'+(x.done?'dn':'')+'">'+esc(x.t)+'</span></label>'+chips(x)+'</li>'}).join(''))+sec('Blockers','r',li(P.b))+(P.f&&P.f.length?sec('Flow from sketch','b',P.f.map(function(f){return'<li>'+esc(f)+'</li>'}).join('')):'')+(P.skip?'<p class="empty">Skipped '+P.skip+' line'+(P.skip>1?'s':'')+' with no task, decision or blocker.</p>':'')}
 function rp(){$('#plan').innerHTML=cur.plan?html(cur.plan):'<p class="empty">Type notes on the left, sketch in the middle, then hit <b>Organize Plan</b>.</p>'}
 $('#plan').onchange=function(e){var i=e.target.dataset.i;if(i==null)return;cur.plan.a[i].done=e.target.checked;rp();persist()};
 $('#org').onclick=organize;
-function summary(){organize();var P=cur.plan;if(!P)return'';var L=function(a,f){return a.length?a.map(f):['–']},T=function(x){x=it(x);return x.t+((x.o||[]).length?' ('+x.o.join(' ')+')':'')},
+function summary(){organize();var P=cur.plan;if(!P)return'';var L=function(a,f){return a.length?a.map(f):['–']},T=function(x){x=item(x);return x.t+((x.o||[]).length?' ('+x.o.join(' ')+')':'')},
 o=[$('#title').value.trim()||'Meeting summary','','DECISIONS MADE'].concat(L(P.d,function(x){return'• '+T(x)}),['','ACTION ITEMS'],L(P.a,function(x){return(x.done?'☑ ':'☐ ')+T(x)}),['','BLOCKERS'],L(P.b,function(x){return'• '+T(x)}));
 if(P.f&&P.f.length)o=o.concat(['','FLOW'],P.f.map(function(f){return'• '+f}));return o.join('\n')}
 function copy(t,m){function fb(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove();toast(m)}
