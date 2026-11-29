@@ -58,6 +58,7 @@ label.f{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}.in{width
 #plan{flex:1;overflow:auto;padding:12px}.ps{margin-bottom:14px}.ps h4{margin:0 0 6px;font-size:14px;display:flex;align-items:center;gap:6px}.ps h4:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--g2)}.ps.b h4:before{background:var(--b)}.ps.r h4:before{background:#f59e0b}
 .ps ul{list-style:none;margin:0;padding:0}.ps li{padding:7px 10px;border:1px solid var(--line);border-radius:9px;margin-bottom:6px;font-size:14px;background:var(--soft)}.ps label{cursor:pointer}.ps .dn{text-decoration:line-through;color:var(--mut)}
 .ps em{font-style:normal;background:color-mix(in srgb,var(--b) 14%,transparent);color:var(--b);padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600;margin-left:6px}
+.ps em.sk{background:color-mix(in srgb,var(--g2) 18%,transparent);color:var(--g)}
 .zf{padding:10px 12px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
 .ti{border:0;background:transparent;color:var(--ink);font:800 20px "Plus Jakarta Sans";letter-spacing:-.4px;min-width:0;flex:1;outline:0}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#0f1f14;color:#fff;padding:10px 18px;border-radius:99px;font-size:14px;z-index:50;animation:fade .25s}
@@ -72,27 +73,13 @@ label.f{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}.in{width
 <div id="v-landing" class="view on"><main class="wrap">
 <div class="hero"><div>
  <h1>Turn messy meeting notes into a <span class="hl">clear plan</span> in 10 seconds.</h1>
- <p class="sub">Your whole workflow on one single screen. No folders, no templates, no switching views. Type, sketch, click once, share.</p>
- <div class="cta"><a class="btn" data-go="app" data-arg="new">Open Blank Canvas →</a><a class="btn ghost" data-go="auth" data-arg="signup">Create free account</a></div></div>
+ <p class="sub">Type your notes, sketch the idea, click once. Get decisions, tasks and blockers instantly.</p>
+ <div class="cta"><a class="btn" id="open0" data-go="app" data-arg="draft">Open Blank Canvas →</a><a class="btn ghost" data-go="auth" data-arg="signup">Sign up</a></div></div>
  <div class="demo"><div class="dots"><b></b><b></b><b></b><button class="btn sm" id="org0">Organize Plan</button></div>
  <div class="pane"><div class="box"><h4>Raw notes</h4><ul><li style="animation-delay:.3s">Build dashboard</li><li style="animation-delay:.6s">Fix mobile bugs</li><li style="animation-delay:.9s">Launch next week?</li><li style="animation-delay:1.2s">@team review design</li><li style="animation-delay:1.5s">API is slow…</li></ul></div>
  <div class="box"><h4>Project plan</h4><ul class="pl" id="pl0"></ul></div></div></div></div>
 
-<section class="rv"><h2>Everything you need. Nothing you don’t.</h2><p class="lead">Three zones, one screen, zero setup.</p>
-<div class="grid g3">
- <div class="card"><div class="ico">⚡</div><h3>Zero-setup instant canvas</h3><p>Open it and start. No mandatory sign-up, no folder trees, no template pickers.</p></div>
- <div class="card"><div class="ico">📝</div><h3>Raw notes scratchpad</h3><p>A distraction-free text area for meeting bullets and chat logs. Tag owners with @mentions.</p></div>
- <div class="card"><div class="ico">✏️</div><h3>Lightweight sketchboard</h3><p>Pen, boxes, circles, arrows and sticky notes. Just enough to map a flow while you talk.</p></div>
- <div class="card"><div class="ico">✨</div><h3>One-click Organize Plan</h3><p>Scans your notes and diagram labels into Decisions, Action Items and Blockers.</p></div>
- <div class="card"><div class="ico">🔗</div><h3>One-click export &amp; share</h3><p>Copy a clean summary for Slack, Teams or email, or share a read-only link.</p></div>
-</div></section>
-
-<section id="how" class="rv"><h2>How it works</h2><p class="lead">No tutorial. No hassle.</p>
-<div class="grid g3"><div class="card"><div class="ico">1</div><h3>Dump your rough notes &amp; sketches</h3><p>Type bullets on the left, draw in the middle.</p></div><div class="card"><div class="ico">2</div><h3>Click once to extract tasks &amp; decisions</h3><p>Organize Plan does the sorting for you.</p></div><div class="card"><div class="ico">3</div><h3>Share a clean link anywhere</h3><p>Slack, Notion, Teams, email. Done.</p></div></div></section>
-
-<section id="pricing" class="rv"><h2 style="text-align:center">Simple pricing</h2><p class="lead" style="text-align:center">Free while we’re getting started. No card needed.</p>
-<div class="pricing" style="max-width:380px"><div class="card"><h3>Free</h3><div class="big">$0 <small>/ forever</small></div><ul><li>Unlimited personal canvases</li><li>Basic export</li></ul><a class="btn" data-go="auth" data-arg="signup">Start for free</a></div>
-</div></section>
+<section id="how" class="rv"><h2>How it works</h2><div class="grid g3"><div class="card"><div class="ico">1</div><h3>Dump notes &amp; sketches</h3></div><div class="card"><div class="ico">2</div><h3>Click “Organize Plan”</h3></div><div class="card"><div class="ico">3</div><h3>Share a clean link</h3></div></div></section>
 </main><footer><div class="wrap"><span class="logo"><i>✦</i>Aveniq</span><span>Privacy Policy · Terms of Service · support@aveniq.com</span></div></footer></div>
 
 <div id="v-auth" class="view"><div class="wrap"><div class="card auth" style="transform:none"><div class="tabs"><button id="t-login">Log in</button><button id="t-signup">Sign up</button></div>
@@ -107,12 +94,12 @@ label.f{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}.in{width
 <div id="v-set" class="view"><div class="wrap page" style="max-width:640px"><h2>Settings</h2><p class="lead">Manage your profile and preferences.</p>
 <div class="card" style="transform:none"><label class="f" style="margin-top:0">Display name</label><input class="in" id="s-name"><label class="f">Email</label><input class="in" id="s-email" disabled><label class="f">Theme</label><select class="in" id="s-theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select>
 <div class="acts"><button class="btn" id="s-save">Save changes</button></div></div>
-<div class="card" style="margin-top:16px;transform:none"><h3>Account</h3><p>Plan: Free</p><div class="acts"><button class="btn ghost" id="s-out">Log out</button><button class="btn ghost" id="s-clr">Delete all canvases</button><button class="btn danger" id="s-del">Delete account</button></div></div></div></div>
+<div class="card" style="margin-top:16px;transform:none"><h3>Account</h3><div class="acts"><button class="btn ghost" id="s-out">Log out</button><button class="btn ghost" id="s-clr">Delete all canvases</button><button class="btn danger" id="s-del">Delete account</button></div></div></div></div>
 
 <div id="v-app" class="view"><div class="wrap" style="padding-top:14px;padding-bottom:20px">
-<div class="row" style="margin-bottom:12px"><input class="ti" id="title" placeholder="Untitled canvas" maxlength="60"><div class="acts" style="margin:0"><button class="btn ghost sm" id="back">← Back</button><button class="btn sm" id="save">Save</button></div></div>
+<div class="row" style="margin-bottom:12px"><input class="ti" id="title" placeholder="Untitled canvas" maxlength="60"><div class="acts" style="margin:0"><button class="btn ghost sm" id="back">← Back</button><button class="btn ghost sm" id="wipe">Clear all</button><button class="btn sm" id="save">Save</button></div></div>
 <div class="ws">
- <div class="z"><div class="zh">📝 Raw notes</div><textarea id="notes" placeholder="Type meeting bullets, paste chat logs…&#10;Tag owners with @name&#10;Tip: start a line with Decision:, Action: or Blocker: to be exact."></textarea></div>
+ <div class="z"><div class="zh">📝 Raw notes<span class="sp"></span><button class="tb" id="nclr">Clear</button></div><textarea id="notes" placeholder="Type meeting bullets, paste chat logs…&#10;Tag owners with @name&#10;Tip: start a line with Decision:, Action: or Blocker: to be exact."></textarea></div>
  <div class="z"><div class="zh"><button class="tb on" data-t="pen" title="Pen">✎ Pen</button><button class="tb" data-t="box" title="Box">▭</button><button class="tb" data-t="circ" title="Circle">◯</button><button class="tb" data-t="arrow" title="Arrow">➜</button><button class="tb" data-t="sticky" title="Sticky note">🗒</button><button class="tb" data-t="erase" title="Eraser">⌫</button><span class="sp"></span><button class="tb" id="undo">↶ Undo</button><button class="tb" id="clr">Clear</button></div><div class="bw"><canvas id="cv"></canvas></div></div>
  <div class="z"><div class="zh">✅ Plan<span class="sp"></span><button class="btn sm" id="org">✨ Organize Plan</button></div><div id="plan"></div><div class="zf"><button class="btn ghost sm" id="cs">Copy Summary</button><button class="btn ghost sm" id="sl">Share Link</button></div></div>
 </div></div></div>
@@ -130,9 +117,9 @@ function toast(m){var t=document.createElement('div');t.className='toast';t.text
 function theme(t){var r=document.documentElement;if(t==='light'||t==='dark')r.setAttribute('data-theme',t);else r.removeAttribute('data-theme');setTimeout(draw,0)}
 theme((me&&users[me]&&users[me].theme)||g('aq_theme','system'));
 function docs(){return g('aq_docs_'+me,[])}
-function nav(){var h='';if(view==='share'||view==='landing'||!me){h=(view==='landing'?'<a class="hm" href="#how">How it works</a><a class="hm" href="#pricing">Pricing</a>':'')+(me?'<a data-go="dash">Dashboard</a>':'<a data-go="auth" data-arg="login">Log in</a><a class="btn sm" data-go="auth" data-arg="signup">Sign up free</a>')}
-else h='<a data-go="dash">Dashboard</a><a data-go="set">Settings</a><a class="btn sm" data-go="app" data-arg="new">+ New</a>';
-if(me&&view==='landing')h+='<a class="btn sm" data-go="app" data-arg="new">Open Canvas</a>';$('#nav').innerHTML=h}
+function nav(){var h='';if(view==='share'||view==='landing'||!me){h=(view==='landing'?'<a class="hm" href="#how">How it works</a>':'')+(me?'<a data-go="dash">Dashboard</a>':'<a data-go="auth" data-arg="login">Log in</a><a class="btn sm" data-go="auth" data-arg="signup">Sign up</a>')}
+else h='<a data-go="dash">Dashboard</a><a data-go="set">Settings</a><a class="btn sm" data-go="app" data-arg="draft">Canvas</a>';
+if(me&&view==='landing')h+='<a class="btn sm" data-go="app" data-arg="draft">Open Canvas</a>';$('#nav').innerHTML=h}
 function go(v,arg){if((v==='dash'||v==='set')&&!me){v='auth';arg='login'}
 $$('.view').forEach(function(e){e.classList.remove('on')});view=v;$('#v-'+v).classList.add('on');window.scrollTo(0,0);nav();
 if(v==='auth')setMode(arg||'login');if(v==='dash')dash();if(v==='set'){var u=users[me];$('#s-name').value=u.name;$('#s-email').value=me;$('#s-theme').value=u.theme||'system'}
@@ -151,8 +138,8 @@ me=em;sv('aq_me',me);theme(users[me].theme||'system');var back=cur&&cur.pending;
 /* dashboard */
 function dash(){var d=docs(),a=0,b=0;$('#d-hi').textContent='Hi, '+esc(users[me].name)+' 👋';
 d.forEach(function(x){if(x.plan){a+=x.plan.a.filter(function(i){return!i.done}).length;b+=x.plan.b.length}});$('#s1').textContent=d.length;$('#s2').textContent=a;$('#s3').textContent=b;
-$('#docs').innerHTML=d.length?d.map(function(x){return'<div class="card"><h3>'+esc(x.title)+'</h3><p>'+(x.plan?x.plan.a.length+' actions · '+x.plan.b.length+' blockers':'Not organized yet')+'</p><p style="font-size:13px;margin-top:4px">Updated '+new Date(x.upd).toLocaleDateString()+'</p><div class="acts"><button class="btn sm" data-go="app" data-arg="'+x.id+'">Open</button><button class="btn ghost sm" data-del="'+x.id+'">Delete</button></div></div>'}).join(''):'<p class="empty">No saved canvases yet. Hit “New canvas” to make your first one.</p>'}
-$('#docs').onclick=function(e){var i=e.target.dataset.del;if(!i)return;sv('aq_docs_'+me,docs().filter(function(x){return x.id!==i}));dash()};
+$('#docs').innerHTML=d.length?d.map(function(x){return'<div class="card"><h3>'+esc(x.title)+'</h3><p>'+(x.plan?x.plan.a.length+' actions · '+x.plan.b.length+' blockers':'Not organized yet')+'</p><p style="font-size:13px;margin-top:4px">Updated '+new Date(x.upd).toLocaleDateString()+'</p><div class="acts"><button class="btn sm" data-go="app" data-arg="'+x.id+'">Open</button><button class="btn ghost sm" data-del="'+x.id+'">🗑 Delete</button></div></div>'}).join(''):'<p class="empty">No saved canvases yet. Hit “New canvas” to make your first one.</p>'}
+$('#docs').onclick=function(e){var i=e.target.dataset.del;if(!i)return;sv('aq_docs_'+me,docs().filter(function(x){return x.id!==i}));if(cur.id===i)cur.id=null;dash()};
 /* settings */
 $('#s-save').onclick=function(){var u=users[me];u.name=$('#s-name').value.trim()||u.name;u.theme=$('#s-theme').value;sv('aq_users',users);sv('aq_theme',u.theme);theme(u.theme);toast('Settings saved')};
 $('#s-theme').onchange=function(){theme(this.value)};
@@ -161,10 +148,12 @@ function two(id,msg,fn){$(id).onclick=function(){var b=this;if(!armed[id]){armed
 two('#s-clr','All canvases deleted',function(){sv('aq_docs_'+me,[])});
 two('#s-del','Account deleted',function(){sv('aq_docs_'+me,[]);delete users[me];sv('aq_users',users);me=null;sv('aq_me',null);go('landing')});
 /* workspace */
-function openApp(arg){if(arg==='keep'){}else if(arg==='new'||!arg){cur={id:null,title:'',notes:'',objs:[],plan:null}}else{var f=docs().filter(function(x){return x.id===arg})[0];cur=f?JSON.parse(JSON.stringify(f)):{id:null,title:'',notes:'',objs:[],plan:null}}
-$('#title').value=cur.title;$('#notes').value=cur.notes;objs=cur.objs;rp();setTimeout(fit,30)}
+function blank(){return{id:null,title:'',notes:'',objs:[],plan:null}}
+function persist(){cur.title=$('#title').value;cur.notes=$('#notes').value;cur.objs=objs;cur.upd=Date.now();sv('aq_draft',cur)}
+function openApp(arg){if(arg==='new'||!arg)cur=blank();else if(arg!=='keep'&&arg!=='draft'){var f=docs().filter(function(x){return x.id===arg})[0];cur=f?JSON.parse(JSON.stringify(f)):blank()}
+$('#title').value=cur.title||'';$('#notes').value=cur.notes||'';objs=cur.objs=cur.objs||[];rp();persist();setTimeout(fit,30)}
 $('#back').onclick=function(){go(me?'dash':'landing')};
-function saveDoc(){cur.title=$('#title').value.trim()||'Untitled canvas';cur.notes=$('#notes').value;cur.objs=objs;cur.upd=Date.now();if(!cur.id)cur.id='c'+Date.now();var d=docs(),i=d.map(function(x){return x.id}).indexOf(cur.id);if(i<0)d.unshift(JSON.parse(JSON.stringify(cur)));else d[i]=JSON.parse(JSON.stringify(cur));sv('aq_docs_'+me,d);toast('Saved to your dashboard')}
+function saveDoc(){cur.title=$('#title').value.trim()||'Untitled canvas';cur.notes=$('#notes').value;cur.objs=objs;cur.upd=Date.now();if(!cur.id)cur.id='c'+Date.now();var d=docs(),i=d.map(function(x){return x.id}).indexOf(cur.id);if(i<0)d.unshift(JSON.parse(JSON.stringify(cur)));else d[i]=JSON.parse(JSON.stringify(cur));sv('aq_docs_'+me,d);sv('aq_draft',cur);toast('Saved to your dashboard')}
 $('#save').onclick=function(){if(!me){cur.title=$('#title').value;cur.notes=$('#notes').value;cur.objs=objs;cur.pending=1;toast('Create a free account to save');go('auth','signup');return}saveDoc()};
 /* sketchboard */
 var cv=$('#cv'),cx=cv.getContext('2d');
@@ -184,34 +173,53 @@ if(o.t==='arrow')return[Math.min(o.x,o.x2),Math.min(o.y,o.y2),Math.max(o.x,o.x2)
 function hit(o,x,y){if(o.t==='pen')return o.p.some(function(p){return Math.abs(p[0]-x)<9&&Math.abs(p[1]-y)<9});var b=bb(o);return x>=b[0]-6&&x<=b[2]+6&&y>=b[1]-6&&y<=b[3]+6}
 function pt(e){var r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
 function ask(x,y,cb){var i=document.createElement('input'),d=0;i.className='ask';i.style.left=Math.max(4,Math.min(x,cv.clientWidth-160))+'px';i.style.top=Math.max(4,Math.min(y,cv.clientHeight-40))+'px';i.placeholder='Label, then Enter';$('.bw').appendChild(i);setTimeout(function(){i.focus()},0);
-function done(){if(d)return;d=1;var v=i.value.trim();i.remove();cb(v);draw()}i.onkeydown=function(e){if(e.key==='Enter')done();if(e.key==='Escape'){i.value='';done()}};i.onblur=done}
+function done(){if(d)return;d=1;var v=i.value.trim();i.remove();cb(v);draw();persist()}i.onkeydown=function(e){if(e.key==='Enter')done();if(e.key==='Escape'){i.value='';done()}};i.onblur=done}
 $$('.tb[data-t]').forEach(function(b){b.onclick=function(){tool=b.dataset.t;$$('.tb[data-t]').forEach(function(x){x.classList.toggle('on',x===b)})}});
-$('#undo').onclick=function(){objs.pop();draw()};$('#clr').onclick=function(){objs.length=0;draw()};
+$('#undo').onclick=function(){objs.pop();draw();persist()};$('#clr').onclick=function(){objs.length=0;draw();persist()};
 cv.addEventListener('pointerdown',function(e){var p=pt(e);cv.setPointerCapture(e.pointerId);
-if(tool==='erase'){for(var i=objs.length-1;i>=0;i--)if(hit(objs[i],p[0],p[1])){objs.splice(i,1);break}draw();return}
+if(tool==='erase'){for(var i=objs.length-1;i>=0;i--)if(hit(objs[i],p[0],p[1])){objs.splice(i,1);break}draw();persist();return}
 if(tool==='sticky'){var s={t:'sticky',x:p[0]-65,y:p[1]-48,l:''};ask(s.x,s.y,function(v){if(v){s.l=v;objs.push(s)}});return}
 dr=tool==='pen'?{t:'pen',p:[p]}:tool==='arrow'?{t:'arrow',x:p[0],y:p[1],x2:p[0],y2:p[1]}:{t:tool,x:p[0],y:p[1],w:0,h:0,l:'',s:p}});
 cv.addEventListener('pointermove',function(e){if(!dr)return;var p=pt(e);if(dr.t==='pen')dr.p.push(p);else if(dr.t==='arrow'){dr.x2=p[0];dr.y2=p[1]}else{dr.w=p[0]-dr.x;dr.h=p[1]-dr.y}draw()});
 function up(){if(!dr)return;var o=dr;dr=null;
 if(o.t==='pen'){if(o.p.length>2)objs.push(o)}else if(o.t==='arrow'){if(Math.hypot(o.x2-o.x,o.y2-o.y)>12)objs.push(o)}
-else if(Math.abs(o.w)>16&&Math.abs(o.h)>16){objs.push(o);ask(o.x+Math.abs(o.w)/2-60,o.y+Math.abs(o.h)/2-14,function(v){o.l=v})}draw()}
+else if(Math.abs(o.w)>16&&Math.abs(o.h)>16){objs.push(o);ask(o.x+Math.abs(o.w)/2-60,o.y+Math.abs(o.h)/2-14,function(v){o.l=v})}draw();persist()}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-/* organize engine */
+/* organize engine: split into sentences, tidy filler, sort by keyword */
+var KD=/\b(decid(?:ed|e)?|decision|agreed?|approved?|confirmed?|going with|settled|signed off)\b/i,
+KB=/\b(block(?:ed|er)?|stuck|waiting on|delay(?:ed)?|slow|depends on|risk|can['’]t|cannot|issue|missing|outage|failing|broken|no access)\b/i,
+KA=/\b(todo|to-do|action|need to|needs to|should|must|have to|follow up|assign)\b/i,
+VB=/^(build|fix|send|review|call|update|create|write|schedule|prepare|add|set up|finish|ship|launch|test|deploy|check|email|plan|design|draft|book|share|ask|talk|meet|make|move|clean|remove|merge|publish|submit|confirm|research|migrate|document)\b/i,
+PF=/^(decisions?|decided|actions?|todo|tasks?|blockers?|blocked|risks?)\s*[:\-–]\s*(.+)/i;
+function tidy(r,act){r=r.replace(/\b(um+|uh+|you know|basically|actually|i guess|kind of|sort of)\b,?\s*/gi,'').replace(/\s+/g,' ').trim();
+if(act)r=r.replace(/^(?:(?:ok|okay|so|and|also|then|but),?\s+)*(?:(?:we|i|you|someone|they)\s+)?(?:(?:need|needs|have|has|got|gotta|should|must|will)\s+(?:to\s+)?|let['’]?s\s+)/i,'');
+r=r.replace(/[.!\s]+$/,'');return r.charAt(0).toUpperCase()+r.slice(1)}
+function cls(r){return KD.test(r)?'d':KB.test(r)?'b':(KA.test(r)||VB.test(tidy(r,1))||/@\w/.test(r))?'a':null}
 function organize(){var old={};(cur.plan?cur.plan.a:[]).forEach(function(x){old[x.t.toLowerCase()]=x.done});
-var L=$('#notes').value.split('\n').concat(objs.filter(function(o){return o.l}).map(function(o){return o.l})),seen={},P={d:[],a:[],b:[]};
-L.forEach(function(l){var r=l.replace(/^\s*(?:[-*•]|\d+[.)]|\[[ xX]?\]|☐)\s*/,'').trim();if(r.length<3)return;var m=r.match(/^(decisions?|decided|actions?|todo|tasks?|blockers?|blocked|risks?)\s*[:\-–]\s*(.+)/i),ty;
-if(m){var k=m[1].toLowerCase().charAt(0);ty=k==='d'?'d':(k==='b'||k==='r')?'b':'a';r=m[2]}
-else ty=/\b(decid|decision|agreed|approved|confirmed|going with|signed off|settled)/i.test(r)?'d':/\b(blocker|blocked|stuck|waiting on|delay|slow|depends on|risk|can['’]t|cannot|issue|missing|outage|failing)/i.test(r)?'b':'a';
-var o=r.match(/@\w+/g)||[],t=r.replace(/@\w+/g,'').replace(/\s+/g,' ').replace(/[,:;\s]+$/,'').trim()||r,key=ty+t.toLowerCase();if(seen[key])return;seen[key]=1;
-if(ty==='a')P.a.push({t:t,o:o,done:!!old[t.toLowerCase()]});else P[ty].push(t)});
-cur.plan=P;rp();if(!L.join('').trim())toast('Add some notes first')}
+var P={d:[],a:[],b:[],f:[],skip:0},seen={},used={},shapes=objs.filter(function(o){return o.l&&o.t!=='pen'&&o.t!=='arrow'}),
+lines=$('#notes').value.replace(/([.!?])\s+/g,'$1\n').replace(/;\s+/g,'\n').split('\n');
+function add(raw,tag){var r=raw.replace(/^\s*(?:[-*•]|\d+[.)]|\[[ xX]?\]|☐)\s*/,'').trim();if(r.length<3)return;
+var m=r.match(PF),ty;if(m){var k=m[1].toLowerCase().charAt(0);ty=k==='d'?'d':(k==='b'||k==='r')?'b':'a';r=m[2]}else ty=cls(r);
+if(!ty){if(!tag){P.skip++;return}ty='a'}
+var o=r.match(/@\w+/g)||[],t=tidy(r.replace(/@\w+/g,''),ty==='a')||r,key=ty+t.toLowerCase();if(seen[key])return;seen[key]=1;
+var s=tag?[tag]:shapes.filter(function(x){var l=x.l.toLowerCase().replace(/[^\w\s]/g,'').trim();return l.length>2&&t.toLowerCase().indexOf(l)>-1}).map(function(x){used[x.l]=1;return x.l});
+P[ty].push({t:t,o:o,s:s,done:ty==='a'&&!!old[t.toLowerCase()]})}
+lines.forEach(function(l){add(l)});shapes.forEach(function(x){if(!used[x.l])add(x.l,x.l)});
+function at(x,y){var b=null;shapes.forEach(function(s){var q=bb(s);if(x>=q[0]-24&&x<=q[2]+24&&y>=q[1]-24&&y<=q[3]+24)b=s});return b}
+objs.forEach(function(a){if(a.t!=='arrow')return;var p=at(a.x,a.y),q=at(a.x2,a.y2);if(p&&q&&p!==q)P.f.push(p.l+' → '+q.l)});
+if(!$('#notes').value.trim()&&!shapes.length){toast('Add some notes or shapes first');return}
+cur.plan=P;rp();persist()}
+function it(x){return typeof x==='string'?{t:x,o:[],s:[]}:x}
+function chips(x){return(x.o||[]).map(function(o){return'<em>'+esc(o)+'</em>'}).join('')+(x.s||[]).map(function(s){return'<em class="sk">🖼 '+esc(s.toLowerCase()===x.t.toLowerCase()?'sketch':s)+'</em>'}).join('')}
 function sec(t,c,l){return'<div class="ps '+c+'"><h4>'+t+'</h4>'+(l?'<ul>'+l+'</ul>':'<p class="empty">Nothing here.</p>')+'</div>'}
-function html(P,ro){return sec('Decisions made','',P.d.map(function(t){return'<li>'+esc(t)+'</li>'}).join(''))+sec('Action items','b',P.a.map(function(x,i){return'<li><label><input type="checkbox" data-i="'+i+'"'+(x.done?' checked':'')+(ro?' disabled':'')+'> <span class="'+(x.done?'dn':'')+'">'+esc(x.t)+'</span></label>'+x.o.map(function(o){return'<em>'+esc(o)+'</em>'}).join('')+'</li>'}).join(''))+sec('Blockers','r',P.b.map(function(t){return'<li>'+esc(t)+'</li>'}).join(''))}
+function html(P,ro){var li=function(a){return a.map(function(x){x=it(x);return'<li>'+esc(x.t)+chips(x)+'</li>'}).join('')};
+return sec('Decisions made','',li(P.d))+sec('Action items','b',P.a.map(function(x,i){x=it(x);return'<li><label><input type="checkbox" data-i="'+i+'"'+(x.done?' checked':'')+(ro?' disabled':'')+'> <span class="'+(x.done?'dn':'')+'">'+esc(x.t)+'</span></label>'+chips(x)+'</li>'}).join(''))+sec('Blockers','r',li(P.b))+(P.f&&P.f.length?sec('Flow from sketch','b',P.f.map(function(f){return'<li>'+esc(f)+'</li>'}).join('')):'')+(P.skip?'<p class="empty">Skipped '+P.skip+' line'+(P.skip>1?'s':'')+' with no task, decision or blocker.</p>':'')}
 function rp(){$('#plan').innerHTML=cur.plan?html(cur.plan):'<p class="empty">Type notes on the left, sketch in the middle, then hit <b>Organize Plan</b>.</p>'}
-$('#plan').onchange=function(e){var i=e.target.dataset.i;if(i==null)return;cur.plan.a[i].done=e.target.checked;rp()};
+$('#plan').onchange=function(e){var i=e.target.dataset.i;if(i==null)return;cur.plan.a[i].done=e.target.checked;rp();persist()};
 $('#org').onclick=organize;
-function summary(){var P=cur.plan;if(!P){organize();P=cur.plan}var t=$('#title').value.trim()||'Meeting summary',o=[t,'','DECISIONS MADE'];
-(P.d.length?P.d:['–']).forEach(function(x){o.push('• '+x)});o.push('','ACTION ITEMS');(P.a.length?P.a:[{t:'–',o:[]}]).forEach(function(x){o.push((x.done?'☑ ':'☐ ')+x.t+(x.o.length?' ('+x.o.join(' ')+')':''))});o.push('','BLOCKERS');(P.b.length?P.b:['–']).forEach(function(x){o.push('• '+x)});return o.join('\n')}
+function summary(){organize();var P=cur.plan;if(!P)return'';var L=function(a,f){return a.length?a.map(f):['–']},T=function(x){x=it(x);return x.t+((x.o||[]).length?' ('+x.o.join(' ')+')':'')},
+o=[$('#title').value.trim()||'Meeting summary','','DECISIONS MADE'].concat(L(P.d,function(x){return'• '+T(x)}),['','ACTION ITEMS'],L(P.a,function(x){return(x.done?'☑ ':'☐ ')+T(x)}),['','BLOCKERS'],L(P.b,function(x){return'• '+T(x)}));
+if(P.f&&P.f.length)o=o.concat(['','FLOW'],P.f.map(function(f){return'• '+f}));return o.join('\n')}
 function copy(t,m){function fb(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove();toast(m)}
 if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){toast(m)},fb);else fb()}
 $('#cs').onclick=function(){copy(summary(),'Summary copied. Paste it into Slack, Teams or email.')};
@@ -223,7 +231,10 @@ var it=[['Decision: launch next week'],['Action: build dashboard'],['Action: fix
 function run(){var u=$('#pl0');u.innerHTML='';it.forEach(function(x,i){var l=document.createElement('li');l.textContent=x[0];if(x[1])l.className='w';l.style.animationDelay=i*.35+'s';u.appendChild(l)})}
 setTimeout(run,2000);$('#org0').onclick=run;
 var io=new IntersectionObserver(function(e){e.forEach(function(x){if(x.isIntersecting){x.target.classList.add('on');io.unobserve(x.target)}})},{threshold:.12});$$('.rv').forEach(function(el){io.observe(el)});
-cur={id:null,title:'',notes:'',objs:[],plan:null};nav();shareView();
+var dft=g('aq_draft',null);if(dft&&((dft.notes||'').trim()||(dft.objs||[]).length||(dft.title||'').trim())){cur=dft;$('#open0').textContent='Resume your canvas →'}else cur=blank();
+$('#notes').oninput=persist;$('#title').oninput=persist;$('#nclr').onclick=function(){$('#notes').value='';persist()};
+two('#wipe','Canvas cleared',function(){cur=blank();openApp('keep')});
+nav();shareView();
 })();
 </script>
 </body>
