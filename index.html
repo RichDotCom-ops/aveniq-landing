@@ -70,6 +70,8 @@ label.f{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}
 .tb{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 8px;font:600 13px Inter;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px}
 .tb.on{background:var(--g);color:#fff;border-color:var(--g)}
 .tb.rec{background:var(--r);color:#fff;border-color:var(--r);animation:pulse 1.2s infinite}
+.tb.stop{background:var(--r);color:#fff;border-color:var(--r)}
+.tb.stop:hover{filter:brightness(1.08)}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.65}}
 .bw{flex:1;position:relative;background-image:radial-gradient(var(--dot) 1.2px,transparent 1.2px);background-size:22px 22px;min-height:0}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
@@ -167,7 +169,7 @@ body.fs-open{overflow:hidden}
   .z.fs .zh .fs-hint{display:none}
 }
 
-/* canvas size control */
+/* brush size control */
 #cv-size{display:flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:8px;padding:2px;background:var(--soft)}
 #cv-size button{border:0;background:transparent;color:var(--mut);font:700 12px Inter,sans-serif;padding:6px 9px;border-radius:6px;cursor:pointer;min-height:30px}
 #cv-size button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
@@ -302,6 +304,7 @@ body.fs-open{overflow:hidden}
    <div class="zh"><svg class="i"><use href="#i-notes"/></svg> Raw notes<span class="sp"></span>
     <span id="mic-status" class="mic-live" aria-live="polite"></span>
     <button class="tb" id="mic" title="Start voice input" aria-label="Start voice input" aria-pressed="false"><svg class="i"><use href="#i-mic"/></svg></button>
+    <button class="tb stop" id="micstop" title="Stop recording" aria-label="Stop recording" hidden><svg class="i"><use href="#i-stop"/></svg> Stop</button>
     <button class="tb" id="nclr">Clear</button>
    </div>
    <div id="tpls"><span>Start fast:</span><button class="chip" data-tpl="sync">Meeting sync</button><button class="chip" data-tpl="bug">Bug fix plan</button><button class="chip" data-tpl="kick">Project kickoff</button></div>
@@ -385,7 +388,6 @@ function nav(){
   else h='<a data-go="dash">Dashboard</a><a data-go="set">Settings</a><a class="btn sm" data-go="app" data-arg="draft">Canvas</a>';
   $('#nav').innerHTML=h;
 }
-function stopMic(){if(recording&&recog){try{recog.stop()}catch(e){}recording=false;$('#mic').classList.remove('rec');$('#mic').setAttribute('aria-pressed','false');$('#mic').setAttribute('title','Start voice input');$('#mic-status').textContent=''}}
 
 /* ---------- FULLSCREEN ---------- */
 function enterFs(){
@@ -401,7 +403,6 @@ function enterFs(){
   b.setAttribute('aria-pressed','true');
   b.setAttribute('title','Exit fullscreen (Esc)');
   b.innerHTML='<svg class="i"><use href="#i-collapse"/></svg>';
-  /* fit after layout settles */
   requestAnimationFrame(function(){fit();setTimeout(fit,120)});
   var el=z;
   if(el.requestFullscreen){try{el.requestFullscreen().catch(function(){})}catch(e){}}
@@ -425,15 +426,11 @@ function exitFs(){
 }
 function toggleFs(){isFs?exitFs():enterFs()}
 $('#fs').onclick=function(){toggleFs()};
-document.addEventListener('fullscreenchange',function(){
-  if(!document.fullscreenElement&&isFs)exitFs();
-});
-document.addEventListener('webkitfullscreenchange',function(){
-  if(!document.webkitFullscreenElement&&isFs)exitFs();
-});
+document.addEventListener('fullscreenchange',function(){if(!document.fullscreenElement&&isFs)exitFs()});
+document.addEventListener('webkitfullscreenchange',function(){if(!document.webkitFullscreenElement&&isFs)exitFs()});
 
 function go(v,arg){
-  stopMic();
+  stopRecording();
   if(isFs)exitFs();
   if((v==='dash'||v==='set')&&!me){v='auth';arg='login'}
   if(v!=='share'&&/[?&]s=/.test(location.search))try{history.replaceState(null,'',location.pathname)}catch(e){}
@@ -647,22 +644,32 @@ $('#save').onclick=function(){
   toast('Saved');saveDoc();
 };
 
-/* ---------- VOICE INPUT ---------- */
-var recog=null,recording=false,micBaseText='';
+/* ---------- VOICE INPUT (mic toggle + separate Stop button) ---------- */
+var recog=null,recording=false,micBaseText='',micFinalTail='',micBusy=false;
 function micSupported(){return !!(window.SpeechRecognition||window.webkitSpeechRecognition)}
-function micSetState(on){
-  recording=on;
-  var b=$('#mic');
-  b.classList.toggle('rec',on);
-  b.setAttribute('aria-pressed',on?'true':'false');
-  b.setAttribute('title',on?'Stop voice input':'Start voice input');
-  b.setAttribute('aria-label',on?'Stop voice input':'Start voice input');
-  b.innerHTML=on?'<svg class="i"><use href="#i-stop"/></svg>':'<svg class="i"><use href="#i-mic"/></svg>';
-  $('#mic-status').textContent=on?'Listening…':'';
+function micUi(){
+  var on=recording;
+  var mic=$('#mic'),stop=$('#micstop');
+  mic.classList.toggle('rec',on);
+  mic.setAttribute('aria-pressed',on?'true':'false');
+  mic.setAttribute('title',on?'Recording…':'Start voice input');
+  mic.setAttribute('aria-label',on?'Recording in progress':'Start voice input');
+  mic.innerHTML=on?'<svg class="i"><use href="#i-mic"/></svg>':'<svg class="i"><use href="#i-mic"/></svg>';
+  stop.hidden=!on;
+  $('#mic-status').textContent=on?'Listening… tap Stop to finish':'';
 }
-$('#mic').onclick=function(){
+function stopRecording(){
+  micBusy=false;
+  if(recog){try{recog.stop()}catch(e){}}
+  if(recording){
+    recording=false;
+    micUi();
+    if(micFinalTail.trim())toast('Recording stopped');
+  }
+}
+function startRecording(){
   if(!micSupported()){toast('Voice input needs Chrome, Edge or Safari. Try those.');return}
-  if(recording&&recog){try{recog.stop()}catch(e){}return}
+  if(recording)return;
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   recog=new SR();
   recog.continuous=true;
@@ -670,8 +677,14 @@ $('#mic').onclick=function(){
   recog.lang=navigator.language||'en-US';
   recog.maxAlternatives=1;
   micBaseText=$('#notes').value;
-  var finalTail='';
-  recog.onstart=function(){micSetState(true);toast('Listening… tap the mic again to stop')};
+  micFinalTail='';
+  micBusy=true;
+  recog.onstart=function(){
+    micBusy=false;
+    recording=true;
+    micUi();
+    toast('Recording… tap Stop when done');
+  };
   recog.onresult=function(e){
     var finalTxt='',interim='';
     for(var i=e.resultIndex;i<e.results.length;i++){
@@ -679,25 +692,45 @@ $('#mic').onclick=function(){
       if(res.isFinal)finalTxt+=res[0].transcript;
       else interim+=res[0].transcript;
     }
-    if(finalTxt)finalTail+=finalTxt;
-    var combined=(micBaseText?(micBaseText.replace(/\s+$/,'')+'\n'):'')+finalTail+interim;
+    if(finalTxt)micFinalTail+=finalTxt;
+    var combined=(micBaseText?(micBaseText.replace(/\s+$/,'')+'\n'):'')+micFinalTail+interim;
     var el=$('#notes');
     el.value=combined;
     el.scrollTop=el.scrollHeight;
     changed();
   };
   recog.onerror=function(ev){
-    if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){toast('Microphone permission denied. Enable it in your browser settings.');micSetState(false)}
-    else if(ev.error==='no-speech'){/* harmless */}
-    else if(ev.error!=='aborted'){toast('Mic error: '+ev.error);micSetState(false)}
+    if(ev.error==='aborted')return;
+    if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){
+      toast('Microphone permission denied. Enable it in your browser settings.');
+      recording=false;micBusy=false;micUi();
+    }else if(ev.error==='no-speech'){
+      /* harmless */
+    }else{
+      toast('Mic error: '+ev.error);
+      recording=false;micBusy=false;micUi();
+    }
   };
   recog.onend=function(){
-    if(recording){try{recog.start()}catch(e){micSetState(false)}}
-    else{micSetState(false)}
+    micBusy=false;
+    /* Only restart if we're still supposed to be recording (user hasn't pressed Stop) */
+    if(recording){
+      try{recog.start()}catch(e){recording=false;micUi()}
+    }else{
+      micUi();
+    }
   };
-  try{recog.start()}catch(e){toast('Could not start mic. Try again.');micSetState(false)}
+  try{recog.start()}catch(e){toast('Could not start mic. Try again.');recording=false;micBusy=false;micUi()}
+}
+$('#mic').onclick=function(){
+  if(recording){toast('Recording already. Tap Stop to finish.');return}
+  startRecording();
 };
-window.addEventListener('beforeunload',stopMic);
+$('#micstop').onclick=function(){
+  stopRecording();
+  toast('Recording stopped');
+};
+window.addEventListener('beforeunload',stopRecording);
 
 /* ---------- sketchboard ---------- */
 var cv=$('#cv'),cx=cv.getContext('2d');
@@ -746,7 +779,6 @@ $$('.tb[data-t]').forEach(function(b){b.onclick=function(){tool=b.dataset.t;$$('
 $('#undo').onclick=function(){objs.pop();draw();changed()};
 $('#clr').onclick=function(){objs.length=0;draw();changed();toast('Canvas cleared')};
 
-/* brush size control */
 $$('#cv-size button').forEach(function(b){
   b.onclick=function(){
     brush=parseFloat(b.dataset.size)||2.5;
@@ -1037,6 +1069,7 @@ document.addEventListener('keydown',function(e){
   var m=e.metaKey||e.ctrlKey,typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName),k=(e.key||'').toLowerCase();
   if(e.key==='Escape'){
     if(isFs){e.preventDefault();exitFs();return}
+    if(recording){e.preventDefault();stopRecording();return}
     if(document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains('ask'))return;
   }
   if(k==='f'&&!m&&!typing&&!e.altKey){e.preventDefault();toggleFs();return}
