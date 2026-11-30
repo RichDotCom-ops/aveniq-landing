@@ -79,6 +79,7 @@ label.f{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}
 .ps .assign{margin-left:6px;border:1px dashed var(--line);background:transparent;color:var(--mut);border-radius:99px;font:600 11px Inter;padding:2px 8px;cursor:pointer}
 .ps .assign:hover{border-color:var(--g);color:var(--g)}
 .ps .who{border:0;background:color-mix(in srgb,var(--b) 14%,transparent);color:var(--b);border-radius:99px;font:700 11px Inter;padding:2px 8px;cursor:pointer;margin-left:4px}
+.ps .meta{font-size:11px;color:var(--mut);margin-left:6px}
 .zf{padding:10px 12px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
 .ti{border:0;background:transparent;color:var(--ink);font:800 20px "Plus Jakarta Sans";letter-spacing:-.4px;min-width:0;flex:1;outline:0}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#0f1f14;color:#fff;padding:10px 18px;border-radius:99px;font-size:14px;z-index:60;animation:fade .25s}
@@ -303,11 +304,21 @@ function g(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch
 function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
 
 /* =========================================================
-   FIXED: STRING HELPERS
-   The [object Object] bug happened because object values
-   (from AI responses / old saved plans / chip arrays) were
-   passed into esc()/innerHTML. Everything below forces a
-   plain string BEFORE it can reach the DOM.
+   STRING + PLAN NORMALIZATION (fixed for good)
+
+   The raw object you saw:
+     {"task":"Fix website bugs each day","owners":[],"due":"","priority":""}
+   is the AI (or a template) returning plan items in a *different
+   shape* than the app's internal {t, o, s, done, who}. The old
+   toStr() fell back to JSON.stringify on unknown objects, so the
+   whole object got printed into the plan panel.
+
+   Two rules now:
+     1) toStr() NEVER returns JSON. Unknown objects -> ''.
+     2) cleanItem() understands BOTH shapes:
+          - internal:  {t, o, s, done, who}
+          - alt/AI:    {task, owners, due, priority}
+        and normalizes them into {t, o, s, done, who, due, priority}
    ========================================================= */
 function toStr(x){
   if(x==null)return'';
@@ -315,35 +326,77 @@ function toStr(x){
   if(t==='string')return x;
   if(t==='number'||t==='boolean')return String(x);
   if(t==='object'){
-    /* try the common shapes we store */
+    /* only unwrap known display-bearing keys; never stringify */
     if(typeof x.t==='string')return x.t;
+    if(typeof x.task==='string')return x.task;
     if(typeof x.text==='string')return x.text;
     if(typeof x.label==='string')return x.label;
+    if(typeof x.title==='string')return x.title;
     if(typeof x.name==='string')return x.name;
-    /* last resort: JSON so we never print [object Object] */
-    try{return JSON.stringify(x)}catch(e){return''}
+    return'';
   }
   return'';
 }
 function esc(s){return toStr(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function ic(n){return'<svg class="i"><use href="#i-'+n+'"/></svg>'}
-function labelText(x){return toStr(x)}
 
-/* Normalize ANY plan object into a safe shape with string-only fields. */
+/* Turn an owner value (string OR array OR object) into a clean @handle string */
+function ownerToStr(v){
+  if(v==null)return'';
+  if(typeof v==='string')return v.trim().replace(/^@/,'');
+  if(Array.isArray(v)){
+    var arr=v.map(ownerToStr).filter(Boolean);
+    return arr.length?arr.join(', '):'';
+  }
+  if(typeof v==='object'){
+    if(typeof v.name==='string')return v.name.trim().replace(/^@/,'');
+    if(typeof v.handle==='string')return v.handle.trim().replace(/^@/,'');
+    if(typeof v.id==='string')return v.id.trim();
+  }
+  return'';
+}
+/* Turn any @mentions in a string into a clean array of handles */
+function extractMentions(s){
+  return (toStr(s).match(/@([A-Za-z0-9_.-]+)/g)||[]).map(function(m){return m.replace(/^@/,'')});
+}
+
+/* The one function every item goes through. Understands both shapes. */
 function cleanItem(raw){
   if(raw==null)return null;
-  var t,o=[],s=[],done=false,who='';
+  var t='',o=[],s=[],done=false,who='',due='',priority='';
+
   if(typeof raw==='string'){t=raw}
   else if(typeof raw==='object'){
-    t=toStr(raw.t!=null?raw.t:(raw.text!=null?raw.text:(raw.label!=null?raw.label:raw)));
-    if(Array.isArray(raw.o))o=raw.o.map(toStr).filter(Boolean);
+    /* text: internal .t first, then alt .task/.text/.label/.title */
+    t=toStr(raw.t!=null?raw.t:(raw.task!=null?raw.task:(raw.text!=null?raw.text:(raw.label!=null?raw.label:raw.title))));
+    /* owners: internal .o (array of @handles) OR alt .owners (array of names/objects) OR internal .who */
+    if(Array.isArray(raw.o))o=raw.o.map(function(v){return toStr(v).replace(/^@/,'')}).filter(Boolean);
+    if(Array.isArray(raw.owners))o=o.concat(raw.owners.map(ownerToStr).filter(Boolean));
+    who=ownerToStr(raw.who!=null?raw.who:(raw.owner!=null?raw.owner:''));
+    if(!who&&o.length)who=o[0];
+    /* sketches: only internal .s is a sketch-label array */
     if(Array.isArray(raw.s))s=raw.s.map(toStr).filter(Boolean);
+    /* due + priority: keep as small strings if present */
+    due=toStr(raw.due);
+    priority=toStr(raw.priority);
     done=!!raw.done;
-    who=toStr(raw.who);
   }else{t=toStr(raw)}
-  t=String(t).replace(/\s+/g,' ').trim();
+
+  /* pull @mentions out of the text into owners, then strip them */
+  var mentions=extractMentions(t);
+  if(mentions.length){
+    o=o.concat(mentions);
+    t=t.replace(/@[A-Za-z0-9_.-]+/g,'');
+  }
+  /* dedupe owners */
+  var seenO={};o=o.filter(function(x){var k=String(x).toLowerCase();if(!k||seenO[k])return false;seenO[k]=1;return true});
+  if(!who&&o.length)who=o[0];
+
+  t=toStr(t).replace(/\s+/g,' ').trim();
+  /* drop items with no visible text AND no chips */
   if(!t&&!o.length&&!s.length)return null;
-  return{t:t,o:o,s:s,done:done,who:who};
+
+  return{t:t,o:o,s:s,done:done,who:who,due:due,priority:priority};
 }
 function cleanList(arr){
   if(!Array.isArray(arr))return [];
@@ -351,22 +404,29 @@ function cleanList(arr){
   arr.forEach(function(raw){
     var it=cleanItem(raw);
     if(!it)return;
-    var k=it.t.toLowerCase()+'|'+it.o.join(',');
+    var k=(it.t||'').toLowerCase()+'|'+it.o.join(',')+'|'+it.who;
     if(seen[k])return;seen[k]=1;
     out.push(it);
   });
   return out;
 }
-/* The single entry point: every plan shown on screen goes through this. */
+/* The single gate every plan passes through before rendering/storing. */
 function sanitizePlan(P){
   if(!P||typeof P!=='object')return null;
+
+  /* Support a few possible top-level shapes the AI might return */
+  var dIn=Array.isArray(P.d)?P.d:(Array.isArray(P.decisions)?P.decisions:[]);
+  var aIn=Array.isArray(P.a)?P.a:(Array.isArray(P.actions)?P.actions:(Array.isArray(P.tasks)?P.tasks:[]));
+  var bIn=Array.isArray(P.b)?P.b:(Array.isArray(P.blockers)?P.blockers:(Array.isArray(P.risks)?P.risks:[]));
+  var fIn=Array.isArray(P.f)?P.f:(Array.isArray(P.flow)?P.flow:[]);
+
   return {
-    d: cleanList(P.d),
-    a: cleanList(P.a),
-    b: cleanList(P.b),
-    f: (Array.isArray(P.f)?P.f:[]).map(toStr).filter(Boolean),
+    d: cleanList(dIn),
+    a: cleanList(aIn),
+    b: cleanList(bIn),
+    f: fIn.map(toStr).filter(Boolean),
     skip: typeof P.skip==='number'?P.skip:0,
-    sum: toStr(P.sum),
+    sum: toStr(P.sum!=null?P.sum:(P.summary!=null?P.summary:'')),
     ai: P.ai?1:0
   };
 }
@@ -582,11 +642,11 @@ window.addEventListener('online',function(){if(me&&cur&&cur.id)saveDoc()});
 
 function renderDash(d,loading){
   var a=0,b=0;
-  d.forEach(function(x){var P=x.plan||x;if(P&&P.a){a+=P.a.filter(function(i){return i&&!i.done}).length;b+=(P.b||[]).length}});
+  d.forEach(function(x){var P=sanitizePlan(x.plan||{});if(P){a+=P.a.filter(function(i){return i&&!i.done}).length;b+=P.b.length}});
   $('#s1').textContent=d.length;$('#s2').textContent=a;$('#s3').textContent=b;
   $('#docs').innerHTML=d.length?d.map(function(x){
-    var P=x.plan||{a:[],b:[]};
-    return'<div class="card"><h3>'+esc(x.title)+'</h3><p>'+(P.a?P.a.length+' actions · '+(P.b||[]).length+' blockers':'Not organized yet')+'</p><p style="font-size:13px;margin-top:4px">Updated '+new Date(x.updated_at||x.upd||Date.now()).toLocaleDateString()+'</p><div class="acts"><button class="btn sm" data-go="app" data-arg="'+esc(x.id)+'">Open</button><button class="btn ghost sm" data-del="'+esc(x.id)+'">'+ic('trash')+' Delete</button></div></div>';
+    var P=sanitizePlan(x.plan||{})||{a:[],b:[]};
+    return'<div class="card"><h3>'+esc(x.title)+'</h3><p>'+(P.a.length+' actions · '+P.b.length+' blockers')+'</p><p style="font-size:13px;margin-top:4px">Updated '+new Date(x.updated_at||x.upd||Date.now()).toLocaleDateString()+'</p><div class="acts"><button class="btn sm" data-go="app" data-arg="'+esc(x.id)+'">Open</button><button class="btn ghost sm" data-del="'+esc(x.id)+'">'+ic('trash')+' Delete</button></div></div>';
   }).join(''):'<p class="empty">'+(loading?'Loading…':'No saved canvases yet.')+'</p>';
 }
 function dash(){
@@ -849,7 +909,7 @@ function organizeLocal(shapes,flows,old){
     var o=r.match(/@\w+/g)||[];var t=tidy(r.replace(/@\w+/g,''),ty==='a')||r;
     var key=ty+t.toLowerCase();if(seen[key])return;seen[key]=1;
     var s=tag?[toStr(tag)]:shapes.filter(function(x){var l=toStr(x.l).toLowerCase().replace(/[^\w\s]/g,'').trim();return l.length>2&&t.toLowerCase().indexOf(l)>-1}).map(function(x){used[x.l]=1;return toStr(x.l)});
-    P[ty].push({t:t,o:o,s:s,done:ty==='a'&&!!old[t.toLowerCase()]});
+    P[ty].push({t:t,o:o.map(function(v){return v.replace(/^@/,'')}),s:s,done:ty==='a'&&!!old[t.toLowerCase()]});
   }
   lines.forEach(function(l){add(l)});
   shapes.forEach(function(x){if(!used[x.l]&&!x.tpl)add(x.l,x.l)});
@@ -876,34 +936,26 @@ function aiUpgrade(raw,shapes,flows,old,q){
   .then(function(j){
     if(!j||!j.ok||!j.plan)throw 0;
     if(snap!==$('#notes').value+'|'+objs.length)return;
-    var p=j.plan;
-    function mk(t,act){
-      var str=toStr(t);var o=(str.match(/@\w+/g)||[]).map(toStr);
-      var c=str.replace(/@\w+/g,'').replace(/\s+/g,' ').trim();c=c.charAt(0).toUpperCase()+c.slice(1);var lc=c.toLowerCase();
-      return{t:c,o:o,s:shapes.filter(function(x){var l=toStr(x.l).toLowerCase().replace(/[^\w\s]/g,'').trim();return l.length>2&&lc.indexOf(l)>-1}).map(function(x){return toStr(x.l)}),done:act&&!!old[lc]};
-    }
-    cur.plan=sanitizePlan({
-      d:(Array.isArray(p.decisions)?p.decisions:[]).map(function(t){return mk(t)}),
-      a:(Array.isArray(p.actions)?p.actions:[]).map(function(t){return mk(t,1)}),
-      b:(Array.isArray(p.blockers)?p.blockers:[]).map(function(t){return mk(t)}),
-      f:(Array.isArray(p.flow)&&p.flow.length)?p.flow:flows,
-      skip:0,sum:toStr(p.summary),ai:1
-    });
+    /* pass the AI response straight through sanitizePlan — it now understands
+       both {d,a,b} and {decisions,actions,blockers} and both
+       {t,o,s} and {task,owners,due,priority} shapes. */
+    cur.plan=sanitizePlan(j.plan);
     rp();persist();if(!q)toast('Plan organized with AI');
   })
   .catch(function(){if(!q)toast('AI is busy. Showing the quick plan.')})
   .then(function(){organizing=false;btn.disabled=false;btn.classList.remove('busy')});
 }
-function item(x){var it=cleanItem(x);return it||{t:'',o:[],s:[],done:false,who:''}}
+function item(x){var it=cleanItem(x);return it||{t:'',o:[],s:[],done:false,who:'',due:'',priority:''}}
 function chips(x){
-  var o=(x.o||[]).map(function(v){return'<em>'+esc(v)+'</em>'}).join('');
+  var o=(x.o||[]).map(function(v){return'<em>@'+esc(v)+'</em>'}).join('');
   var s=(x.s||[]).map(function(v){var l=toStr(v);return'<em class="sk">'+ic('pen')+' '+esc(l.toLowerCase()===toStr(x.t).toLowerCase()?'sketch':l)+'</em>'}).join('');
-  var w=x.who?'<button class="who" data-who="'+esc(x.who)+'">@'+esc(x.who)+'</button>':'';
-  return o+s+w;
+  var w=x.who&&x.who.toLowerCase()!==(x.o||[]).join(',').toLowerCase()?'<button class="who" data-who="'+esc(x.who)+'">@'+esc(x.who)+'</button>':'';
+  var meta=(x.due?'<span class="meta">· due '+esc(x.due)+'</span>':'')+(x.priority?'<span class="meta">· '+esc(x.priority)+'</span>':'');
+  return o+s+w+meta;
 }
 function assignBtn(x,i,sec){return'<button class="assign" data-assign="'+sec+':'+i+'">+ assign</button>'}
 function sec(title,c,l){return'<div class="ps '+c+'"><h4>'+title+'</h4>'+(l?'<ul>'+l+'</ul>':'<p class="empty">Nothing here.</p>')+'</div>'}
-/* The renderer is now bulletproof: it only ever sees sanitized strings. */
+/* The renderer is bulletproof: it only ever sees sanitized strings. */
 function html(P,ro){
   P=sanitizePlan(P)||{d:[],a:[],b:[],f:[],skip:0,sum:''};
   function row(x,i,sec){
@@ -942,7 +994,7 @@ function summary(){
   var P=cur.plan;if(!P)return'';
   P=sanitizePlan(P);
   var L=function(a,f){return a.length?a.map(f):['–']},
-      T=function(x){return x.t+((x.o||[]).length?' ('+x.o.join(' ')+')':'')+(x.who?' @'+x.who:'')},
+      T=function(x){return x.t+((x.o||[]).length?' ('+x.o.map(function(v){return'@'+v}).join(' ')+')':'')+(x.who?' @'+x.who:'')+(x.due?' (due '+x.due+')':'')},
       o=[$('#title').value.trim()||'Meeting summary']
         .concat(P.sum?[P.sum]:[])
         .concat(['','DECISIONS MADE'],L(P.d,function(x){return'- '+T(x)}))
