@@ -8,13 +8,15 @@ import {createCursors} from './cursors.js';
 import {createUI} from './ui.js';
 import {cleanPeer} from './validate.js';
 import {createChat} from './chat.js';
+import {createHistory,cleanMsg} from './history.js';
 import {toBase64} from '../voice/stt.js';
 
 const AQ=window.AQ,Y=window.Y;
 const MAX_B64=500000,CHUNK=100000;
 let S=null; // the active live session, if any
 let ui={render(){}};
-let chat={setActive(){},reset(){},addText(){},addVoice(){}};
+let chat={setActive(){},reset(){},addText(){},addVoice(){},setHistory(){},addEvent(){}};
+const uid=(()=>{try{let u=localStorage.getItem('aq_uid');if(!u){u=AQ.rid(10);localStorage.setItem('aq_uid',u)}return u}catch{return AQ.rid(10)}})();
 const B64_RE=/^[A-Za-z0-9+/]+={0,2}$/;
 
 const link=room=>location.origin+location.pathname+'?live='+room;
@@ -42,8 +44,13 @@ function connect(room,isHost){
     const id=AQ.rid(8),n=Math.ceil(s.length/CHUNK);
     for(let i=0;i<n;i++)send('chunk',{id,i,n,kind,d:s.slice(i*CHUNK,(i+1)*CHUNK)});
   }
+  function logEvent(text){
+    const m={id:AQ.rid(10),at:Date.now(),u:uid,n:name,c:color,e:text};
+    send('evt',{id:m.id,at:m.at,u:uid,e:text});chat.addEvent({name,color},text,m.at,m.id,true);sess.hist.add(m);
+  }
   doc.on('update',(u,origin)=>{
     if(origin!=='local')return;
+    clearTimeout(sess.snapT);sess.snapT=setTimeout(()=>{if(S===sess)sess.hist.saveState(Y.encodeStateAsUpdate(doc))},4000);
     sess.pending.push(u);
     if(!sess.flushT)sess.flushT=setTimeout(()=>{
       sess.flushT=0;const m=sess.pending.length>1?Y.mergeUpdates(sess.pending):sess.pending[0];sess.pending=[];sendBig('upd',m);
@@ -55,11 +62,13 @@ function connect(room,isHost){
     if(typeof s!=='string'||s.length>MAX_B64)return false;
     try{Y.applyUpdate(doc,unb64(s),'remote');return true}catch{return false}
   }
+  const later={};
+  function evLater(key,ms,text){clearTimeout(later[key]);later[key]=setTimeout(()=>{if(S===sess)logEvent(text)},ms)}
   function becomeSynced(){
     if(sess.synced)return;
     sess.synced=true;clearInterval(sess.reqT);
     ta.readOnly=false;ti.readOnly=false;
-    refreshUI();status('Live');ui.render();
+    refreshUI();sess.lastNotes=ta.value;sess.lastCount=AQ.state().objs.length;logEvent('joined');status('Live');ui.render();
   }
   function refreshUI(){
     if(S!==sess)return;
@@ -80,10 +89,14 @@ function connect(room,isHost){
     const title=ti.value,P=AQ.state().cur.plan,pj=P?JSON.stringify(P):'';
     doc.transact(()=>{
       if(sess.ymeta.get('title')!==title)sess.ymeta.set('title',title);
-      if(pj!==sess.planJson){sess.planJson=pj;sess.ymeta.set('plan',pj)}
+      if(pj!==sess.planJson){sess.planJson=pj;sess.ymeta.set('plan',pj);evLater('plan',4000,'updated the plan')}
     },'local');
   }
-  function pushLocal(){sess.t.fromTextarea();syncMeta();sess.o.push()}
+  function pushLocal(){
+    sess.t.fromTextarea();syncMeta();sess.o.push();
+    if(ta.value!==sess.lastNotes){sess.lastNotes=ta.value;evLater('notes',15000,'edited the notes')}
+    const c=AQ.state().objs.length;if(c!==sess.lastCount){sess.lastCount=c;evLater('sketch',8000,'changed the sketch')}
+  }
   sess.pushLocal=pushLocal;
 
   function seed(){pushLocal();becomeSynced()}
@@ -95,12 +108,12 @@ function connect(room,isHost){
       case 'upd':if(applyRemote(p.u)&&!sess.synced&&!sess.isHost)becomeSynced();break;
       case 'chunk':{
         if(typeof p.id!=='string'||p.id.length>16||!(p.n>0&&p.n<=40)||!(p.i>=0&&p.i<p.n)||typeof p.d!=='string'||p.d.length>CHUNK+10)return;
-        const c=sess.chunks[p.id]||(sess.chunks[p.id]={n:p.n,parts:{},kind:p.kind,m:p.m,dur:p.dur});
+        const c=sess.chunks[p.id]||(sess.chunks[p.id]={n:p.n,parts:{},kind:p.kind,m:p.m,dur:p.dur,meta:{id:p.id2,at:p.at,u:p.u}});
         c.parts[p.i]=p.d;
         if(Object.keys(c.parts).length===c.n){
           let s='';for(let i=0;i<c.n;i++)s+=c.parts[i]||'';
           delete sess.chunks[p.id];
-          if(c.kind==='voice')onVoice(who,c.m,s,c.dur);
+          if(c.kind==='voice')onVoice(who,c.m,s,c.dur,c.meta);
           else if(applyRemote(s)&&(c.kind==='res'||!sess.synced))becomeSynced();
         }
         break;
@@ -111,8 +124,9 @@ function connect(room,isHost){
         }
         break;
       case 'res':if(applyRemote(p.u))becomeSynced();break;
-      case 'chat':if(typeof p.t==='string'&&p.t.trim())chat.addText(who,clip(p.t,500),false);break;
-      case 'voice':onVoice(who,p.m,p.u,p.d);break;
+      case 'chat':{const m=cleanMsg({id:p.id,at:p.at,u:p.u,n:who.name,c:who.color,t:p.t});if(m){sess.hist.note(m);chat.addText(who,m.t,false,{id:m.id,at:m.at})}break}
+      case 'voice':onVoice(who,p.m,p.u,p.d,p);break;
+      case 'evt':{const m=cleanMsg({id:p.id,at:p.at,u:p.u,n:who.name,c:who.color,e:p.e});if(m){sess.hist.note(m);chat.addEvent(who,m.e,m.at,m.id,false)}break}
       case 'cur':sess.cursors.onCursor(p,who);break;
       case 'stk':sess.cursors.onStroke(p,who);break;
       case 'bye':
@@ -120,10 +134,12 @@ function connect(room,isHost){
         break;
     }
   }
-  function onVoice(who,mime,b64s,ms){
+  function onVoice(who,mime,b64s,ms,meta){
     const type=(String(mime||'').match(/^audio\/(webm|ogg|mp4|mpeg|wav)/)||[])[0];
     if(!type||typeof b64s!=='string'||b64s.length>420000||!B64_RE.test(b64s))return;
-    try{chat.addVoice(who,new Blob([unb64(b64s)],{type}),Math.min(Number(ms)||0,120000),false)}catch{}
+    const m=cleanMsg({id:meta&&(meta.vid||meta.id2||meta.id),at:meta&&meta.at,u:meta&&meta.u,n:who.name,c:who.color,v:1,d:ms,m:type});
+    if(m)sess.hist.note(m);
+    try{chat.addVoice(who,new Blob([unb64(b64s)],{type}),Math.min(Number(ms)||0,120000),false,m?{id:m.id,at:m.at}:{})}catch{}
   }
   function onPresence(state){
     const list=[];
@@ -139,22 +155,31 @@ function connect(room,isHost){
     onStatus(s){
       if(s==='SUBSCRIBED'){
         if(!sess.synced){
-          if(isHost&&!AQ.state().cur.liveSeeded){AQ.state().cur.liveSeeded=true;seed()}
-          else{
-            requestState();
-            if(isHost)setTimeout(()=>{if(S===sess&&!sess.synced)seed()},1500); // alone: our saved copy is the truth
+          const begin=()=>{
+            if(isHost&&!AQ.state().cur.liveSeeded){AQ.state().cur.liveSeeded=true;seed()}
             else{
-              status('Waiting for the host…');
-              sess.reqT=setInterval(()=>{if(S!==sess){return}if(sess.synced){clearInterval(sess.reqT);return}
-                sess.reqN++;requestState();if(sess.reqN===8)AQ.toast('Still waiting. The host may be offline.')},2500);
+              requestState();
+              if(isHost)setTimeout(()=>{if(S===sess&&!sess.synced)seed()},1500); // alone: our saved copy is the truth
+              else{
+                status('Waiting for the host…');
+                sess.reqT=setInterval(()=>{if(S!==sess){return}if(sess.synced){clearInterval(sess.reqT);return}
+                  sess.reqN++;requestState();if(sess.reqN===8)AQ.toast('Still waiting. The host may be offline.')},2500);
+              }
             }
-          }
+          };
+          if(isHost&&!AQ.state().cur.liveSeeded)begin();
+          else sess.hist.loadState().then(u=>{
+            if(S!==sess||sess.synced)return;
+            if(u&&applyRemote(b64(u))){becomeSynced();requestState()}else begin();
+          }).catch(begin);
         }else requestState();
       }else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'){status('Live connection lost · retrying')}
     }
   });
   if(!isHost){ta.readOnly=true;ti.readOnly=true}
+  sess.hist=createHistory(AQ,room);
   chat.setActive(true);
+  sess.hist.load().then(l=>{if(S===sess)chat.setHistory(l)});
   ui.render();
   return sess;
 }
@@ -162,6 +187,7 @@ function connect(room,isHost){
 function leave(announce){
   const s=S;if(!s)return;
   if(announce&&s.isHost)s.send('bye',{host:true});
+  try{if(s.synced){s.send('evt',{id:AQ.rid(10),at:Date.now(),u:uid,e:'left'});s.hist.add({id:AQ.rid(10),at:Date.now(),u:uid,n:s.name,c:s.color,e:'left'});s.hist.saveState(Y.encodeStateAsUpdate(s.doc));s.hist.flushNow()}}catch{}
   S=null;
   clearInterval(s.reqT);clearTimeout(s.flushT);
   try{s.detach()}catch{}
@@ -177,15 +203,22 @@ function leave(announce){
 }
 
 function selfWho(){return {name:S.name,color:S.color}}
-function sendText(t){if(!S)return;S.send('chat',{t});chat.addText(selfWho(),t,true)}
+function sendText(t){
+  if(!S)return;
+  const m={id:AQ.rid(10),at:Date.now(),u:uid,n:S.name,c:S.color,t};
+  S.send('chat',{id:m.id,at:m.at,u:uid,t});chat.addText(selfWho(),t,true,{id:m.id,at:m.at});S.hist.add(m);
+}
 async function sendVoice(blob,ms){
   if(!S)return;
-  const s=await toBase64(blob);
-  if(s.length>420000){AQ.toast('That voice message is too long. Keep it under a minute.');return}
-  const mime=(blob.type||'audio/webm').slice(0,40);
-  if(s.length<=100000)S.send('voice',{m:mime,u:s,d:ms});
-  else{const id=AQ.rid(8),n=Math.ceil(s.length/100000);for(let i=0;i<n;i++)S.send('chunk',{id,i,n,kind:'voice',m:mime,dur:ms,d:s.slice(i*100000,(i+1)*100000)})}
-  chat.addVoice(selfWho(),blob,ms,true);
+  const sess=S,s=await toBase64(blob),id=AQ.rid(14),at=Date.now();
+  if(s.length>420000){AQ.toast('That voice message is too long. Keep it under 30 seconds.');return}
+  const mime=(blob.type||'audio/webm').slice(0,40),meta={vid:id,at,u:uid};
+  if(s.length<=100000)sess.send('voice',Object.assign({m:mime,u:s,d:ms,id2:id,uid:uid},{at,u:s,vid:id}));
+  else{const cid=AQ.rid(8),n=Math.ceil(s.length/100000);for(let i=0;i<n;i++)sess.send('chunk',{id:cid,i,n,kind:'voice',m:mime,dur:ms,id2:id,at,d:s.slice(i*100000,(i+1)*100000)})}
+  chat.addVoice(selfWho(),blob,ms,true,{id,at});
+  const saved=await sess.hist.saveAudio(id,s,mime,ms);
+  if(saved)sess.hist.add({id,at,u:uid,n:sess.name,c:sess.color,v:1,d:ms,m:mime.match(/^audio\/(webm|ogg|mp4|mpeg|wav)/)?mime.match(/^audio\/(webm|ogg|mp4|mpeg|wav)/)[0]:'audio/webm'});
+  else AQ.toast('Sent live. It was too long to save for later.');
 }
 function start(){
   if(S)return;
@@ -202,7 +235,7 @@ function copyLink(){
 }
 
 function boot(){
-  chat=createChat(AQ,{sendText,sendVoice});
+  chat=createChat(AQ,{sendText,sendVoice,uid:()=>uid,fetchAudio:id=>S.hist.fetchAudio(id)});
   ui=createUI(AQ,{session:()=>S,count,link:()=>S?link(S.room):'',start,leave:()=>leave(true),copy:copyLink});
   AQ.hooks.changed=()=>{if(S&&S.synced&&!S.applying)S.pushLocal()};
   AQ.hooks.enter=()=>{

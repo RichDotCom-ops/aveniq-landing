@@ -1,48 +1,87 @@
-// Live chat: text and voice messages between people in the same live session.
+// Live chat panel: text and voice messages. Old messages are loaded from the server when you join.
 import {canRecord,startRecorder,errMsg,fmt} from '../voice/recorder.js';
 import {transcribe} from '../voice/stt.js';
 import {safeColor} from './util.js';
 export function createChat(AQ,api){
   const btn=AQ.$('#chat-btn'),badge=AQ.$('#chat-n');
-  if(!btn)return {setActive(){},reset(){},addText(){},addVoice(){}};
+  if(!btn)return {setActive(){},reset(){},addText(){},addVoice(){},setHistory(){},addEvent(){}};
   const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
   const box=el('div','');box.id='chat';box.hidden=true;
   const head=el('div','chat-h'),close=el('button','ib','×');close.setAttribute('aria-label','Close chat');
-  head.append(el('strong','','Live chat'),close);
+  const tabC=el('button','tab on','Chat'),tabA=el('button','tab','Activity');head.append(tabC,tabA,close);
   const list=el('div','chat-l');list.setAttribute('aria-live','polite');
+  const act=el('div','chat-l act');act.hidden=true;
   const row=el('div','chat-r'),inp=el('input','in');inp.placeholder='Message…';inp.maxLength=500;
   const mic=el('button','tb');mic.title='Record a voice message';mic.innerHTML='<svg class="i"><use href="#i-mic"/></svg>';
   const send=el('button','tb');send.title='Send';send.innerHTML='<svg class="i"><use href="#i-send"/></svg>';
-  row.append(inp,mic,send);box.append(head,list,row);document.body.appendChild(box);
-  let unread=0,rec=null,urls=[];
+  row.append(inp,mic,send);box.append(head,list,act,row);
+  const tab=a=>{list.hidden=a;act.hidden=!a;row.hidden=a;tabC.classList.toggle('on',!a);tabA.classList.toggle('on',a)};
+  tabC.onclick=()=>tab(false);tabA.onclick=()=>tab(true);document.body.appendChild(box);
+  let unread=0,rec=null,urls=[],seen=new Set(),items=[];
   const show=on=>{box.hidden=!on;if(on){unread=0;badge.hidden=true;inp.focus();list.scrollTop=list.scrollHeight}};
   btn.addEventListener('click',()=>show(box.hidden));close.onclick=()=>show(false);
-  function add(who,mine,body,preview){
+
+  function shell(who,mine,body,at){
     const m=el('div','msg'+(mine?' mine':'')),n=el('span','who',mine?'You':who.name);
-    n.style.color=safeColor(who.color,'#16803c');m.append(n,body);list.appendChild(m);
-    while(list.children.length>60){const o=list.firstChild;o.remove()}
-    list.scrollTop=list.scrollHeight;
-    if(!mine&&box.hidden){unread++;badge.textContent=unread;badge.hidden=false;AQ.toast(who.name+': '+preview)}
+    n.style.color=safeColor(who.color,'#16803c');
+    if(at){const t=el('time','',new Date(at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}));n.append(' ',t)}
+    m.append(n,body);return m;
   }
-  function addText(who,text,mine){add(who,mine,el('div','body',text),text.slice(0,40))}
-  function addVoice(who,blob,ms,mine){
+  function textBody(text){return el('div','body',text)}
+  function player(blob,ms){
     const url=URL.createObjectURL(blob);urls.push(url);
     const b=el('div','body'),a=el('audio');a.controls=true;a.preload='metadata';a.src=url;
-    const meta=el('small','',ms?fmt(ms/1000):''),tx=el('button','tb','Transcribe'),out=el('p','tx');
+    const tx=el('button','tb','Transcribe'),out=el('p','tx');
     tx.onclick=async()=>{tx.disabled=true;tx.textContent='…';try{out.textContent=await transcribe(AQ,blob)||'(no speech)';tx.remove()}catch{tx.disabled=false;tx.textContent='Transcribe';AQ.toast('Could not transcribe.')}};
-    b.append(a,meta,tx,out);add(who,mine,b,'voice message');
+    b.append(a,el('small','',ms?fmt(ms/1000):''),tx,out);return b;
   }
+  function savedVoiceBody(m){            // voice message loaded from the server: fetch the audio when asked
+    const b=el('div','body'),go=el('button','tb','Play voice message'+(m.d?' · '+fmt(m.d/1000):''));
+    go.onclick=async()=>{
+      go.disabled=true;go.textContent='Loading…';
+      try{const blob=await api.fetchAudio(m.id);const p=player(blob,m.d);b.replaceWith(p);const a=p.querySelector('audio');a.play().catch(()=>{})}
+      catch{go.disabled=false;go.textContent='Could not load. Tap to retry'}
+    };
+    b.append(go);return b;
+  }
+  function push(node,mine,preview,who,silent){
+    list.appendChild(node);
+    while(list.children.length>200)list.firstChild.remove();
+    list.scrollTop=list.scrollHeight;
+    if(!mine&&!silent&&box.hidden){unread++;badge.textContent=unread;badge.hidden=false;AQ.toast(who.name+': '+preview)}
+  }
+  function once(id){if(!id)return true;if(seen.has(id))return false;seen.add(id);return true}
+  function addText(who,text,mine,o={}){if(!once(o.id))return;items.push({id:o.id,at:o.at||Date.now()});push(shell(who,mine,textBody(text),o.at),mine,text.slice(0,40),who,o.silent)}
+  function addVoice(who,blob,ms,mine,o={}){if(!once(o.id))return;items.push({id:o.id,at:o.at||Date.now()});push(shell(who,mine,player(blob,ms),o.at),mine,'voice message',who,o.silent)}
+  // Rebuild the list with the saved messages first, then anything that arrived live.
+  function setHistory(msgs){
+    const live=Array.from(list.children);
+    list.textContent='';
+    msgs.forEach(m=>{
+      if(seen.has(m.id))return;seen.add(m.id);
+      const mine=m.u&&m.u===api.uid(),who={name:m.n,color:m.c};
+      if(m.e){act.appendChild(eventNode(Object.assign({mine},who),m.e,m.at));return}
+      list.appendChild(shell(who,mine,m.v?savedVoiceBody(m):textBody(m.t),m.at));
+    });
+    live.forEach(n=>list.appendChild(n));
+    list.scrollTop=list.scrollHeight;
+  }
+  function eventNode(who,text,at){
+    const e=el('div','ev'),dot=el('i');dot.style.background=safeColor(who.color,'#16803c');
+    e.append(dot,el('span','',(who.mine?'You':who.name)+' '+text),el('time','',new Date(at||Date.now()).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})));return e;
+  }
+  function addEvent(who,text,at,id,mine){if(!once(id))return;act.appendChild(eventNode(Object.assign({mine},who),text,at));act.scrollTop=act.scrollHeight}
   function sendText(){const t=inp.value.trim().slice(0,500);if(!t)return;inp.value='';api.sendText(t)}
   send.onclick=sendText;inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendText()}});
   mic.onclick=async()=>{
     if(rec){const r=rec;rec=null;mic.classList.remove('rec');inp.placeholder='Message…';const out=await r.stop();if(out.blob.size>1500)api.sendVoice(out.blob,out.ms);else AQ.toast('Too short.');return}
     if(!canRecord()){AQ.toast('Voice messages are not supported on this browser.');return}
-    try{rec=await startRecorder(60,s=>{inp.placeholder='Recording '+fmt(s)+' · tap mic to send'},()=>mic.click())}catch(e){AQ.toast(errMsg(e));return}
+    try{rec=await startRecorder(30,s=>{inp.placeholder='Recording '+fmt(s)+' · tap mic to send'},()=>mic.click(),16000)}catch(e){AQ.toast(errMsg(e));return}
     mic.classList.add('rec');
   };
   return {
-    addText,addVoice,
+    addText,addVoice,setHistory,addEvent,
     setActive(on){btn.hidden=!on;if(!on)show(false)},
-    reset(){list.textContent='';urls.forEach(u=>URL.revokeObjectURL(u));urls=[];unread=0;badge.hidden=true;if(rec){rec.cancel();rec=null;mic.classList.remove('rec')}}
+    reset(){list.textContent='';act.textContent='';urls.forEach(u=>URL.revokeObjectURL(u));urls=[];seen=new Set();items=[];unread=0;badge.hidden=true;if(rec){rec.cancel();rec=null;mic.classList.remove('rec')}}
   };
 }

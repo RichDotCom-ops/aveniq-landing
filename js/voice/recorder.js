@@ -3,10 +3,10 @@ const TYPES=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs
 export const canRecord=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
 export const errMsg=e=>e&&e.name==='NotAllowedError'?'Microphone blocked. Allow it in your browser settings.':e&&e.name==='NotFoundError'?'No microphone found.':'Could not start the microphone.';
 export const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
-export async function startRecorder(maxSec,onTick,onAuto){
+export async function startRecorder(maxSec,onTick,onAuto,bps=24000){
   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
   const mime=TYPES.find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
-  const rec=new MediaRecorder(stream,Object.assign({audioBitsPerSecond:24000},mime?{mimeType:mime}:{}));
+  const rec=new MediaRecorder(stream,Object.assign({audioBitsPerSecond:bps},mime?{mimeType:mime}:{}));
   const chunks=[],t0=Date.now();let done,tick=0;
   const finished=new Promise(r=>{done=r});
   const release=()=>{clearInterval(tick);stream.getTracks().forEach(t=>t.stop())};

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Aveniq – The best workplace for teams</title>
-<meta name="description" content="Aveniq turns messy meeting notes and rough sketches into a clear plan: decisions, action items and blockers. The best workplace for teams.">
+<title>Aveniq – A shared workspace where teams think, communicate, and turn ideas into action — together</title>
+<meta name="description" content="Aveniq turns messy meeting notes and rough sketches into a clear plan: decisions, action items and blockers. A shared workspace where teams think, communicate, and turn ideas into action — together.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src blob:; connect-src 'self' https://ihbblnbqjzdewiopqmxd.supabase.co wss://ihbblnbqjzdewiopqmxd.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#16803c">
@@ -254,6 +254,9 @@ body.fs-open{overflow:hidden}
 .msg audio{width:210px;max-width:100%;height:34px}.msg small{color:var(--mut);margin-left:6px}.msg .tx{margin:6px 0 0;font-size:13px;color:var(--ink)}.msg .tx:empty{display:none}.msg .body .tb{margin-left:6px;padding:3px 8px;font-size:12px}
 .chat-r{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)}.chat-r .in{flex:1;font-size:16px}.tb.rec{background:var(--r)!important;color:#fff!important;border-color:var(--r)!important;animation:pulse 1.2s infinite}
 @media(max-width:900px){#chat{bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
+
+#chat .tab{border:0;background:none;color:var(--mut);font:700 13px 'Plus Jakarta Sans',sans-serif;padding:6px 10px;border-radius:8px;cursor:pointer}#chat .tab.on{background:var(--soft);color:var(--ink)}#chat .chat-h{justify-content:flex-start;gap:4px}#chat .chat-h .ib{margin-left:auto}
+.msg .who time,.ev time{font-weight:500;color:var(--mut);font-size:11px;margin-left:6px}.ev{display:flex;align-items:center;gap:8px;font-size:13px}.ev i{width:8px;height:8px;border-radius:50%;flex:none}.ev time{margin-left:auto}
 </style>
 </head>
 <body>
@@ -291,10 +294,10 @@ body.fs-open{overflow:hidden}
 <main class="land">
 
   <section class="hero">
-    <span class="badge"><span class="dot"></span> The best workplace for teams</span>
-    <p class="kicker">Your team's meetings, finally worth something.</p>
-    <h1>Stop leaving your team's best ideas <em>in the meeting notes</em>.</h1>
-    <p class="lead">Aveniq turns the messy whiteboard, the rambling voice note, and the half-finished doc into one clear plan your whole team can actually act on.</p>
+    <span class="badge"><span class="dot"></span> A shared workspace for teams</span>
+    <p class="kicker">Think. Communicate. Act. Together.</p>
+    <h1>Where teams think, communicate, and <em>turn ideas into action</em> — together.</h1>
+    <p class="lead">One shared workspace for your notes, sketches, voice and chat. Edit live with your team, and let AI turn it all into a clear plan everyone can act on.</p>
     <div class="cta">
       <a class="btn" id="open0" data-go="app" data-arg="draft">Start free <svg class="i"><use href="#i-arrow"/></svg></a>
       <a class="btn ghost" data-go="auth" data-arg="signup">Create account</a>
@@ -590,11 +593,14 @@ function setMode(m){
 $('#t-login').onclick=function(){setMode('login')};
 $('#t-signup').onclick=function(){setMode('signup')};
 $('#forgot').onclick=async function(){var em=$('#a-email').value.trim();if(!/^\S+@\S+\.\S+$/.test(em)){msg('Type your email above first.');return}if(!sb){msg('Accounts work on the live site.');return}var r=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});r.error?msg(r.error.message):msg('Reset link sent. Check your email.',1)};
+var fails=0,lockUntil=0;
 $('#a-go').onclick=async function(){
   if(!sb){msg('Accounts work on the live site, not in this preview.');return}
   var em=$('#a-email').value.trim().toLowerCase(),pw=$('#a-pw').value,b=this,r;
   if(mode!=='reset'&&!/^\S+@\S+\.\S+$/.test(em)){msg('Enter a valid email.');return}
   if(pw.length<8){msg('Password needs at least 8 characters.');return}
+  if(mode==='signup'&&!(/[A-Za-z]/.test(pw)&&/\d/.test(pw))){msg('Use both letters and numbers in your password.');return}
+  if(Date.now()<lockUntil){msg('Too many tries. Wait '+Math.ceil((lockUntil-Date.now())/1000)+' seconds.');return}
   var lab=b.textContent;b.textContent='Please wait…';b.disabled=true;msg('');
   try{
     if(mode==='reset'){r=await sb.auth.updateUser({password:pw});if(!r.error){toast('Password updated');go('dash')}}
@@ -602,7 +608,7 @@ $('#a-go').onclick=async function(){
     else r=await sb.auth.signInWithPassword({email:em,password:pw});
   }catch(e){r={error:{message:'Network problem. Try again.'}}}
   b.disabled=false;b.textContent=lab;
-  if(r.error){msg(r.error.message);return}
+  if(r.error){if(++fails>=5){lockUntil=Date.now()+60000;fails=0}msg(r.error.message);return}
   if(mode==='reset')return;
   setUser(r.data.user);$('#a-pw').value='';
   if(cur&&cur.pending){cur.pending=0;go('app','keep');saveDoc()}else go('dash');
@@ -637,18 +643,18 @@ var dashTry=0,dashT=0;
 function dashFail(msg){
   var c=g(dkey(),null);
   if(c&&c.length){renderDash(c);return}
-  $('#docs').innerHTML='<p class="empty">Couldn’t load your canvases yet ('+esc(msg)+'). <button class="btn sm" id="dash-retry">Try again</button></p>';
+  $('#docs').innerHTML='<p class="empty">Couldn’t load your canvases yet ('+esc(msg)+').'+(/future/i.test(msg)?' This is a temporary server clock problem, not your data. Retrying automatically…':'')+' <button class="btn sm" id="dash-retry">Try again</button></p>';
   var b=$('#dash-retry');if(b)b.onclick=function(){dashTry=0;dash()};
 }
 function dash(){
   $('#d-hi').textContent='Hi, '+me.name;clearTimeout(dashT);
   var c=g(dkey(),null);renderDash(c||[],c===null);if(!sb)return;
-  var done=false,timer=setTimeout(function(){if(done)return;done=true;dashFail('slow connection');if(view==='dash'&&dashTry++<5)dashT=setTimeout(dash,6000)},10000);
+  var done=false,timer=setTimeout(function(){if(done)return;done=true;dashFail('slow connection');if(view==='dash'&&dashTry++<90)dashT=setTimeout(dash,10000)},10000);
   sb.from(T).select('*').order('updated_at',{ascending:false}).then(function(r){
     if(done)return;done=true;clearTimeout(timer);
-    if(r.error){dashFail(toStr(r.error.message)||'server error');if(view==='dash'&&dashTry++<5)dashT=setTimeout(dash,6000);return}
+    if(r.error){dashFail(toStr(r.error.message)||'server error');if(view==='dash'&&dashTry++<90)dashT=setTimeout(dash,10000);return}
     dashTry=0;dset(r.data||[]);if(view==='dash')renderDash(r.data||[]);
-  },function(){if(done)return;done=true;clearTimeout(timer);dashFail('offline');if(view==='dash'&&dashTry++<5)dashT=setTimeout(dash,6000)});
+  },function(){if(done)return;done=true;clearTimeout(timer);dashFail('offline');if(view==='dash'&&dashTry++<90)dashT=setTimeout(dash,10000)});
 }
 $('#docs').onclick=function(e){
   var i=e.target.dataset.del,b=e.target;if(!i)return;
@@ -750,7 +756,7 @@ $('#clr').onclick=function(){objs.length=0;draw();changed();toast('Canvas cleare
 $$('#cv-size button').forEach(function(b){b.onclick=function(){brush=parseFloat(b.dataset.size)||2.5;$$('#cv-size button').forEach(function(x){x.classList.toggle('on',x===b)})}});
 cv.addEventListener('pointerdown',function(e){
   cv.setPointerCapture(e.pointerId);var w=toWorld(e);
-  if(tool==='pan'||spaceDown||e.button===1||e.shiftKey){pan={sx:e.clientX,sy:e.clientY,ox:vx,oy:vy};return}
+  if(tool==='pan'||spaceDown||e.button===1||e.button===2||e.shiftKey){pan={sx:e.clientX,sy:e.clientY,ox:vx,oy:vy};return}
   if(tool==='erase'){for(var i=objs.length-1;i>=0;i--)if(hit(objs[i],w[0],w[1])){objs.splice(i,1);break}draw();changed();return}
   if(tool==='sticky'){var s={t:'sticky',x:w[0]-65,y:w[1]-48,l:''};ask(s.x,s.y,function(v){if(v){s.l=v;objs.push(s)}});return}
   if(tool==='pen'){inkc=ink();dr={t:'pen',p:[w],wd:brush/vscale};seg(w,[w[0]+.01,w[1]+.01]);return}
@@ -766,7 +772,11 @@ cv.addEventListener('pointermove',function(e){
 });
 function up(){if(pan){pan=null;return}if(!dr)return;var o=dr;dr=null;if(o.t==='pen'){if(o.p.length>2)objs.push(o)}else if(o.t==='arrow'){if(Math.hypot(o.x2-o.x,o.y2-o.y)>12/vscale)objs.push(o)}else if(Math.abs(o.w)>16/vscale&&Math.abs(o.h)>16/vscale){objs.push(o);ask(o.x+o.w/2-60/vscale,o.y+o.h/2-14/vscale,function(v){o.l=v})}draw();changed()}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-cv.addEventListener('wheel',function(e){e.preventDefault();var r=cv.getBoundingClientRect();var sx=e.clientX-r.left,sy=e.clientY-r.top;var factor=e.deltaY<0?1.1:1/1.1;if(e.ctrlKey)factor=e.deltaY<0?1.05:1/1.05;zoomAt(sx,sy,factor)},{passive:false});
+cv.addEventListener('contextmenu',function(e){e.preventDefault()});
+cv.addEventListener('wheel',function(e){e.preventDefault();
+  if(e.ctrlKey||e.metaKey){var r=cv.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,e.deltaY<0?1.08:1/1.08);return} /* pinch or Ctrl+scroll zooms */
+  var dx=e.shiftKey&&!e.deltaX?e.deltaY:e.deltaX,dy=e.shiftKey&&!e.deltaX?0:e.deltaY;vx-=dx;vy-=dy;sched() /* plain scroll moves around */
+},{passive:false});
 var pinch=null;
 cv.addEventListener('touchstart',function(e){if(e.touches.length===2){var t1=e.touches[0],t2=e.touches[1];pinch={d:Math.hypot(t1.clientX-t2.clientX,t1.clientY-t2.clientY),scale:vscale}}},{passive:true});
 cv.addEventListener('touchmove',function(e){if(pinch&&e.touches.length===2){e.preventDefault();var t1=e.touches[0],t2=e.touches[1];var d=Math.hypot(t1.clientX-t2.clientX,t1.clientY-t2.clientY);var r=cv.getBoundingClientRect();var sx=(t1.clientX+t2.clientX)/2-r.left,sy=(t1.clientY+t2.clientY)/2-r.top;var target=pinch.scale*(d/pinch.d);var ns=Math.max(MINSCALE,Math.min(MAXSCALE,target));var wx=(sx-vx)/vscale,wy=(sy-vy)/vscale;vx=sx-wx*ns;vy=sy-wy*ns;vscale=ns;sched()}},{passive:false});
