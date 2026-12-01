@@ -245,6 +245,15 @@ body.fs-open{overflow:hidden}
 .lpop h4{margin:0 0 6px}.lpop p{margin:0 0 10px;color:var(--mut);font-size:14px}.lpop .in{margin-bottom:10px;font-size:13px}.lpop .note{margin:10px 0 0}
 #notes[readonly],#title[readonly]{opacity:.7}
 @media(max-width:600px){#live-t{display:none}}
+
+#chat-btn{position:relative}.badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--r);color:#fff;font:700 11px/18px Inter,sans-serif;text-align:center}
+#chat{position:fixed;right:12px;bottom:12px;z-index:85;width:min(360px,calc(100vw - 24px));height:min(480px,70dvh);display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 40px rgba(0,0,0,.2);overflow:hidden}
+#chat[hidden]{display:none}.chat-h{display:flex;justify-content:space-between;align-items:center;padding:8px 8px 8px 14px;border-bottom:1px solid var(--line)}
+.chat-l{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:10px}.msg{max-width:88%;align-self:flex-start}.msg.mine{align-self:flex-end;text-align:right}
+.msg .who{font:700 11px "Plus Jakarta Sans";display:block;margin-bottom:2px}.msg .body{background:var(--soft);border-radius:12px;padding:8px 11px;font-size:14px;word-break:break-word;text-align:left}.msg.mine .body{background:color-mix(in srgb,var(--g2) 18%,var(--card))}
+.msg audio{width:210px;max-width:100%;height:34px}.msg small{color:var(--mut);margin-left:6px}.msg .tx{margin:6px 0 0;font-size:13px;color:var(--ink)}.msg .tx:empty{display:none}.msg .body .tb{margin-left:6px;padding:3px 8px;font-size:12px}
+.chat-r{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)}.chat-r .in{flex:1;font-size:16px}.tb.rec{background:var(--r)!important;color:#fff!important;border-color:var(--r)!important;animation:pulse 1.2s infinite}
+@media(max-width:900px){#chat{bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
 </style>
 </head>
 <body>
@@ -273,7 +282,7 @@ body.fs-open{overflow:hidden}
 <symbol id="i-zoom-out" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M8 11h6"/></symbol>
 <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1015-6.7L21 8"/><path d="M21 3v5h-5"/></symbol>
 <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></symbol>
-<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.6 0 4.5 1.8 4.5 4.5"/></symbol></defs></svg>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.6 0 4.5 1.8 4.5 4.5"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-7z"/></symbol></defs></svg>
 
 <header><div class="wrap hb"><a class="logo" data-go="landing"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1c.9 6.2 4.8 10.1 11 11-6.2.9-10.1 4.8-11 11-.9-6.2-4.8-10.1-11-11C7.2 11.1 11.1 7.2 12 1z"/></svg>Aveniq</a><nav id="nav" aria-label="Main"></nav></div></header>
 
@@ -361,6 +370,7 @@ body.fs-open{overflow:hidden}
   <button class="ib" id="back" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
   <input class="ti" id="title" placeholder="Untitled canvas" maxlength="60" aria-label="Canvas title">
   <span class="st" id="st"></span>
+  <button class="btn ghost sm" id="chat-btn" hidden title="Live chat"><svg class="i"><use href="#i-chat"/></svg><span id="chat-n" class="badge" hidden></span></button>
   <button class="btn ghost sm" id="live" title="Edit together in real time"><svg class="i"><use href="#i-users"/></svg><span id="live-t">Live</span></button>
   <button class="btn sm" id="save">Save</button>
   <div class="mw"><button class="ib" id="more" aria-label="More options"><svg class="i"><use href="#i-more"/></svg></button><div class="menu" id="menu"><button id="wipe">Clear all</button></div></div>
@@ -689,9 +699,9 @@ function micUi(){
   mic.setAttribute('title',on?'Recording…':'Start voice input');mic.setAttribute('aria-label',on?'Recording in progress':'Start voice input');
   stop.hidden=!on;$('#mic-status').textContent=on?'Listening… tap Stop to finish':'';
 }
-function stopRecording(){micBusy=false;if(recog){try{recog.stop()}catch(e){}}if(recording){recording=false;micUi();if(micFinalTail.trim())toast('Recording stopped')}}
+function stopRecording(){if(H.dictateStop)H.dictateStop();micBusy=false;if(recog){try{recog.stop()}catch(e){}}if(recording){recording=false;micUi();if(micFinalTail.trim())toast('Recording stopped')}}
 function startRecording(){
-  if(!micSupported()){toast('Voice input needs Chrome, Edge or Safari. Try those.');return}
+  if(!micSupported()){if(H.dictate)H.dictate();else toast('Voice input is not available here.');return}
   if(recording)return;
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   recog=new SR();recog.continuous=true;recog.interimResults=true;recog.lang=navigator.language||'en-US';recog.maxAlternatives=1;
@@ -912,10 +922,12 @@ window.AQ={hooks:H,toStr:toStr,esc:esc,ic:ic,toast:toast,rid:rid,colorFor:colorF
  setPlan:function(p){cur.plan=sanitizePlan(p);rp()},
  setStatus:setStatus,toWorld:toWorld,draw:draw,sched:sched,save:save,persist:persist,go:go,
  newCanvas:function(){cur=blank();fill()},
+ cfg:{stt:SB_URL+'/functions/v1/aveniq-stt',key:SB_KEY},setRecording:function(on){recording=on;micUi()},changed:changed,
  rt:function(){return sbA},
  setPresence:function(list,myId){presenceList=list;myPresenceId=myId;renderPresence()}};
 })();
 </script>
 <script type="module" src="js/live/index.js"></script>
+<script type="module" src="js/voice/index.js"></script>
 </body>
 </html>

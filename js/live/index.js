@@ -7,11 +7,15 @@ import {bindObjs} from './objs.js';
 import {createCursors} from './cursors.js';
 import {createUI} from './ui.js';
 import {cleanPeer} from './validate.js';
+import {createChat} from './chat.js';
+import {toBase64} from '../voice/stt.js';
 
 const AQ=window.AQ,Y=window.Y;
 const MAX_B64=500000,CHUNK=100000;
 let S=null; // the active live session, if any
 let ui={render(){}};
+let chat={setActive(){},reset(){},addText(){},addVoice(){}};
+const B64_RE=/^[A-Za-z0-9+/]+={0,2}$/;
 
 const link=room=>location.origin+location.pathname+'?live='+room;
 const count=()=>S?Math.max(1,S.peerCount):0;
@@ -91,12 +95,13 @@ function connect(room,isHost){
       case 'upd':if(applyRemote(p.u)&&!sess.synced&&!sess.isHost)becomeSynced();break;
       case 'chunk':{
         if(typeof p.id!=='string'||p.id.length>16||!(p.n>0&&p.n<=40)||!(p.i>=0&&p.i<p.n)||typeof p.d!=='string'||p.d.length>CHUNK+10)return;
-        const c=sess.chunks[p.id]||(sess.chunks[p.id]={n:p.n,parts:{},kind:p.kind});
+        const c=sess.chunks[p.id]||(sess.chunks[p.id]={n:p.n,parts:{},kind:p.kind,m:p.m,dur:p.dur});
         c.parts[p.i]=p.d;
         if(Object.keys(c.parts).length===c.n){
           let s='';for(let i=0;i<c.n;i++)s+=c.parts[i]||'';
           delete sess.chunks[p.id];
-          if(applyRemote(s)&&(c.kind==='res'||!sess.synced))becomeSynced();
+          if(c.kind==='voice')onVoice(who,c.m,s,c.dur);
+          else if(applyRemote(s)&&(c.kind==='res'||!sess.synced))becomeSynced();
         }
         break;
       }
@@ -106,12 +111,19 @@ function connect(room,isHost){
         }
         break;
       case 'res':if(applyRemote(p.u))becomeSynced();break;
+      case 'chat':if(typeof p.t==='string'&&p.t.trim())chat.addText(who,clip(p.t,500),false);break;
+      case 'voice':onVoice(who,p.m,p.u,p.d);break;
       case 'cur':sess.cursors.onCursor(p,who);break;
       case 'stk':sess.cursors.onStroke(p,who);break;
       case 'bye':
         if(p.host===true&&!sess.isHost){AQ.toast('The host ended the live session. You keep a copy of this canvas.');leave(false)}
         break;
     }
+  }
+  function onVoice(who,mime,b64s,ms){
+    const type=(String(mime||'').match(/^audio\/(webm|ogg|mp4|mpeg|wav)/)||[])[0];
+    if(!type||typeof b64s!=='string'||b64s.length>420000||!B64_RE.test(b64s))return;
+    try{chat.addVoice(who,new Blob([unb64(b64s)],{type}),Math.min(Number(ms)||0,120000),false)}catch{}
   }
   function onPresence(state){
     const list=[];
@@ -142,6 +154,7 @@ function connect(room,isHost){
     }
   });
   if(!isHost){ta.readOnly=true;ti.readOnly=true}
+  chat.setActive(true);
   ui.render();
   return sess;
 }
@@ -155,7 +168,7 @@ function leave(announce){
   try{s.ch.close()}catch{}
   try{s.t.destroy()}catch{}
   try{s.doc.destroy()}catch{}
-  AQ.hooks.drawRemote=null;
+  AQ.hooks.drawRemote=null;chat.setActive(false);chat.reset();
   AQ.$('#notes').readOnly=false;AQ.$('#title').readOnly=false;
   const cur=AQ.state().cur;
   if(cur){delete cur.liveRoom;delete cur.liveHost;delete cur.liveSeeded}
@@ -163,6 +176,17 @@ function leave(announce){
   AQ.setStatus('');AQ.save();AQ.draw();ui.render();
 }
 
+function selfWho(){return {name:S.name,color:S.color}}
+function sendText(t){if(!S)return;S.send('chat',{t});chat.addText(selfWho(),t,true)}
+async function sendVoice(blob,ms){
+  if(!S)return;
+  const s=await toBase64(blob);
+  if(s.length>420000){AQ.toast('That voice message is too long. Keep it under a minute.');return}
+  const mime=(blob.type||'audio/webm').slice(0,40);
+  if(s.length<=100000)S.send('voice',{m:mime,u:s,d:ms});
+  else{const id=AQ.rid(8),n=Math.ceil(s.length/100000);for(let i=0;i<n;i++)S.send('chunk',{id,i,n,kind:'voice',m:mime,dur:ms,d:s.slice(i*100000,(i+1)*100000)})}
+  chat.addVoice(selfWho(),blob,ms,true);
+}
 function start(){
   if(S)return;
   const cur=AQ.state().cur;
@@ -178,6 +202,7 @@ function copyLink(){
 }
 
 function boot(){
+  chat=createChat(AQ,{sendText,sendVoice});
   ui=createUI(AQ,{session:()=>S,count,link:()=>S?link(S.room):'',start,leave:()=>leave(true),copy:copyLink});
   AQ.hooks.changed=()=>{if(S&&S.synced&&!S.applying)S.pushLocal()};
   AQ.hooks.enter=()=>{
