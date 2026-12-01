@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Aveniq – The best workplace for teams</title>
 <meta name="description" content="Aveniq turns messy meeting notes and rough sketches into a clear plan: decisions, action items and blockers. The best workplace for teams.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src blob:; connect-src 'self' https://ihbblnbqjzdewiopqmxd.supabase.co wss://ihbblnbqjzdewiopqmxd.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#16803c">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230b3d1e'/%3E%3Cpath fill='%2322c55e' transform='translate(3.6 3.6) scale(.7)' d='M12 1c.9 6.2 4.8 10.1 11 11-6.2.9-10.1 4.8-11 11-.9-6.2-4.8-10.1-11-11C7.2 11.1 11.1 7.2 12 1z'/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&family=Bricolage+Grotesque:wght@600;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet">
@@ -236,6 +238,13 @@ body.fs-open{overflow:hidden}
   .st{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.live-on{background:var(--g)!important;color:#fff!important;border-color:var(--g)!important}
+.live-on .i{animation:pulse 1.6s infinite}
+.lpop{position:fixed;z-index:90;width:min(320px,calc(100vw - 16px));background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.18);padding:14px}
+.lpop h4{margin:0 0 6px}.lpop p{margin:0 0 10px;color:var(--mut);font-size:14px}.lpop .in{margin-bottom:10px;font-size:13px}.lpop .note{margin:10px 0 0}
+#notes[readonly],#title[readonly]{opacity:.7}
+@media(max-width:600px){#live-t{display:none}}
 </style>
 </head>
 <body>
@@ -264,7 +273,7 @@ body.fs-open{overflow:hidden}
 <symbol id="i-zoom-out" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M8 11h6"/></symbol>
 <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1015-6.7L21 8"/><path d="M21 3v5h-5"/></symbol>
 <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></symbol>
-</defs></svg>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.6 0 4.5 1.8 4.5 4.5"/></symbol></defs></svg>
 
 <header><div class="wrap hb"><a class="logo" data-go="landing"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1c.9 6.2 4.8 10.1 11 11-6.2.9-10.1 4.8-11 11-.9-6.2-4.8-10.1-11-11C7.2 11.1 11.1 7.2 12 1z"/></svg>Aveniq</a><nav id="nav" aria-label="Main"></nav></div></header>
 
@@ -352,6 +361,7 @@ body.fs-open{overflow:hidden}
   <button class="ib" id="back" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
   <input class="ti" id="title" placeholder="Untitled canvas" maxlength="60" aria-label="Canvas title">
   <span class="st" id="st"></span>
+  <button class="btn ghost sm" id="live" title="Edit together in real time"><svg class="i"><use href="#i-users"/></svg><span id="live-t">Live</span></button>
   <button class="btn sm" id="save">Save</button>
   <div class="mw"><button class="ib" id="more" aria-label="More options"><svg class="i"><use href="#i-more"/></svg></button><div class="menu" id="menu"><button id="wipe">Clear all</button></div></div>
  </div>
@@ -415,10 +425,12 @@ body.fs-open{overflow:hidden}
 
 <div id="presence" aria-live="polite"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="vendor/yjs.js"></script>
 <script>
 (function(){
 "use strict";
+var H={};
 var $=function(s){return document.querySelector(s)},$$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
 function g(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
@@ -510,7 +522,7 @@ var AV_COLORS=['#16803c','#2563eb','#d9480f','#7c3aed','#0891b2','#be185d','#b45
 function hashStr(s){var h=0;s=toStr(s);for(var i=0;i<s.length;i++){h=(h<<5)-h+s.charCodeAt(i);h|=0}return Math.abs(h)}
 function colorFor(id){return AV_COLORS[hashStr(id)%AV_COLORS.length]}
 function initials(name){var s=toStr(name).trim().replace(/^@/,'');if(!s)return'?';var parts=s.split(/[\s._-]+/).filter(Boolean);if(parts.length>=2)return(parts[0][0]+parts[1][0]).toUpperCase();return s.slice(0,2).toUpperCase()}
-function avatarEl(user,isMe){var el=document.createElement('div');el.className='av'+(isMe?' me':'');el.style.background=toStr(user.color)||colorFor(user.id||user.name);el.innerHTML='<span>'+esc(initials(user.name))+'</span><span class="dot"></span><span class="tip">'+esc(user.name||'Guest')+(isMe?' (you)':'')+'</span>';return el}
+function avatarEl(user,isMe){var el=document.createElement('div');el.className='av'+(isMe?' me':'');el.style.background=/^#[0-9a-fA-F]{6}$/.test(toStr(user.color))?user.color:colorFor(user.id||user.name);el.innerHTML='<span>'+esc(initials(user.name))+'</span><span class="dot"></span><span class="tip">'+esc(user.name||'Guest')+(isMe?' (you)':'')+'</span>';return el}
 function renderPresence(){
   var box=$('#presence');if(!box)return;if(view!=='app'){box.innerHTML='';return}
   box.innerHTML='';var people=presenceList.filter(function(p){return p&&p.id});
@@ -521,26 +533,7 @@ function renderPresence(){
   var count=document.createElement('div');count.className='alone';count.innerHTML='<span class="pulse"></span>'+people.length+' viewing';
   box.appendChild(count);box.appendChild(stack);
 }
-function presenceInit(){
-  if(!sb||!sb.channel)return;
-  try{
-    var myKey=(me&&me.id)||('guest-'+Math.random().toString(36).slice(2,8));
-    presenceChannel=sb.channel('aveniq-presence-'+T,{config:{presence:{key:myKey}}});
-    myPresenceId=(me&&me.id)||null;
-    presenceChannel.on('presence',{event:'sync'},function(){
-      var state=presenceChannel.presenceState(),list=[],seen={};
-      Object.keys(state).forEach(function(k){(state[k]||[]).forEach(function(p){var id=toStr((p&&p.id)||k);if(!id||seen[id])return;seen[id]=1;list.push({id:id,name:toStr((p&&p.name)||'Guest')||'Guest',color:toStr((p&&p.color)||colorFor(id))})})});
-      presenceList=list;renderPresence();
-    }).subscribe(function(status){
-      if(status==='SUBSCRIBED'){
-        var info={id:myKey,name:(me&&me.name)||'Guest',color:colorFor(myKey),ts:Date.now()};
-        myPresenceId=myKey;try{presenceChannel.track(info)}catch(e){}
-        if(!presenceList.some(function(p){return p.id===myKey})){presenceList=[{id:myKey,name:info.name,color:info.color}].concat(presenceList);renderPresence()}
-      }
-    });
-  }catch(e){}
-  if(me){var info={id:me.id,name:me.name,color:colorFor(me.id)};myPresenceId=me.id;if(!presenceList.some(function(p){return p.id===me.id})){presenceList=[info].concat(presenceList.filter(function(p){return p.id!==me.id}));renderPresence()}}
-}
+function presenceInit(){renderPresence()} /* presence now lives only inside a private live session (js/live) */
 function presenceStop(){try{if(presenceChannel){presenceChannel.unsubscribe();presenceChannel=null}}catch(e){}presenceList=[];renderPresence()}
 
 function toast(m){var t=document.createElement('div');t.className='toast';t.textContent=toStr(m);document.body.appendChild(t);setTimeout(function(){t.remove()},2600)}
@@ -565,7 +558,7 @@ function go(v,arg){
   if(v==='auth')setMode(arg||'login');
   if(v==='dash')dash();
   if(v==='set'){$('#s-name').value=me.name;$('#s-email').value=me.email;$('#s-theme').value=g('aq_theme','system');$('#s-pw').value=''}
-  if(v==='app'){openApp(arg);setTab(tab);presenceInit()}else{renderPresence()}
+  if(v==='app'){openApp(arg);setTab(tab);presenceInit();if(H.enter)H.enter()}else{renderPresence()}
 }
 document.addEventListener('click',function(e){
   var t=e.target.closest('[data-go]');if(t){e.preventDefault();go(t.dataset.go,t.dataset.arg);return}
@@ -591,7 +584,7 @@ $('#a-go').onclick=async function(){
   if(!sb){msg('Accounts work on the live site, not in this preview.');return}
   var em=$('#a-email').value.trim().toLowerCase(),pw=$('#a-pw').value,b=this,r;
   if(mode!=='reset'&&!/^\S+@\S+\.\S+$/.test(em)){msg('Enter a valid email.');return}
-  if(pw.length<6){msg('Password needs at least 6 characters.');return}
+  if(pw.length<8){msg('Password needs at least 8 characters.');return}
   var lab=b.textContent;b.textContent='Please wait…';b.disabled=true;msg('');
   try{
     if(mode==='reset'){r=await sb.auth.updateUser({password:pw});if(!r.error){toast('Password updated');go('dash')}}
@@ -642,7 +635,7 @@ $('#docs').onclick=function(e){
 /* ---------- settings ---------- */
 $('#s-save').onclick=async function(){
   var t=$('#s-theme').value,pw=$('#s-pw').value;
-  if(pw&&pw.length<6){toast('Password needs at least 6 characters');return}
+  if(pw&&pw.length<8){toast('Password needs at least 8 characters');return}
   sv('aq_theme',t);theme(t);var nm=$('#s-name').value.trim()||me.name;
   if(sb){var d={data:{name:nm}};if(pw)d.password=pw;var r=await sb.auth.updateUser(d);if(r.error){toast(r.error.message);return}$('#s-pw').value=''}
   me.name=nm;toast('Settings saved');if(presenceChannel){try{presenceChannel.track({id:me.id,name:me.name,color:colorFor(me.id),ts:Date.now()})}catch(e){}}
@@ -655,7 +648,7 @@ two('#s-clr','All canvases deleted',function(){if(sb&&me)sb.from(T).delete().eq(
 /* ---------- workspace ---------- */
 function blank(){return{id:null,title:'',notes:'',objs:[],plan:null}}
 function save(){cur.title=$('#title').value;cur.notes=$('#notes').value;cur.objs=objs;cur.upd=Date.now();sv('aq_draft',cur);tplShow()}
-function persist(){save();clearTimeout(persistT);if(me&&sb&&(cur.id||saving)){if(saving)pend=1;else queue()}}
+function persist(){save();clearTimeout(persistT);if(me&&sb&&(cur.id||saving)){if(saving)pend=1;else queue()}if(H.changed)H.changed()}
 function changed(){persist();auto()}
 function auto(){if(!autoOn||view!=='app')return;clearTimeout(autoT);autoT=setTimeout(function(){organize(1)},2500)}
 function fill(){$('#title').value=cur.title||'';$('#notes').value=cur.notes||'';objs=cur.objs=cur.objs||[];cur.plan=sanitizePlan(cur.plan);rp();save();setStatus(cur.id&&me?'Saved':'');setTimeout(fit,30)}
@@ -713,7 +706,7 @@ function one(o){
   else if(o.t==='arrow'){var a=Math.atan2(o.y2-o.y,o.x2-o.x);cx.beginPath();cx.moveTo(o.x,o.y);cx.lineTo(o.x2,o.y2);cx.moveTo(o.x2-14*Math.cos(a-.45),o.y2-14*Math.sin(a-.45));cx.lineTo(o.x2,o.y2);cx.lineTo(o.x2-14*Math.cos(a+.45),o.y2-14*Math.sin(a+.45));cx.stroke()}
   else if(o.t==='sticky'){cx.save();cx.fillStyle='#fff3a3';cx.shadowColor='rgba(0,0,0,.2)';cx.shadowBlur=8;cx.shadowOffsetY=3;cx.fillRect(o.x,o.y,130,96);cx.restore();cx.fillStyle='#2a2400';cx.textAlign='left';cx.textBaseline='top';wrap(o.l,o.x+10,o.y+10,110,17)}
 }
-function draw(){inkc=ink();cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,cv.width,cv.height);cx.setTransform(dpr*vscale,0,0,dpr*vscale,dpr*vx,dpr*vy);objs.forEach(one);if(dr)one(dr);updateZoomLabel()}
+function draw(){inkc=ink();cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,cv.width,cv.height);cx.setTransform(dpr*vscale,0,0,dpr*vscale,dpr*vx,dpr*vy);objs.forEach(one);if(dr)one(dr);if(H.drawRemote)H.drawRemote(cx);updateZoomLabel()}
 function bb(o){if(!o||typeof o!=='object')return[0,0,0,0];if(o.t==='pen'&&Array.isArray(o.p)&&o.p.length){var xs=o.p.map(function(p){return p[0]}),ys=o.p.map(function(p){return p[1]});return[Math.min.apply(0,xs),Math.min.apply(0,ys),Math.max.apply(0,xs),Math.max.apply(0,ys)]}if(o.t==='arrow')return[Math.min(o.x,o.x2),Math.min(o.y,o.y2),Math.max(o.x,o.x2),Math.max(o.y,o.y2)];if(o.t==='sticky')return[o.x,o.y,o.x+130,o.y+96];return[Math.min(o.x,o.x+o.w),Math.min(o.y,o.y+o.h),Math.max(o.x,o.x+o.w),Math.max(o.y,o.y+o.h)]}
 function hit(o,x,y){if(!o)return false;if(o.t==='pen'&&Array.isArray(o.p))return o.p.some(function(p){return Math.abs(p[0]-x)<9/vscale&&Math.abs(p[1]-y)<9/vscale});var b=bb(o);var pad=6/vscale;return x>=b[0]-pad&&x<=b[2]+pad&&y>=b[1]-pad&&y<=b[3]+pad}
 function toWorld(e){var r=cv.getBoundingClientRect();var sx=e.clientX-r.left,sy=e.clientY-r.top;return[(sx-vx)/vscale,(sy-vy)/vscale]}
@@ -895,7 +888,18 @@ document.addEventListener('keydown',function(e){
 tplShow();
 if(sb){sb.auth.getSession().then(function(r){setUser(r.data.session&&r.data.session.user)});sb.auth.onAuthStateChange(function(ev,s){setUser(s&&s.user);if(ev==='PASSWORD_RECOVERY')go('auth','reset')})}
 nav();shareView();
+
+/* ---------- bridge for js/live/* (kept small on purpose) ---------- */
+window.AQ={hooks:H,toStr:toStr,esc:esc,ic:ic,toast:toast,rid:rid,colorFor:colorFor,$:$,
+ state:function(){return{me:me,view:view,cur:cur,objs:objs,dr:dr,vx:vx,vy:vy,vs:vscale,dpr:dpr}},
+ setObjs:function(a){objs=a;cur.objs=a},
+ setPlan:function(p){cur.plan=sanitizePlan(p);rp()},
+ setStatus:setStatus,toWorld:toWorld,draw:draw,sched:sched,save:save,persist:persist,go:go,
+ newCanvas:function(){cur=blank();fill()},
+ rt:function(){return sbA},
+ setPresence:function(list,myId){presenceList=list;myPresenceId=myId;renderPresence()}};
 })();
 </script>
+<script type="module" src="js/live/index.js"></script>
 </body>
 </html>
