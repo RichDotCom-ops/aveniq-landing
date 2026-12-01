@@ -621,13 +621,16 @@ function dkey(){return'aq_dash_'+(me?me.id:'')}
 function dcache(){return g(dkey(),[])}
 function dset(a){sv(dkey(),a)}
 function curRow(){return{id:cur.id,title:cur.title||'Untitled canvas',notes:cur.notes,objs:cur.objs,plan:cur.plan||null,share_id:cur.shareId||null,share_key:cur.shareKey||null}}
+function isSkew(e){return /JWT issued at future|PGRST303/i.test((e&&e.message||'')+(e&&e.code||''))}
+function withVault(rows,cb){if(!H.vaultList){cb(rows);return}var t=setTimeout(function(){cb(rows);cb=function(){}},9000);H.vaultList().then(function(v){clearTimeout(t);var ids={};rows.forEach(function(x){ids[x.id]=1});cb(rows.concat(v.filter(function(x){return!ids[x.id]})))},function(){clearTimeout(t);cb(rows)})}
 function queue(){setStatus('Saving…');clearTimeout(cloudT);cloudT=setTimeout(function(){saveDoc()},1200)}
 function saveDoc(){
   if(!me||!sb)return Promise.resolve();
   if(saving){pend=1;return saving}
+  if(cur.vault&&H.vaultSave){save();setStatus('Saving…');saving=H.vaultSave(cur).then(function(id){cur.id=id;save();setStatus('Saved (backup)');return id}).catch(function(){setStatus('Offline · will retry');clearTimeout(retryT);retryT=setTimeout(saveDoc,8000);return null}).then(function(id){saving=null;if(pend){pend=0;queue()}return id});return saving}
   save();var row=curRow();delete row.id;setStatus('Saving…');
   saving=(cur.id?sb.from(T).update(row).eq('id',cur.id).select('id').single():sb.from(T).insert(row).select('id').single())
-    .then(function(r){if(r.error&&r.error.code==='PGRST116'){cur.id=null;return saveDoc()}if(r.error)throw r.error;retryN=0;warned=0;cur.id=r.data.id;save();var c=curRow();dset([c].concat(dcache().filter(function(x){return x.id!==c.id})));setStatus('Saved');return cur.id})
+    .then(function(r){if(r.error&&r.error.code==='PGRST116'){cur.id=null;return saveDoc()}if(r.error&&isSkew(r.error)&&H.vaultSave){cur.vault=1;saving=null;return saveDoc()}if(r.error)throw r.error;retryN=0;warned=0;cur.id=r.data.id;save();var c=curRow();dset([c].concat(dcache().filter(function(x){return x.id!==c.id})));setStatus('Saved');return cur.id})
     .catch(function(err){retryN++;var skew=/JWT issued at future|PGRST303/i.test((err&&err.message||'')+(err&&err.code||''));setStatus(skew?'Sync paused · retrying':'Offline · will retry');if(!warned){warned=1;toast(skew?'Cloud sync is paused. Your work is safe on this device.':'Offline. Saved on this device, will sync later.')}clearTimeout(retryT);retryT=setTimeout(saveDoc,Math.min(60000,5000*Math.pow(2,Math.min(retryN,4))));return null})
     .then(function(id){saving=null;if(pend){pend=0;queue()}return id});
   return saving;
@@ -643,7 +646,7 @@ var dashTry=0,dashT=0;
 function dashFail(msg){
   var c=g(dkey(),null);
   if(c&&c.length){renderDash(c);return}
-  $('#docs').innerHTML='<p class="empty">Couldn’t load your canvases yet ('+esc(msg)+').'+(/future/i.test(msg)?' This is a temporary server clock problem, not your data. Retrying automatically…':'')+' <button class="btn sm" id="dash-retry">Try again</button></p>';
+  $('#docs').innerHTML='<p class="empty">Couldn’t load your canvases yet ('+esc(msg)+').'+(/future/i.test(msg)?' This is a server clock problem, not your data. New canvases still save to a backup, and we keep retrying…':'')+' <button class="btn sm" id="dash-retry">Try again</button></p>';
   var b=$('#dash-retry');if(b)b.onclick=function(){dashTry=0;dash()};
 }
 function dash(){
@@ -652,8 +655,8 @@ function dash(){
   var done=false,timer=setTimeout(function(){if(done)return;done=true;dashFail('slow connection');if(view==='dash'&&dashTry++<90)dashT=setTimeout(dash,10000)},10000);
   sb.from(T).select('*').order('updated_at',{ascending:false}).then(function(r){
     if(done)return;done=true;clearTimeout(timer);
-    if(r.error){dashFail(toStr(r.error.message)||'server error');if(view==='dash'&&dashTry++<90)dashT=setTimeout(dash,10000);return}
-    dashTry=0;dset(r.data||[]);if(view==='dash')renderDash(r.data||[]);
+    if(r.error){var m=toStr(r.error.message)||'server error';if(isSkew(r.error)&&H.vaultList)withVault([],function(all){if(view!=='dash')return;if(all.length)renderDash(all);else dashFail(m)});else dashFail(m);if(view==='dash'&&dashTry++<90)dashT=setTimeout(dash,10000);return}
+    dashTry=0;dset(r.data||[]);withVault(r.data||[],function(all){if(view==='dash')renderDash(all)});
   },function(){if(done)return;done=true;clearTimeout(timer);dashFail('offline');if(view==='dash'&&dashTry++<90)dashT=setTimeout(dash,10000)});
 }
 $('#docs').onclick=function(e){
@@ -661,7 +664,8 @@ $('#docs').onclick=function(e){
   if(!armed[i]){armed[i]=1;b.textContent='Tap again to delete';setTimeout(function(){armed[i]=0;b.innerHTML=ic('trash')+' Delete'},3000);return}
   armed[i]=0;var old=dcache(),gone=old.filter(function(x){return x.id===i})[0];dset(old.filter(function(x){return x.id!==i}));renderDash(dcache());
   if(cur.id===i){cur.id=null;cur.shareId=cur.shareKey=null;save()}
-  sb.from(T).delete().eq('id',i).then(function(r){if(r.error){dset(old);if(view==='dash')renderDash(old);toast('Could not delete. Restored.');return}if(gone&&gone.share_id)sbA.rpc('aveniq_cv_unshare',{p_id:gone.share_id,p_key:gone.share_key})});
+  if(H.vaultDelete)H.vaultDelete(i).catch(function(){});
+  sb.from(T).delete().eq('id',i).then(function(r){if(r.error&&!(gone&&gone.vault)){dset(old);if(view==='dash')renderDash(old);toast('Could not delete. Restored.');return}if(gone&&gone.share_id)sbA.rpc('aveniq_cv_unshare',{p_id:gone.share_id,p_key:gone.share_key})});
 };
 
 /* ---------- settings ---------- */
@@ -690,7 +694,7 @@ function openApp(arg){
   var c=dcache().filter(function(x){return x.id===arg})[0];if(c){cur=row2doc(c);fill();return}
   if(!sb||!me){go('dash');return}
   cur=blank();fill();setStatus('Loading…');
-  sb.from(T).select('*').eq('id',arg).single().then(function(r){if(r.error){toast('Could not open that canvas');go('dash');return}cur=row2doc(r.data);fill()});
+  sb.from(T).select('*').eq('id',arg).single().then(function(r){if(r.error){if(H.vaultGet){H.vaultGet(arg).then(function(row){if(!row){toast('Could not open that canvas');go('dash');return}cur=row2doc(row);cur.vault=1;fill()},function(){toast('Could not open that canvas');go('dash')});return}toast('Could not open that canvas');go('dash');return}cur=row2doc(r.data);fill()});
 }
 function setTab(t){if(isFs)exitFs();tab=t;$$('.z').forEach(function(z){z.classList.toggle('act',z.dataset.z===t)});$$('#tabbar [data-tab]').forEach(function(b){b.classList.toggle('on',b.dataset.tab===t)});if(t==='sketch')setTimeout(fit,30)}
 $('#back').onclick=function(){requestAnimationFrame(function(){go(me?'dash':'landing')})};
@@ -933,10 +937,11 @@ window.AQ={hooks:H,toStr:toStr,esc:esc,ic:ic,toast:toast,rid:rid,colorFor:colorF
  setStatus:setStatus,toWorld:toWorld,draw:draw,sched:sched,save:save,persist:persist,go:go,
  newCanvas:function(){cur=blank();fill()},
  cfg:{stt:SB_URL+'/functions/v1/aveniq-stt',key:SB_KEY},setRecording:function(on){recording=on;micUi()},changed:changed,
- rt:function(){return sbA},
+ rt:function(){return sbA},sb:function(){return sb},
  setPresence:function(list,myId){presenceList=list;myPresenceId=myId;renderPresence()}};
 })();
 </script>
+<script type="module" src="js/vault.js"></script>
 <script type="module" src="js/live/index.js"></script>
 <script type="module" src="js/voice/index.js"></script>
 </body>
