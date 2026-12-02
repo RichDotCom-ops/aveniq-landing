@@ -33,6 +33,7 @@ function connect(room,isHost){
     t:bindText(ta,ytext,doc,'local'),o:bindObjs(AQ,doc,yobjs,'local')};
   const send=(k,d)=>sess.ch&&sess.ch.send(k,d);
   sess.send=send;
+  AQ.hooks.liveSend=send;AQ.hooks.liveKey=()=>key;AQ.hooks.liveMe=()=>({name,color});AQ.hooks.liveActive=()=>!!S;AQ.hooks.liveEvent=text=>logEvent(text);
   sess.cursors=createCursors(AQ,send);
   sess.detach=sess.cursors.attach(AQ.$('#cv'));
   AQ.hooks.drawRemote=cx=>{if(S)S.cursors.drawRemote(cx)};
@@ -128,6 +129,7 @@ function connect(room,isHost){
       case 'voice':onVoice(who,p.m,p.u,p.d,p);break;
       case 'evt':{const m=cleanMsg({id:p.id,at:p.at,u:p.u,n:who.name,c:who.color,e:p.e});if(m){sess.hist.note(m);chat.addEvent(who,m.e,m.at,m.id,false)}break}
       case 'cur':sess.cursors.onCursor(p,who);break;
+      case 'chi':case 'chere':case 'sig':case 'cstate':case 'cbye':if(AQ.hooks.callMessage)AQ.hooks.callMessage(p,who);break;
       case 'stk':sess.cursors.onStroke(p,who);break;
       case 'bye':
         if(p.host===true&&!sess.isHost){AQ.toast('The host ended the live session. You keep a copy of this canvas.');leave(false)}
@@ -178,7 +180,7 @@ function connect(room,isHost){
   });
   if(!isHost){ta.readOnly=true;ti.readOnly=true}
   sess.hist=createHistory(AQ,room);
-  chat.setActive(true);
+  chat.setActive(true);if(AQ.hooks.callActive)AQ.hooks.callActive(true);
   sess.hist.load().then(l=>{if(S===sess)chat.setHistory(l)});
   ui.render();
   return sess;
@@ -194,7 +196,7 @@ function leave(announce){
   try{s.ch.close()}catch{}
   try{s.t.destroy()}catch{}
   try{s.doc.destroy()}catch{}
-  AQ.hooks.drawRemote=null;chat.setActive(false);chat.reset();
+  AQ.hooks.drawRemote=null;chat.setActive(false);chat.reset();if(AQ.hooks.callActive)AQ.hooks.callActive(false);AQ.hooks.liveSend=null;AQ.hooks.liveEvent=null;
   AQ.$('#notes').readOnly=false;AQ.$('#title').readOnly=false;
   const cur=AQ.state().cur;
   if(cur){delete cur.liveRoom;delete cur.liveHost;delete cur.liveSeeded}
