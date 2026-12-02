@@ -239,6 +239,7 @@ function copyLink(){
 function boot(){
   chat=createChat(AQ,{sendText,sendVoice,uid:()=>uid,fetchAudio:id=>S.hist.fetchAudio(id)});
   ui=createUI(AQ,{session:()=>S,count,link:()=>S?link(S.room):'',start,leave:()=>leave(true),copy:copyLink});
+  AQ.hooks.liveApi={session:()=>S,count,link:()=>S?link(S.room):'',start,leave:()=>leave(true),copy:copyLink};
   AQ.hooks.changed=()=>{if(S&&S.synced&&!S.applying)S.pushLocal()};
   AQ.hooks.enter=()=>{
     const cur=AQ.state().cur;

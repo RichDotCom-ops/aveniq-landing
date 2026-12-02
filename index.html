@@ -287,6 +287,21 @@ header .brand-mark{width:29px;height:29px;display:grid;place-items:center;border
 .call-b{display:flex;justify-content:center;gap:10px;padding:8px 8px 12px}.cb{width:44px;height:44px;border-radius:50%;border:0;background:#2a3d30;color:#fff;cursor:pointer;display:grid;place-items:center}.cb .i{width:20px;height:20px}
 .cb.off{background:#d9480f}.cb.on{background:var(--g)}.cb.end{background:#d9480f}
 @media(max-width:900px){#call{bottom:calc(76px + env(safe-area-inset-bottom,0px));left:8px}}
+
+#live{display:none}
+.menubar{display:flex;gap:2px;overflow-x:auto;margin:-4px 0 10px;padding-bottom:2px;scrollbar-width:none}.menubar::-webkit-scrollbar{display:none}
+.mb{border:0;background:none;color:var(--ink);font:500 13px Inter,sans-serif;padding:5px 10px;border-radius:6px;cursor:pointer;white-space:nowrap}.mb:hover,.mb.on{background:var(--soft)}
+.mdrop{position:fixed;z-index:95;min-width:230px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 34px rgba(0,0,0,.2);padding:6px 0}
+.mdrop hr{border:0;border-top:1px solid var(--line);margin:5px 0}.mi{display:flex;justify-content:space-between;gap:24px;width:100%;border:0;background:none;color:var(--ink);font:400 13.5px Inter,sans-serif;padding:7px 14px;cursor:pointer;text-align:left}
+.mi:hover:not(:disabled){background:var(--soft)}.mi:disabled{opacity:.4;cursor:default}.mi kbd{font:12px Inter;color:var(--mut)}
+#share-btn.is-live{background:var(--g2);color:#06220f}
+.mdl-back{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.4);display:grid;place-items:center;padding:16px}
+.mdl{width:min(480px,100%);max-height:90dvh;overflow:auto;background:var(--card);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.3)}
+.mdl-h{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 6px}.mdl-h h3{margin:0}.mdl-b{padding:6px 16px 16px}
+.mdl-s{padding:12px 0;border-top:1px solid var(--line)}.mdl-s:first-child{border-top:0}.mdl-s h4{margin:0 0 4px}.mdl-s p{margin:0 0 10px;color:var(--mut);font-size:14px}.mdl-s .in{margin-bottom:10px}
+.kbd{width:100%;border-collapse:collapse;font-size:14px}.kbd td{padding:6px 4px;border-bottom:1px solid var(--line)}.kbd td:first-child{font-weight:600;white-space:nowrap;padding-right:14px}
+.ws-focus .z[data-z="notes"],.ws-focus .z[data-z="plan"]{display:none}.ws-focus .ws{grid-template-columns:1fr}
+@media(max-width:900px){#share-btn span{display:none}.ws-focus .z[data-z="sketch"]{display:flex}}
 </style>
 </head>
 <body>
@@ -428,8 +443,10 @@ header .brand-mark{width:29px;height:29px;display:grid;place-items:center;border
   <button class="btn ghost sm" id="chat-btn" hidden title="Live chat"><svg class="i"><use href="#i-chat"/></svg><span id="chat-n" class="badge" hidden></span></button>
   <button class="btn ghost sm" id="live" title="Edit together in real time"><svg class="i"><use href="#i-users"/></svg><span id="live-t">Live</span></button>
   <button class="btn sm" id="save">Save</button>
+  <button class="btn sm" id="share-btn" title="Share, export and print"><svg class="i"><use href="#i-users"/></svg><span>Share</span></button>
   <div class="mw"><button class="ib" id="more" aria-label="More options"><svg class="i"><use href="#i-more"/></svg></button><div class="menu" id="menu"><button id="wipe">Clear all</button></div></div>
  </div>
+ <div class="menubar" id="menubar" role="menubar" aria-label="Menu"></div>
  <div class="ws">
   <div class="z" data-z="notes">
    <div class="zh"><svg class="i"><use href="#i-notes"/></svg> Raw notes<span class="sp"></span>
@@ -996,6 +1013,7 @@ window.AQ={hooks:H,toStr:toStr,esc:esc,ic:ic,toast:toast,rid:rid,colorFor:colorF
 <script type="module" src="js/vault.js"></script>
 <script type="module" src="js/live/index.js"></script>
 <script type="module" src="js/call/index.js"></script>
+<script type="module" src="js/menu/index.js"></script>
 <script type="module" src="js/voice/index.js"></script>
 </body>
 </html>
