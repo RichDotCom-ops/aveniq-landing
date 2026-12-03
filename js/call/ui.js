@@ -23,18 +23,31 @@ export function createUI(AQ,api){
   const tiles=new Map();
   function tile(id,name,color,muted){
     let t=tiles.get(id);if(t)return t;
-    const root=el('div','tile'),v=document.createElement('video');v.autoplay=true;v.playsInline=true;v.muted=!!muted;
+    const root=el('div','tile'),v=document.createElement('video');v.autoplay=true;v.playsInline=true;v.muted=true;
     const av=el('div','av',(name||'?').trim().charAt(0).toUpperCase());av.style.background=color||'#16803c';
     const nm=el('span','nm',name||'Guest'),flag=el('span','fl');
-    root.append(v,av,nm,flag);grid.appendChild(root);
-    t={root,v,av,nm,flag};tiles.set(id,t);count();return t;
+    const au=document.createElement('audio');au.autoplay=true;if(muted)au.muted=true;
+    root.append(v,au,av,nm,flag);grid.appendChild(root);
+    t={root,v,au,av,nm,flag};tiles.set(id,t);count();return t;
+  }
+  const pending=new Set();
+  const unlock=el('button','tap','Tap to turn on sound');unlock.type='button';unlock.hidden=true;
+  unlock.style.cssText='position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:5;background:#16803c;color:#fff;border:0;border-radius:999px;padding:8px 16px;font:600 13px Inter,sans-serif;cursor:pointer';
+  unlock.onclick=()=>{[...pending].forEach(playAudio)};
+  box.appendChild(unlock);
+  function playAudio(t){
+    const p=t.au.play&&t.au.play();
+    if(p&&p.then)p.then(()=>{pending.delete(t);unlock.hidden=!pending.size},()=>{pending.add(t);unlock.hidden=false});
   }
   function count(){title.textContent='Call · '+tiles.size}
   return {
     open(){box.hidden=false},close(){box.hidden=true;grid.textContent='';tiles.clear();count()},
     isOpen:()=>!box.hidden,
     setLocal(id,name,color,stream){const t=tile(id,name+' (you)',color,true);if(stream&&t.v.srcObject!==stream)t.v.srcObject=stream},
-    setStream(id,name,color,stream){const t=tile(id,name,color,false);if(t.v.srcObject!==stream)t.v.srcObject=stream;t.v.play&&t.v.play().catch(()=>{})},
+    setStream(id,name,color,stream){const t=tile(id,name,color,false);if(t.v.srcObject!==stream)t.v.srcObject=stream;t.v.play&&t.v.play().catch(()=>{});
+      const at=stream.getAudioTracks(),key=at.map(x=>x.id).join();
+      if(at.length&&t.akey!==key){t.akey=key;t.au.srcObject=new MediaStream(at);t.au.volume=1;t.au.muted=false}
+      if(at.length)playAudio(t)},
     setState(id,s){const t=tiles.get(id);if(!t)return;const show=!!(s.cam||s.share);t.root.classList.toggle('vid',show);t.root.classList.toggle('big',!!s.share);t.flag.textContent=s.share?'Sharing screen':(s.mic===false?'Muted':'')},
     drop(id){const t=tiles.get(id);if(t){t.root.remove();tiles.delete(id);count()}},
     buttons(s){mic.innerHTML=ico(s.mic?'mic':'micoff');cam.innerHTML=ico(s.cam?'cam':'camoff');mic.classList.toggle('off',!s.mic);cam.classList.toggle('on',s.cam);share.classList.toggle('on',s.share)}
