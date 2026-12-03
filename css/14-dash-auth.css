@@ -103,3 +103,4 @@ body.demo #call-btn,body.demo #chat-btn,body.demo #live,body.demo #share-btn,bod
 @media(max-width:900px){.helpfab{bottom:84px;right:12px;width:42px;height:42px}.helpmenu{bottom:134px;right:12px}.helpbubble{right:62px;bottom:88px}}
 @media(prefers-reduced-motion:reduce){.t-cur,.t-spot,.t-card{transition:none}.helpbubble{animation:none}}
 .tbar{flex-wrap:wrap}
+@media(max-width:560px){.hb .betatag{display:none}#nav a:not(.btn){padding:8px 8px}}
