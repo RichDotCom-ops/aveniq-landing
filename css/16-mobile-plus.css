@@ -138,3 +138,8 @@
 @media(min-width:901px){#hero-title{font-size:clamp(40px,4.4vw,62px);line-height:1.02}}
 @media(min-width:901px){#v-landing #hero-title{font-size:clamp(40px,4.2vw,60px)!important;line-height:1.04!important}}
 @media(min-width:901px){#v-landing .hero{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)!important;padding-left:0!important;padding-right:0!important;text-align:left!important}#v-landing .hero>div:first-child{justify-self:start;max-width:560px;width:100%}#v-landing .hero-copy{max-width:470px!important;text-align:left!important}#v-landing #hero-title{text-align:left!important;max-width:560px!important;letter-spacing:-2.5px!important}#v-landing .hero .art{z-index:0}}
+.chat-s{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-top:1px solid var(--line,#e3e8e0);background:#f3f9ec}
+.chat-s .sg{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;line-height:1.35}
+.chat-s .sgi{color:#3f8a52;display:inline-flex}.chat-s .sgt{flex:1 1 150px;min-width:0}
+.chat-s .tb{min-height:32px;padding:0 10px;font-size:12px}.chat-s .tb.x{padding:0 6px}
+.chat-s .sga{font-size:11px;color:#5d6b61;display:flex;align-items:center;gap:3px;flex-basis:100%}

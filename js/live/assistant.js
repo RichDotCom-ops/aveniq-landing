@@ -1,7 +1,7 @@
 // Morrow AI in the chat: write "@morrow tell @Sam to review the plan by Friday".
 // The AI answers in the chat, messages the people you mention, and adds the work to the plan.
 // Matches @morrow anywhere in a message (and common misspellings), so "hey @morrow what's left?" works too.
-export const ASK_RE=/(^|\s)@(m[oa]rr?[oa]?w|moro|ai)\b[\s,:\-]*/i;
+export const ASK_RE=/(^|\s)(?:@(?:m[oa]rr?[oa]?w|moro|ai)|(?:hey|hi|ok|okay|yo|hello)[\s,]+m[oa]rr?[oa]?w)\b[\s,:\-]*|^m[oa]rr?[oa]?w\b[\s,:\-]+(?=\S)/i;
 export function createAssistant(AQ,{post,people,myName,canEdit,recent,remind,notify}){
   let busy=false;
   const planText=()=>{
@@ -81,5 +81,6 @@ export function createAssistant(AQ,{post,people,myName,canEdit,recent,remind,not
     }catch{post('Sorry, I could not reach the AI. Try again in a moment.')}
     finally{busy=false}
   }
-  return {ask,isAsk:t=>ASK_RE.test(t)};
+  const addItems=(it)=>addActions(it.a||[],it.d||[],it.b||[]);
+  return {ask,addItems,isAsk:t=>ASK_RE.test(t)};
 }

@@ -11,6 +11,7 @@ import {cleanPeer} from './validate.js';
 import {createChat} from './chat.js';
 import {createHistory,cleanMsg} from './history.js';
 import {createAssistant,ASK_RE} from './assistant.js';
+import {detect} from './nudge.js';
 import {createInbox} from './inbox.js';
 import {createWho} from './who.js';
 import {toBase64} from '../voice/stt.js';
@@ -200,7 +201,7 @@ function connect(room,isHost){
         }
         break;
       case 'res':if(applyRemote(p.u))becomeSynced();break;
-      case 'chat':{const m=cleanMsg({id:p.id,at:p.at,u:p.u,n:who.name,c:who.color,t:p.t});if(m){sess.hist.note(m);chat.addText(who,m.t,false,{id:m.id,at:m.at});noteRecent(who.name,m.t);notifyMention(who.name,m.t)}break}
+      case 'chat':{const m=cleanMsg({id:p.id,at:p.at,u:p.u,n:who.name,c:who.color,t:p.t});if(m){sess.hist.note(m);chat.addText(who,m.t,false,{id:m.id,at:m.at});noteRecent(who.name,m.t);nudge(who.name,m.t,false);notifyMention(who.name,m.t)}break}
       case 'voice':onVoice(who,p.m,p.u,p.d,p);break;
       case 'evt':{const m=cleanMsg({id:p.id,at:p.at,u:p.u,n:who.name,c:who.color,e:p.e});if(m){sess.hist.note(m);chat.addEvent(who,m.e,m.at,m.id,false)}break}
       case 'sum':{
@@ -314,11 +315,22 @@ function setReminder(to,text,at){
 let assistant=null;
 const recentMsgs=[];
 function noteRecent(n,t){recentMsgs.push(n+': '+String(t).slice(0,300));while(recentMsgs.length>14)recentMsgs.shift()}
+function nudge(name,t,mine){
+  if(!S||ASK_RE.test(t)||name==='Morrow AI'||(S.mode&&S.mode!=='edit'))return;
+  const f=firstName(name),s=detect(t,name.split(/\s+/)[0]);if(!s)return;
+  chat.suggest(s,x=>{
+    if(x.kind==='remind'){assistant&&assistant.ask('@morrow '+x.text);return}
+    const it={a:[],d:[],b:[]};
+    if(x.kind==='action')it.a.push({task:x.text,owner:x.owner||'',due:x.due||''});else if(x.kind==='decision')it.d.push(x.text);else it.b.push(x.text);
+    const n=assistant?assistant.addItems(it):0;
+    AQ.toast(n?'Added to the plan: '+x.text.slice(0,50):'Already in the plan.');
+  });
+}
 function sendText(t){
   if(!S)return;
   const m={id:AQ.rid(10),at:Date.now(),u:uid,n:S.name,c:S.color,t};
   S.send('chat',{id:m.id,at:m.at,u:uid,t});chat.addText(selfWho(),t,true,{id:m.id,at:m.at});S.hist.add(m);
-  noteRecent(S.name,t);
+  noteRecent(S.name,t);nudge(S.name,t,true);
   if(!ASK_RE.test(t)){ // @names who are not here right now get it in their inbox
     const here=(S.peerNames||[]).map(x=>firstName(x)),seen=new Set();
     (t.match(/@[\p{L}\p{N}_-]+/gu)||[]).forEach(x=>{const n=x.slice(1).toLowerCase();if(seen.has(n)||here.includes(n)||n===firstName(S.name))return;seen.add(n);notifyOffline(x.slice(1),t)});

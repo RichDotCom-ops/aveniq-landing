@@ -4,18 +4,19 @@ import {transcribe} from '../voice/stt.js';
 import {safeColor} from './util.js';
 export function createChat(AQ,api){
   const btn=AQ.$('#chat-btn'),badge=AQ.$('#chat-n');
-  if(!btn)return {setActive(){},reset(){},addText(){},addVoice(){},setHistory(){},addEvent(){}};
+  if(!btn)return {setActive(){},reset(){},suggest(){},addText(){},addVoice(){},setHistory(){},addEvent(){}};
   const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
   const box=el('div','');box.id='chat';box.hidden=true;
   const head=el('div','chat-h'),close=el('button','ib');close.innerHTML='<svg class="i"><use href="#i-close"/></svg>';close.setAttribute('aria-label','Close chat');
   const tabC=el('button','tab on','Chat'),tabA=el('button','tab','Activity');head.append(tabC,tabA,close);
   const list=el('div','chat-l');list.setAttribute('aria-live','polite');
   const act=el('div','chat-l act');act.hidden=true;
-  const row=el('div','chat-r'),inp=el('input','in');inp.placeholder='Message, or @morrow ask the AI…';inp.maxLength=500;
+  const row=el('div','chat-r'),inp=el('input','in');inp.placeholder='Message, or ask Morrow anything…';inp.maxLength=500;
   const mic=el('button','tb');mic.title='Record a voice message';mic.innerHTML='<svg class="i"><use href="#i-mic"/></svg>';
   const send=el('button','tb');send.title='Send';send.innerHTML='<svg class="i"><use href="#i-send"/></svg>';
   const ai=el('button','tb ai');ai.title='Ask Morrow AI (click, then say or type what you need)';ai.setAttribute('aria-label','Ask Morrow AI');ai.innerHTML='<svg class="i"><use href="#i-spark"/></svg>';
-  row.append(inp,ai,mic,send);box.append(head,list,act,row);
+  const sug=el('div','chat-s');sug.hidden=true;
+  row.append(inp,ai,mic,send);box.append(head,list,act,sug,row);
   const tab=a=>{list.hidden=a;act.hidden=!a;row.hidden=a;tabC.classList.toggle('on',!a);tabA.classList.toggle('on',a)};
   tabC.onclick=()=>tab(false);tabA.onclick=()=>tab(true);document.body.appendChild(box);
   let unread=0,rec=null,urls=[],seen=new Set(),items=[];
@@ -81,6 +82,24 @@ export function createChat(AQ,api){
     e.append(dot,el('span','',(who.mine?'You':who.name)+' '+text),el('time','',new Date(at||Date.now()).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})));return e;
   }
   function addEvent(who,text,at,id,mine){if(!once(id))return;act.appendChild(eventNode(Object.assign({mine},who),text,at));act.scrollTop=act.scrollHeight}
+  // Morrow's own suggestions: one-tap cards for things it noticed in the chat
+  let auto=false;try{auto=localStorage.getItem('aq_auto')==='1'}catch{}
+  const shown=new Set();
+  function suggest(s,accept){
+    const key=s.kind+'|'+s.text.toLowerCase();if(shown.has(key))return;shown.add(key);
+    if(auto&&s.kind!=='remind'){accept(s);return}
+    const c=el('div','sg'),ic=el('span','sgi');ic.innerHTML='<svg class="i"><use href="#i-spark"/></svg>';
+    const tx=el('span','sgt'),k=el('b','',s.label+': ');tx.append(k,document.createTextNode(s.kind==='remind'?'':s.text+(s.due?' (by '+s.due+')':'')));
+    const add=el('button','tb',s.kind==='remind'?'Remind':'Add to plan'),no=el('button','tb x','Dismiss');
+    no.setAttribute('aria-label','Dismiss');no.innerHTML='<svg class="i"><use href="#i-close"/></svg>';
+    const gone=()=>{c.remove();sug.hidden=!sug.children.length};
+    add.onclick=()=>{accept(s);gone()};no.onclick=gone;
+    const al=el('label','sga'),cb=el('input');cb.type='checkbox';al.append(cb,document.createTextNode(' Always'));al.title='Add things like this automatically from now on';
+    cb.onchange=()=>{auto=cb.checked;try{localStorage.setItem('aq_auto',auto?'1':'0')}catch{}if(auto){accept(s);gone();AQ.toast('Morrow will add tasks, decisions and blockers from chat automatically. Turn off in the chat Activity tab.')}};
+    c.append(ic,tx,add,no);if(s.kind!=='remind')c.append(al);
+    sug.appendChild(c);while(sug.children.length>2)sug.firstChild.remove();sug.hidden=false;
+    setTimeout(()=>{if(c.isConnected)gone()},45000);
+  }
   function sendText(){const t=inp.value.trim().slice(0,500);if(!t)return;inp.value='';api.sendText(t)}
   // "Ask Morrow": say it out loud (where the browser can listen) or type after the @morrow prefix
   let sr=null;
@@ -92,7 +111,7 @@ export function createChat(AQ,api){
     ai.classList.add('rec');inp.placeholder='Listening… say what you need';let heard='';
     sr.onresult=e=>{heard=Array.from(e.results).map(r=>r[0].transcript).join(' ').trim();inp.value=('@morrow '+heard).slice(0,500)};
     sr.onerror=e=>{if(e&&(e.error==='not-allowed'||e.error==='service-not-allowed'))AQ.toast('Microphone blocked for voice requests.')};
-    sr.onend=()=>{sr=null;ai.classList.remove('rec');inp.placeholder='Message, or @morrow ask the AI…';if(heard.length>2)sendText();else inp.value=''};
+    sr.onend=()=>{sr=null;ai.classList.remove('rec');inp.placeholder='Message, or ask Morrow anything…';if(heard.length>2)sendText();else inp.value=''};
     try{sr.start()}catch{sr=null;ai.classList.remove('rec')}
   };
   send.onclick=sendText;inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendText()}});
@@ -103,7 +122,7 @@ export function createChat(AQ,api){
     mic.classList.add('rec');
   };
   return {
-    addText,addVoice,setHistory,addEvent,open(){show(true)},
+    addText,addVoice,setHistory,addEvent,suggest,setAuto(v){auto=!!v;try{localStorage.setItem('aq_auto',v?'1':'0')}catch{}},open(){show(true)},
     setActive(on){btn.hidden=!on;if(!on)show(false)},
     reset(){list.textContent='';act.textContent='';urls.forEach(u=>URL.revokeObjectURL(u));urls=[];seen=new Set();items=[];unread=0;badge.hidden=true;if(rec){rec.cancel();rec=null;mic.classList.remove('rec')}}
   };
