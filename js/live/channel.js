@@ -7,7 +7,7 @@ export function openChannel(sb,room,self,h){
   });
   ch.on('presence',{event:'sync'},()=>{try{h.onPresence(ch.presenceState())}catch{}});
   ch.subscribe(status=>{
-    if(status==='SUBSCRIBED'){try{ch.track({id:self.key,name:self.name,color:self.color})}catch{}}
+    if(status==='SUBSCRIBED'){try{ch.track({id:self.key,name:self.name,color:self.color,host:!!self.host})}catch{}}
     h.onStatus(status);
   });
   return {

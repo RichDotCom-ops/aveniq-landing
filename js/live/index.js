@@ -12,6 +12,7 @@ import {createChat} from './chat.js';
 import {createHistory,cleanMsg} from './history.js';
 import {createAssistant,ASK_RE} from './assistant.js';
 import {createInbox} from './inbox.js';
+import {createWho} from './who.js';
 import {toBase64} from '../voice/stt.js';
 
 const AQ=window.AQ,Y=window.Y;
@@ -41,19 +42,54 @@ function restoreLive(){
   const cur=AQ.state().cur;if(!cur||cur.liveRoom||!cur.id)return;
   const e=liveMap()[cur.id];if(e&&ROOM_RE.test(e.r)){cur.liveRoom=e.r;cur.liveHost=!!e.h;cur.liveMode=e.m||'';AQ.save()}
 }
+const cleanRole=r=>(r==='edit'||r==='comment'||r==='view')?r:'';
+function cleanRoles(o){const r={};if(o&&typeof o==='object'&&!Array.isArray(o))Object.keys(o).slice(0,60).forEach(k=>{if(/^[A-Za-z0-9]{6,20}$/.test(k)&&(cleanRole(o[k])||o[k]==='none'))r[k]=o[k]});return r}
 function connect(room,isHost){
   const st=AQ.state();
-  const key=AQ.rid(10),color=AQ.colorFor(key);
+  // the same tab keeps its key across reloads, so a role the host gave it still applies
+  let key='';try{key=sessionStorage.getItem('aq_lk_'+room)||''}catch{}
+  if(!/^[A-Za-z0-9]{6,20}$/.test(key)){key=AQ.rid(10);try{sessionStorage.setItem('aq_lk_'+room,key)}catch{}}
+  const color=AQ.colorFor(key);
   const name=clip((st.me&&st.me.name)||('Guest '+key.slice(0,3)),24);
   // signed-in people are recorded as members of the room so teammates can leave them mentions and reminders
   try{const sb0=AQ.sb();if(sb0&&st.me)sb0.rpc('morrow_join_room',{p_room:room,p_name:name}).then(()=>{},()=>{})}catch{}
   const doc=new Y.Doc(),ytext=doc.getText('notes'),yobjs=doc.getMap('objs'),ymeta=doc.getMap('meta');
   const ta=AQ.$('#notes'),ti=AQ.$('#title');
-  const mode=!isHost&&(st.cur&&(st.cur.liveMode==='view'||st.cur.liveMode==='comment'))?st.cur.liveMode:'edit';
-  const sess=S={room,isHost,mode,key,name,color,doc,ymeta,synced:false,applying:false,planJson:'',peerCount:1,pending:[],flushT:0,chunks:{},reqT:0,reqN:0,
+  const linkMode=!isHost&&(st.cur&&(st.cur.liveMode==='view'||st.cur.liveMode==='comment'))?st.cur.liveMode:'edit';
+  let mode=linkMode;
+  const RANK={view:0,comment:1,edit:2};
+  const savedRoles=(isHost&&st.cur&&st.cur.liveRoles)||{};
+  const sess=S={room,isHost,mode,key,name,color,doc,ymeta,roles:cleanRoles(savedRoles.roles),def:cleanRole(savedRoles.def)||'edit',hostKey:isHost?key:'',people:[],synced:false,applying:false,planJson:'',peerCount:1,pending:[],flushT:0,chunks:{},reqT:0,reqN:0,
     t:bindText(ta,ytext,doc,'local'),o:bindObjs(AQ,doc,yobjs,'local')};
   const send=(k,d)=>sess.ch&&sess.ch.send(k,d);
   sess.send=send;
+  // ---- per-person permissions: the host decides, everyone else follows (and ignores edits from people who may not edit)
+  const roleOf=id=>id===sess.hostKey?'edit':(sess.roles[id]||sess.def||'edit');
+  function myEffective(){
+    if(isHost)return 'edit';
+    const r=sess.roles[key]||sess.def||'edit';
+    return RANK[r]<RANK[linkMode]?r:linkMode;   // a view-only link can never be widened by accident, only by the host naming you
+  }
+  function applyMode(m,quiet){
+    if(m===mode)return;
+    mode=m;sess.mode=m;
+    if(sess.synced){ta.readOnly=m!=='edit';ti.readOnly=m!=='edit'}
+    document.body.classList.toggle('ro-view',m!=='edit');
+    if(!quiet)AQ.toast(m==='edit'?'The host gave you edit access.':m==='comment'?'The host changed you to comment only.':'The host changed you to view only.');
+    if(m==='edit'&&sess.synced){try{sess.t.fromTextarea()}catch{}}
+    if(AQ.hooks.permsChanged)AQ.hooks.permsChanged();
+  }
+  function saveRoles(){const c=AQ.state().cur;if(c&&isHost){c.liveRoles={roles:sess.roles,def:sess.def};AQ.save&&AQ.save()}}
+  let rolesT=0;
+  function broadcastRoles(){if(!isHost)return;clearTimeout(rolesT);rolesT=setTimeout(()=>{if(S===sess)send('roles',{roles:sess.roles,def:sess.def})},120)}
+  function setRole(id,role){
+    if(!isHost||id===key)return;
+    if(role==='remove'){sess.roles[id]='none'}else{const r=cleanRole(role);if(!r)return;sess.roles[id]=r}
+    saveRoles();broadcastRoles();ui.render();
+  }
+  function setDef(role){const r=cleanRole(role);if(!isHost||!r)return;sess.def=r;saveRoles();broadcastRoles();ui.render()}
+  AQ.hooks.liveWho=()=>({isHost,def:sess.def,people:sess.people.map(p=>({id:p.id,name:p.name,color:p.color,host:p.id===sess.hostKey,me:p.id===key,role:p.id===sess.hostKey?'edit':(sess.roles[p.id]==='none'?'view':(sess.roles[p.id]||sess.def||'edit'))}))});
+  AQ.hooks.liveSetRole=setRole;AQ.hooks.liveSetDef=setDef;
   AQ.hooks.liveSend=send;AQ.hooks.liveMode=()=>mode;AQ.hooks.liveHost=()=>isHost;AQ.hooks.liveKey=()=>key;AQ.hooks.liveMe=()=>({name,color});AQ.hooks.liveActive=()=>!!S;AQ.hooks.liveEvent=text=>logEvent(text);
   AQ.hooks.liveSummary=text=>{
     const id=AQ.rid(10),at=Date.now(),t=String(text||'').slice(0,1600);
@@ -135,8 +171,16 @@ function connect(room,isHost){
   function onMessage(p){
     const who={id:clip(p.f,40),name:clip(p.n,24)||'Guest',color:safeColor(p.c,'#16803c')};
     switch(p.k){
-      case 'upd':if(applyRemote(p.u)&&!sess.synced&&!sess.isHost)becomeSynced();break;
+      case 'roles':{
+        if(sess.isHost||!who.id)break;
+        if(!sess.hostKey){sess.pendingRoles={from:who.id,p};break}   // host not known yet: hold it until presence says who the host is
+        if(who.id!==sess.hostKey)break;   // only the host can set roles
+        sess.roles=cleanRoles(p.roles);sess.def=cleanRole(p.def)||'edit';
+        if(sess.roles[key]==='none'){AQ.toast('The host removed you from this session.');forgetLive(room);leave(false);break}
+        applyMode(myEffective());ui.render();break}
+      case 'upd':if(roleOf(who.id)!=='edit')break;if(applyRemote(p.u)&&!sess.synced&&!sess.isHost)becomeSynced();break;
       case 'chunk':{
+        if(p.kind!=='res'&&p.kind!=='voice'&&roleOf(who.id)!=='edit')break;
         if(typeof p.id!=='string'||p.id.length>16||!(p.n>0&&p.n<=40)||!(p.i>=0&&p.i<p.n)||typeof p.d!=='string'||p.d.length>CHUNK+10)return;
         const c=sess.chunks[p.id]||(sess.chunks[p.id]={n:p.n,parts:{},kind:p.kind,m:p.m,dur:p.dur,meta:{id:p.id2,at:p.at,u:p.u}});
         c.parts[p.i]=p.d;
@@ -149,6 +193,7 @@ function connect(room,isHost){
         break;
       }
       case 'req':
+        if(isHost)broadcastRoles();
         if(sess.synced&&typeof p.sv==='string'&&p.sv.length<20000){
           try{sendBig('res',Y.encodeStateAsUpdate(doc,unb64(p.sv)))}catch{}
           if(AQ.hooks.cmtAll)setTimeout(()=>AQ.hooks.cmtAll(),300);
@@ -162,7 +207,7 @@ function connect(room,isHost){
         const m=cleanMsg({id:p.id,at:p.at,u:'ai',n:'Morrow AI',c:'#16803c',t:p.t});
         if(m){sess.hist.note(m);chat.addText({name:'Morrow AI',color:'#16803c'},m.t,false,{id:m.id,at:m.at});if(AQ.hooks.callSumSeen)AQ.hooks.callSumSeen();notifyMention('Morrow AI',m.t);chat.open&&chat.open()}
         break}
-      case 'cmt':if(AQ.hooks.onCmt)AQ.hooks.onCmt(p,who);break;
+      case 'cmt':if(roleOf(who.id)==='view')break;if(AQ.hooks.onCmt)AQ.hooks.onCmt(p,who);break;
       case 'cur':sess.cursors.onCursor(p,who);break;
       case 'tcur':sess.tc.onMessage(p,who);break;
       case 'chi':case 'chere':case 'sig':case 'cstate':case 'cbye':case 'cap':if(AQ.hooks.callMessage)AQ.hooks.callMessage(p,who);break;
@@ -182,13 +227,20 @@ function connect(room,isHost){
   function onPresence(state){
     const list=[];
     Object.keys(state||{}).forEach(k=>(state[k]||[]).forEach(p=>{
-      const c=cleanPeer(p);if(c&&c.id&&!list.some(x=>x.id===c.id))list.push({id:c.id,name:c.name,color:safeColor(p&&p.color,AQ.colorFor(c.id))});
+      const c=cleanPeer(p);if(c&&c.id&&!list.some(x=>x.id===c.id))list.push({id:c.id,name:c.name,host:c.host,color:safeColor(p&&p.color,AQ.colorFor(c.id))});
     }));
     sess.peerCount=list.length;sess.peerNames=list.map(x=>x.name);
+    // the host is the first person who says so; later claims are ignored
+    if(!sess.hostKey){const h=list.find(x=>x.host);if(h){sess.hostKey=h.id;const pr=sess.pendingRoles;if(pr&&pr.from===h.id){sess.pendingRoles=null;setTimeout(()=>{if(S===sess)onMessage(Object.assign({f:pr.from},pr.p))},0)}}}
+    sess.people=list;
+    if(isHost){
+      Object.keys(sess.roles).forEach(id=>{if(sess.roles[id]==='none'&&!list.some(x=>x.id===id))delete sess.roles[id]});
+      broadcastRoles();
+    }
     AQ.setPresence(list,sess.key);
     ui.render();
   }
-  sess.ch=openChannel(AQ.rt(),room,{key,name,color},{
+  sess.ch=openChannel(AQ.rt(),room,{key,name,color,host:isHost},{
     onMessage,onPresence,
     onStatus(s){
       if(s==='SUBSCRIBED'){
@@ -303,6 +355,7 @@ function copyLink(m){
 function boot(){
   assistant=createAssistant(AQ,{post:t=>{noteRecent('Morrow AI',t);if(AQ.hooks.liveSummary)AQ.hooks.liveSummary(t)},people:()=>(S&&S.peerNames||[]).filter(n=>n!==(S&&S.name)),myName:()=>S?S.name:'Someone',canEdit:()=>!S||S.mode==='edit',recent:()=>recentMsgs.join('\n'),remind:setReminder,notify:notifyOffline});
   createInbox(AQ);
+  createWho(AQ);
   chat=createChat(AQ,{sendText,sendVoice,myName:()=>S?S.name:'',uid:()=>uid,fetchAudio:id=>S.hist.fetchAudio(id)});
   ui=createUI(AQ,{session:()=>S,count,link:m=>S?link(S.room,m):'',start,leave:()=>leave(true),copy:copyLink});
   AQ.hooks.liveApi={session:()=>S,count,link:m=>S?link(S.room,m):'',start,leave:()=>leave(true),copy:copyLink};

@@ -27,5 +27,5 @@ export function cleanPreview(o){
 }
 export function cleanPeer(p){
   if(!p||typeof p!=='object')return null;
-  return {id:clip(p.id,40),name:clip(p.name,24)||'Guest'};
+  return {id:clip(p.id,40),name:clip(p.name,24)||'Guest',host:p.host===true};
 }

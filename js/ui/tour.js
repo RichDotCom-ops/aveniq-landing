@@ -12,7 +12,7 @@ var ALL=[
  {s:'#zs|.z[data-z=sketch]',t:'Sketch your idea',d:'Draw shapes, sticky notes and arrows. Pinch or scroll to zoom.',tab:'sketch'},
  {s:'#org|#org2',t:'Organize Plan',d:'One tap turns notes and sketches into decisions, actions with owners, and blockers.',tab:'plan'},
  {s:'#plan',t:'Your plan appears here',d:'Tick actions off as you finish them. It updates whenever you organize again.',tab:'plan'},
- {s:'#live',t:'Work together live',d:'Start a live session and share the link. You will see each other type and draw. Close the tab and come back: the same session resumes, even on another device.',tab:'notes',opt:1},
+ {s:'#live',t:'Work together live',d:'Start a live session and share the link. You will see each other type and draw. Tap the people pill to see who is here. As the host you choose, per person, who can edit, comment or only view, and you can remove someone. Close the tab and come back: the same session resumes, even on another device.',tab:'notes',opt:1},
  {s:'#share-btn',t:'Share with the right access',d:'Copy a link that lets people edit, only comment, or only view. Export or print from here too.',tab:'notes'},
  {s:'#call-btn',t:'Talk face to face',d:'Start a call inside the canvas. Turn on CC for live captions, switch between floating, side-by-side and full screen, and tap Summarize to get an AI recap in the chat.',tab:'notes',opt:1},
  {s:'#chat-btn',t:'Chat with your team',d:'Message everyone in the session. Type @name to mention someone. If they are away, it waits in their inbox. Ask the AI with @morrow, or tap the spark button and just say it.',tab:'notes',opt:1},

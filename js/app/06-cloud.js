@@ -28,7 +28,9 @@ function dashRows(){
   var q=(($('#d-q')||{}).value||'').trim().toLowerCase(),so=($('#d-sort')||{}).value||'new';
   var r=dashAll.filter(function(x){return!q||(toStr(x.title)+' '+toStr(x.notes)).toLowerCase().indexOf(q)>=0});
   var t=function(x){return Date.parse(x.updated_at)||x.upd||0};
-  if(so==='old')r.sort(function(a,b){return t(a)-t(b)});else if(so==='az')r.sort(function(a,b){return toStr(a.title).localeCompare(toStr(b.title))});else r.sort(function(a,b){return t(b)-t(a)});
+  if(so==='old')r.sort(function(a,b){return t(a)-t(b)});else if(so==='az')r.sort(function(a,b){return toStr(a.title).localeCompare(toStr(b.title))});else if(so==='open'||so==='block'){var cnt=function(x){var P=sanitizePlan(x.plan||{})||{a:[],b:[]};return so==='open'?P.a.filter(function(i){return i&&!i.done}).length:P.b.length};r.sort(function(a,b){return cnt(b)-cnt(a)||t(b)-t(a)})}
+  else if(so==='live')r.sort(function(a,b){return(b.live_room?1:0)-(a.live_room?1:0)||t(b)-t(a)});
+  else r.sort(function(a,b){return t(b)-t(a)});
   return r;
 }
 function renderDash(d,loading){
@@ -44,7 +46,7 @@ function renderDash(d,loading){
   box.innerHTML=rows.map(function(x){
     var P=sanitizePlan(x.plan||{})||{a:[],b:[]},n=toStr(x.notes).replace(/[#*>_`-]/g,'').replace(/\s+/g,' ').trim().slice(0,110),sh=Array.isArray(x.objs)?x.objs.length:0,open=P.a.filter(function(i){return i&&!i.done}).length;
     return'<article class="dcard"><button class="dopen" data-go="app" data-arg="'+esc(x.id)+'" aria-label="Open '+esc(x.title)+'"></button>'+
-      '<div class="dtop"><h3>'+esc(x.title||'Untitled canvas')+'</h3><span class="dago">'+esc(ago(x.updated_at||x.upd))+'</span></div>'+
+      '<div class="dtop"><h3>'+esc(x.title||'Untitled canvas')+(x.live_room?'<span class="dlive">Live</span>':'')+'</h3><span class="dago">'+esc(ago(x.updated_at||x.upd))+'</span></div>'+
       '<p class="dsnip">'+(n?esc(n):'<em>No notes yet</em>')+'</p>'+
       '<div class="dchips"><span>'+ic('check')+open+' open</span><span>'+ic('flag')+P.b.length+(P.b.length===1?' blocker':' blockers')+'</span><span>'+ic('pen')+sh+(sh===1?' shape':' shapes')+'</span></div>'+
       '<div class="dact"><button class="btn sm" data-go="app" data-arg="'+esc(x.id)+'">Open</button><button class="btn ghost sm" data-del="'+esc(x.id)+'">'+ic('trash')+' Delete</button></div></article>';
