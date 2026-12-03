@@ -36,7 +36,7 @@ export function createCall(AQ){
   }
   async function join(){
     if(inCall)return;
-    try{const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});local={stream:s,audio:s.getAudioTracks()[0]}}
+    try{const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1,sampleRate:48000}});local={stream:s,audio:s.getAudioTracks()[0]}}
     catch(e){AQ.toast(e&&e.name==='NotAllowedError'?'Microphone blocked. Allow it in your browser settings.':'Could not start the microphone.');return}
     inCall=true;ui.open();
     const m=me();ui.setLocal(myKey(),m.name,m.color,local.stream);announce();

@@ -36,10 +36,16 @@ function aiUpgrade(raw,shapes,flows,old,q){
   if(organizing)return;organizing=true;
   var btn=$('#org'),snap=$('#notes').value+'|'+objs.length;
   btn.disabled=true;btn.classList.add('busy');
-  fetch(SB_URL+'/functions/v1/aveniq-ai',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+SB_KEY},body:JSON.stringify({notes:raw.slice(0,6000),labels:shapes.map(function(x){return toStr(x.l)}),flow:flows})})
-  .then(function(r){return r.json()})
-  .then(function(j){if(!j||!j.ok||!j.plan)throw 0;if(snap!==$('#notes').value+'|'+objs.length)return;cur.plan=sanitizePlan(j.plan);rp();persist();if(!q)toast('Plan organized with AI')})
-  .catch(function(){if(!q)toast('AI is busy. Showing the quick plan.')})
+  var body=JSON.stringify({notes:raw.slice(0,6000),labels:shapes.map(function(x){return toStr(x.l)}),flow:flows});
+  function call(){
+    var ac=window.AbortController?new AbortController():null,t=setTimeout(function(){if(ac)ac.abort()},25000);
+    return fetch(SB_URL+'/functions/v1/aveniq-ai',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+SB_KEY},body:body,signal:ac?ac.signal:undefined})
+      .then(function(r){clearTimeout(t);return r.json().catch(function(){return{}}).then(function(j){j=j||{};j._s=r.status;return j})},function(e){clearTimeout(t);throw e});
+  }
+  var why='';
+  call().then(function(j){if(j&&j.ok&&j.plan)return j;why=j&&(j.error||j.message)?toStr(j.error||j.message):'';if(j&&(j._s===429||j._s>=500||!j._s))return new Promise(function(res){setTimeout(res,1800)}).then(call);return j})
+  .then(function(j){if(!j||!j.ok||!j.plan){if(j&&j._s===429)why='daily AI limit reached';else if(j&&(j.error||j.message))why=toStr(j.error||j.message);throw 0}if(snap!==$('#notes').value+'|'+objs.length)return;cur.plan=sanitizePlan(j.plan);rp();persist();if(!q)toast('Plan organized with AI')})
+  .catch(function(){if(!q)toast('AI did not answer'+(why?' ('+why.slice(0,60)+')':'')+'. Showing the quick plan.')})
   .then(function(){organizing=false;btn.disabled=false;btn.classList.remove('busy')});
 }
 function item(x){var it=cleanItem(x);return it||{t:'',o:[],s:[],done:false,who:'',due:'',priority:''}}
