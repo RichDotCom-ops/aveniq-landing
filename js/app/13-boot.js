@@ -38,5 +38,5 @@ document.addEventListener('keydown',function(e){
   if(t){var b=$('.tb[data-t="'+t+'"]');if(b)b.click()}
 });
 tplShow();
-if(sb){sb.auth.getSession().then(function(r){setUser(r.data.session&&r.data.session.user)});sb.auth.onAuthStateChange(function(ev,s){setUser(s&&s.user);if(ev==='PASSWORD_RECOVERY')go('auth','reset')})}
+if(sb){sb.auth.getSession().then(function(r){var u=r.data.session&&r.data.session.user;setUser(u);if(u&&view==='landing'&&!/[?&]s=/.test(location.search))go('dash')});sb.auth.onAuthStateChange(function(ev,s){setUser(s&&s.user);if(ev==='PASSWORD_RECOVERY')go('auth','reset')})}
 nav();shareView();

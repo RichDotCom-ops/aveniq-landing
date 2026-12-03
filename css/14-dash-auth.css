@@ -78,3 +78,4 @@ body.demo #call-btn,body.demo #chat-btn,body.demo #live,body.demo #share-btn,bod
 .sbar{margin:0 0 14px}.sbar .btn{width:100%;justify-content:center}
 .slinks{text-align:center;color:#7a877d;font-size:13px}.slinks a{color:#1c6b36}
 @media(max-width:900px){.setp{padding-left:14px;padding-right:14px}.sethero{padding:16px;gap:12px}.avatar{width:52px;height:52px;font-size:24px}}
+.lg-out[hidden],.lg-in[hidden]{display:none!important}
