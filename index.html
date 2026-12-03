@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Morrow — A shared workspace where teams think, talk and act together</title>
-<meta name="description" content="Morrow is a shared workspace where teams take notes, sketch ideas, chat by voice and text, and turn it all into a clear plan with AI. Edit live, together.">
+<title>Morrow — Turn your team’s conversation into an action plan</title>
+<meta name="description" content="Write notes, sketch, call and chat in one live workspace. Morrow's AI turns it all into decisions, tasks with owners and blockers. Free to try, no sign-up.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src blob:; connect-src 'self' https://lgqqfnxpvefjwcqyvmxw.supabase.co wss://lgqqfnxpvefjwcqyvmxw.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#16803c">
@@ -51,13 +51,14 @@
   <main id="top">
     <section class="shell hero" id="workspace" aria-labelledby="hero-title">
       <div>
-        <p class="eyebrow">Public beta · a shared workspace for teams</p>
-        <h1 id="hero-title">Think together. <em>Act</em> together.</h1>
-        <p class="hero-copy">Morrow is where your team writes notes, sketches ideas, talks over voice and chat, and turns it all into a clear plan with AI. All on one canvas, live.</p>
+        <p class="eyebrow">Free public beta · for teams and group projects</p>
+        <h1 id="hero-title">Turn your team’s talk into an <em>action</em> plan.</h1>
+        <p class="hero-copy">Write notes, sketch, call and chat in one live workspace. Morrow’s AI listens to all of it and hands you the decisions, the tasks with owners, and what’s blocked. No more writing up meeting notes.</p>
         <div class="actions">
-          <a class="button" id="open0" data-go="app" data-arg="draft">Open canvas <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M14 7l5 5-5 5"/></svg></a>
-          <a class="text-link" href="#features">See what you can do <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15M7 14l5 5 5-5"/></svg></a>
+          <a class="button" id="open0" data-go="app" data-arg="draft">Try it free, no sign-up <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M14 7l5 5-5 5"/></svg></a>
+          <a class="text-link" href="#see">See it in 10 seconds <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15M7 14l5 5 5-5"/></svg></a>
         </div>
+        <ul class="trust" aria-label="At a glance"><li>Free while in beta</li><li>Works on your phone</li><li>Nothing public until you share</li></ul>
       </div>
       <div class="art" role="img" aria-label="A glowing green sphere turning slowly, with Morrow's features orbiting around it">
         <div class="orb3d" id="orb3d" aria-hidden="true">
@@ -74,13 +75,31 @@
       </div>
       </section>
 
+    <section class="shell see" id="see" aria-labelledby="see-title">
+      <div class="section-head"><div><p class="eyebrow">See it in 10 seconds</p><h2 id="see-title">Messy in.<br>Clear plan out.</h2></div><p class="section-note">Type or say what happened. One tap and Morrow sorts it. Here is a real example.</p></div>
+      <div class="see-grid">
+        <div class="see-card in" aria-label="What the team wrote">
+          <span class="see-tag">What your team wrote</span>
+          <p>ok so we’re going with Supabase for the backend. Sam will fix the login bug by Friday, it’s urgent. Priya, can you write the launch email? Still waiting on DNS from the host.</p>
+        </div>
+        <div class="see-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M14 7l5 5-5 5"/></svg></div>
+        <div class="see-card out" aria-label="The plan Morrow makes">
+          <span class="see-tag g">What Morrow makes</span>
+          <h4>Decisions</h4><ul><li>Use Supabase for the backend</li></ul>
+          <h4>Actions</h4><ul><li><b>Fix the login bug</b><em>@Sam</em><i class="pr">High</i><i>Fri</i></li><li><b>Write the launch email</b><em>@Priya</em></li></ul>
+          <h4>Blockers</h4><ul><li>Waiting on DNS from the host</li></ul>
+        </div>
+      </div>
+    </section>
+
     <section class="shell proof" aria-label="What Morrow includes">
       <span class="proof-label">Everything in one place</span>
       <span class="proof-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Notes &amp; voice typing</span>
       <span class="proof-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg>Sketchboard</span>
       <span class="proof-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.8 5.2 3.8 8.2 9 9-5.2.8-8.2 3.8-9 9-.8-5.2-3.8-8.2-9-9 5.2-.8 8.2-3.8 9-9z"/></svg>AI action plans</span>
       <span class="proof-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.6 0 4.5 1.8 4.5 4.5"/></svg>Live editing</span>
-      <span class="proof-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat &amp; voice messages</span>
+      <span class="proof-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat &amp; calls with captions</span>
+      <span class="proof-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.8 5.2 3.8 8.2 9 9-5.2.8-8.2 3.8-9 9-.8-5.2-3.8-8.2-9-9 5.2-.8 8.2-3.8 9-9z"/></svg>@morrow AI assistant</span>
     </section>
 
     <section class="shell features" id="features" aria-labelledby="features-title">
@@ -88,15 +107,15 @@
         <div><p class="eyebrow">What you get</p><h2 id="features-title">Everything a team<br>needs to move.</h2></div>
         <p class="section-note">One place to think, talk and decide, so nothing gets lost between five different apps.</p>
       </div>
-      <div class="cards feat-cards"><article class="card feat"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></span><h3>Notes that format themselves</h3><p>Type, paste a chat log or just talk. Bold, headings, lists and links are one tap away, and you can find and replace, import Markdown or Word files, and go back to any earlier version.</p><ul><li>Voice typing built in</li><li>Page view that looks like a real document</li></ul></article><article class="card feat"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg></span><h3>A sketchboard beside your words</h3><p>Draw boxes, arrows, circles and sticky notes on an endless canvas. Pan, zoom or go full screen. Everything you draw is understood by the plan.</p><ul><li>Ideas stay visual, not buried in text</li><li>Works with a finger on your phone</li></ul></article><article class="card feat"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.8 5.2 3.8 8.2 9 9-5.2.8-8.2 3.8-9 9-.8-5.2-3.8-8.2-9-9 5.2-.8 8.2-3.8 9-9z"/></svg></span><h3>Organize Plan turns chaos into next steps</h3><p>One tap reads your notes and your sketch and sorts them into decisions, actions with owners, and blockers. Ask the AI to change the plan in plain words.</p><ul><li>No more post-meeting cleanup</li><li>A quick plan still appears if the AI is busy</li></ul></article><article class="card feat"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4.5 1.7 4.5 4.5"/></svg></span><h3>Edit together, live</h3><p>Share a link and work in the same document at the same time. You see everyone’s cursor and selection, and edits merge instead of overwriting each other.</p><ul><li>See who is here, and what they are doing</li><li>Late joiners catch up instantly</li></ul></article><article class="card feat"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span><h3>Chat, voice messages and calls</h3><p>Talk without leaving the page. Send text or voice messages that are kept for people who join later, or start a call with camera and screen sharing.</p><ul><li>Voice messages can be turned into text</li><li>Sound alerts you can switch off</li></ul></article><article class="card feat"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/></svg></span><h3>Share and export in a click</h3><p>Send a read-only plan link, download Markdown, text or a picture of the sketch, or print to PDF. Your work is never locked in.</p><ul><li>Menus you already know: File, Edit, View</li><li>Make a copy anytime</li></ul></article></div>
+      <div class="cards feat-cards"><article class="card feat"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></span><h3>Notes that format themselves</h3><p>Type, paste a chat log or just talk. Bold, headings, lists and links are one tap away, and you can find and replace, import Markdown or Word files, and go back to any earlier version.</p><ul><li>Voice typing built in</li><li>Page view that looks like a real document</li></ul></article><article class="card feat"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg></span><h3>A sketchboard beside your words</h3><p>Draw boxes, arrows, circles and sticky notes on an endless canvas. Pan, zoom or go full screen. Everything you draw is understood by the plan.</p><ul><li>Ideas stay visual, not buried in text</li><li>Works with a finger on your phone</li></ul></article><article class="card feat"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.8 5.2 3.8 8.2 9 9-5.2.8-8.2 3.8-9 9-.8-5.2-3.8-8.2-9-9 5.2-.8 8.2-3.8 9-9z"/></svg></span><h3>Organize Plan turns chaos into next steps</h3><p>One tap reads your notes and your sketch and sorts them into decisions, actions with owners, and blockers. Ask the AI to change the plan in plain words.</p><ul><li>No more post-meeting cleanup</li><li>A quick plan still appears if the AI is busy</li></ul></article><article class="card feat"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4.5 1.7 4.5 4.5"/></svg></span><h3>Edit together, live</h3><p>Share a link and work in the same document at the same time. You see everyone’s cursor and selection, and edits merge instead of overwriting each other.</p><ul><li>See who is here, and what they are doing</li><li>Late joiners catch up instantly</li></ul></article><article class="card feat"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span><h3>Chat, voice messages and calls</h3><p>Talk without leaving the page. Send text or voice messages that are kept for people who join later, or start a call with camera and screen sharing.</p><ul><li>Voice messages can be turned into text</li><li>Sound alerts you can switch off</li></ul></article><article class="card feat"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/></svg></span><h3>Share and export in a click</h3><p>Send a read-only plan link, download Markdown, text or a picture of the sketch, or print to PDF. Your work is never locked in.</p><ul><li>Menus you already know: File, Edit, View</li><li>Make a copy anytime</li></ul></article><article class="card feat"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14v9H9l-4 4z"/><path d="M9 10h6"/></svg></span><h3>Calls that write themselves up</h3><p>Turn on live captions during a call, then tap Summarize. Morrow posts the decisions and next steps to the chat for everyone, and uses the call when it builds your plan.</p></article><article class="card feat"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.8 5.2 3.8 8.2 9 9-5.2.8-8.2 3.8-9 9-.8-5.2-3.8-8.2-9-9 5.2-.8 8.2-3.8 9-9z"/></svg></span><h3>Talk to Morrow in the chat</h3><p>Type or say <b>@morrow</b>. Ask what you decided, have it tell @Sam to review the plan, add a task, or set a reminder. It knows your notes, sketch, plan and call.</p></article><article class="card feat"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg></span><h3>You are the admin</h3><p>See who is in your session and choose, per person, who can edit, comment or only view. Send view-only or comment-only links, or remove someone.</p></article><article class="card feat"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 004 0"/></svg></span><h3>Mentions and reminders that find people</h3><p>@mention a teammate and they see it when they next open Morrow, even if they were away. Ask Morrow to remind you tomorrow and it will.</p></article></div>
     </section>
 
     <section class="shell how3" id="how" aria-labelledby="how-title">
       <div class="section-head"><div><p class="eyebrow">How it works</p><h2 id="how-title">Three steps.<br>No setup.</h2></div></div>
       <ol class="step-list">
-        <li><span class="num">1</span><h3>Capture</h3><p>Open a canvas and start. Write, speak, paste or sketch. You do not need an account to begin.</p></li>
+        <li><span class="num">1</span><h3>Capture</h3><p>Open a canvas and start. Write, speak, paste, sketch, or jump on a call with captions. No account needed to try it.</p></li>
         <li><span class="num">2</span><h3>Organize</h3><p>Tap Organize Plan. Morrow pulls out the decisions, the actions with owners, and what is blocked.</p></li>
-        <li><span class="num">3</span><h3>Act together</h3><p>Invite your team to edit live, talk it through, and share the plan when it is ready.</p></li>
+        <li><span class="num">3</span><h3>Act together</h3><p>Invite your team to edit live, ask @morrow to assign tasks and set reminders, and share the plan when it is ready.</p></li>
       </ol>
     </section>
 
@@ -110,9 +129,19 @@
       </div>
     </section>
 
+    <section class="shell for" aria-labelledby="for-title">
+      <div class="section-head"><div><p class="eyebrow">Who it is for</p><h2 id="for-title">Small teams that<br>need to get moving.</h2></div></div>
+      <div class="for-grid">
+        <div><b>Student groups</b><span>Capture the meeting, split the work, see who owes what.</span></div>
+        <div><b>Startups and side projects</b><span>Turn every sync into decisions and next steps.</span></div>
+        <div><b>Clubs and communities</b><span>Plan events together, even when people are away.</span></div>
+        <div><b>Remote and hybrid teams</b><span>Talk, sketch and decide in one place, live.</span></div>
+      </div>
+    </section>
+
     <section class="shell closing" aria-label="Get started with Morrow">
-      <div><h2>Make room for what’s next.</h2><p>Open a canvas now. No sign-up needed to start.</p></div>
-      <a class="button" data-go="app" data-arg="draft">Open canvas <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M14 7l5 5-5 5"/></svg></a>
+      <div><h2>Your next meeting, already planned.</h2><p>Try it now in under a minute. Free, and no sign-up needed to start.</p></div>
+      <a class="button" data-go="app" data-arg="draft">Try it free <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M14 7l5 5-5 5"/></svg></a>
     </section>
   </main>
 
