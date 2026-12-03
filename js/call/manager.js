@@ -69,23 +69,25 @@ export function createCall(AQ){
   const me=()=>H.liveMe?H.liveMe():{name:'You',color:'#16803c'};
   function announce(to){raw('cstate',Object.assign({to},state()));ui.buttons(state());ui.setState(myKey(),state())}
   function videoTrack(){return screenTrack||camTrack||null}
-  const joinedSound=new Set();
-  function connectTo(who){
+  const joinedSound=new Set(),slow=new Map();
+  function connectTo(who,offerer){
     if(peers.has(who.id))return peers.get(who.id);
     names.set(who.id,who);
     const peer=createPeer({
       send:d=>raw('sig',{to:who.id,d}),
       onStream:s=>{if(!joinedSound.has(who.id)){joinedSound.add(who.id);if(AQ.sound)AQ.sound('join')}ui.setStream(who.id,who.name,who.color,s)},
       onClose:()=>drop(who.id),
-      audio:local&&local.audio,video:videoTrack()
+      onUp:()=>{const t=slow.get(who.id);if(t){clearTimeout(t);slow.delete(who.id)}},
+      audio:local&&local.audio,video:videoTrack(),offerer:!!offerer
     });
     peers.set(who.id,peer);ui.setStream(who.id,who.name,who.color,new MediaStream());
+    slow.set(who.id,setTimeout(()=>{slow.delete(who.id);if(peers.get(who.id)===peer)AQ.toast('Still connecting to '+(who.name||'them')+'. If it stays stuck, both of you try the same Wi-Fi or reload.')},15000));
     return peer;
   }
-  function drop(id){joinedSound.delete(id);if(AQ.sound)AQ.sound('leave');const p=peers.get(id);if(p){p.close();peers.delete(id)}ui.drop(id)}
+  function drop(id){const sl=slow.get(id);if(sl){clearTimeout(sl);slow.delete(id)}joinedSound.delete(id);if(AQ.sound)AQ.sound('leave');const p=peers.get(id);if(p){p.close();peers.delete(id)}ui.drop(id)}
   function maybeOffer(who){
     if(!inCall||peers.has(who.id))return;
-    if(String(myKey())<String(who.id)){const p=connectTo(who);p.offer().catch(()=>drop(who.id));announce(who.id)} // lower key starts, so two people never both offer
+    if(String(myKey())<String(who.id)){const p=connectTo(who,true);p.offer().catch(()=>drop(who.id));announce(who.id)} // lower key starts, so two people never both offer
   }
   function cleanSig(d){
     if(!d||typeof d!=='object')return null;
@@ -126,7 +128,7 @@ export function createCall(AQ){
     async toggleShare(){
       if(!inCall)return;
       if(screenTrack){screenTrack.stop();screenTrack=null;setVideo();showLocal();announce();return}
-      try{const s=await navigator.mediaDevices.getDisplayMedia({video:true});screenTrack=s.getVideoTracks()[0]}catch{return}
+      try{const s=await navigator.mediaDevices.getDisplayMedia({video:true});screenTrack=s.getVideoTracks()[0]}catch(e){if(!(e&&(e.name==='NotAllowedError'||e.name==='AbortError')))AQ.toast('Your browser could not share the screen.');return}
       screenTrack.onended=()=>{if(screenTrack){screenTrack=null;setVideo();showLocal();announce()}};
       setVideo();showLocal();announce();if(H.liveEvent)H.liveEvent('shared their screen');
     },
