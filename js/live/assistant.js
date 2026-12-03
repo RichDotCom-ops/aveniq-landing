@@ -2,7 +2,7 @@
 // The AI answers in the chat, messages the people you mention, and adds the work to the plan.
 // Matches @morrow anywhere in a message (and common misspellings), so "hey @morrow what's left?" works too.
 export const ASK_RE=/(^|\s)(?:@(?:m[oa]rr?[oa]?w|moro|ai)|(?:hey|hi|ok|okay|yo|hello)[\s,]+m[oa]rr?[oa]?w)\b[\s,:\-]*|^m[oa]rr?[oa]?w\b[\s,:\-]+(?=\S)/i;
-export function createAssistant(AQ,{solo,post,people,myName,canEdit,recent,remind,notify}){
+export function createAssistant(AQ,{solo,typing,post,people,myName,canEdit,recent,remind,notify}){
   let busy=false;
   const planText=()=>{
     const P=AQ.state().cur&&AQ.state().cur.plan;if(!P)return '';
@@ -48,10 +48,10 @@ export function createAssistant(AQ,{solo,post,people,myName,canEdit,recent,remin
   }
   async function ask(text){
     const q=text.replace(ASK_RE,'$1').trim();
-    if(!q){AQ.toast('Ask Morrow something, like: @morrow tell @Sam to review the plan by Friday');return}
+    if(!q){post('Hi! What do you need? Try "what is left?", "write an agenda in the notes" or "remind me tomorrow at 9".');return}
     if(/^(help|\?|what can you do\??|commands)$/i.test(q)){post(HELP);return}
     if(busy){AQ.toast('Morrow AI is still working on your last request.');return}
-    busy=true;AQ.toast('Morrow AI is on it…');
+    busy=true;if(typing)typing(true);else AQ.toast('Morrow AI is on it…');
     try{
       const notes=(AQ.$('#notes')||{}).value||'';
       const payload=JSON.stringify({mode:'assist',now:nowLocal(),question:q,from:myName(),people:people(),notes:notes.slice(0,5000),plan:planText(),sketch:sketchText(),transcript:(AQ.hooks.callTranscript&&AQ.hooks.callTranscript())||'',chat:recent?recent():''});
@@ -94,7 +94,7 @@ export function createAssistant(AQ,{solo,post,people,myName,canEdit,recent,remin
       if(rn&&!A.reply)post('Okay, I set '+rn+' reminder'+(rn===1?'':'s')+'.');
       if(!A.reply&&!A.messages.length&&!A.actions.length&&!(A.done||[]).length&&!A.notes_add&&!A.organize&&!rn)post('I did not find anything to do there. Try: @morrow tell @Sam to review the plan.');
     }catch{post('Sorry, I could not reach the AI. Try again in a moment.')}
-    finally{busy=false}
+    finally{busy=false;if(typing)typing(false)}
   }
   const addItems=(it)=>addActions(it.a||[],it.d||[],it.b||[]);
   return {ask,addItems,isAsk:t=>ASK_RE.test(t)};

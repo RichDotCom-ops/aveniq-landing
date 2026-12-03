@@ -371,7 +371,7 @@ function copyLink(m){
 }
 
 function boot(){
-  assistant=createAssistant(AQ,{solo:()=>!S,post:t=>{noteRecent('Morrow AI',t);if(S&&AQ.hooks.liveSummary)AQ.hooks.liveSummary(t);else{chat.addText({name:'Morrow AI',color:'#16803c'},t,false,{id:AQ.rid(10),at:Date.now()});chat.open&&chat.open()}},people:()=>(S&&S.peerNames||[]).filter(n=>n!==(S&&S.name)),myName:()=>S?S.name:soloName(),canEdit:()=>!S||S.mode==='edit',recent:()=>recentMsgs.join('\n'),remind:setReminder,notify:notifyOffline});
+  assistant=createAssistant(AQ,{solo:()=>!S,typing:on=>chat.typing&&chat.typing(on),post:t=>{noteRecent('Morrow AI',t);if(S&&AQ.hooks.liveSummary)AQ.hooks.liveSummary(t);else{chat.addText({name:'Morrow AI',color:'#16803c'},t,false,{id:AQ.rid(10),at:Date.now()});chat.open&&chat.open()}},people:()=>(S&&S.peerNames||[]).filter(n=>n!==(S&&S.name)),myName:()=>S?S.name:soloName(),canEdit:()=>!S||S.mode==='edit',recent:()=>recentMsgs.join('\n'),remind:setReminder,notify:notifyOffline});
   createInbox(AQ);
   createWho(AQ);
   chat=createChat(AQ,{sendText,sendVoice,myName:()=>S?S.name:'',uid:()=>uid,fetchAudio:id=>S.hist.fetchAudio(id)});

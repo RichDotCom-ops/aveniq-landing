@@ -4,7 +4,7 @@ import {transcribe} from '../voice/stt.js';
 import {safeColor} from './util.js';
 export function createChat(AQ,api){
   const btn=AQ.$('#chat-btn'),badge=AQ.$('#chat-n');
-  if(!btn)return {setActive(){},setSolo(){},reset(){},suggest(){},addText(){},addVoice(){},setHistory(){},addEvent(){}};
+  if(!btn)return {setActive(){},setSolo(){},typing(){},reset(){},suggest(){},addText(){},addVoice(){},setHistory(){},addEvent(){}};
   const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
   const box=el('div','');box.id='chat';box.hidden=true;
   const head=el('div','chat-h'),close=el('button','ib');close.innerHTML='<svg class="i"><use href="#i-close"/></svg>';close.setAttribute('aria-label','Close chat');
@@ -100,6 +100,13 @@ export function createChat(AQ,api){
     sug.appendChild(c);while(sug.children.length>2)sug.firstChild.remove();sug.hidden=false;
     setTimeout(()=>{if(c.isConnected)gone()},45000);
   }
+  let tnode=null;
+  function typing(on){
+    if(tnode){tnode.remove();tnode=null}
+    if(!on)return;
+    tnode=el('div','msg typing');tnode.append(el('span','who','Morrow AI'),el('div','body','Thinking…'));
+    list.appendChild(tnode);list.scrollTop=list.scrollHeight;
+  }
   function sendText(){const t=inp.value.trim().slice(0,500);if(!t)return;inp.value='';api.sendText(t)}
   // "Ask Morrow": say it out loud (where the browser can listen) or type after the @morrow prefix
   let sr=null;
@@ -122,7 +129,7 @@ export function createChat(AQ,api){
     mic.classList.add('rec');
   };
   return {
-    addText,addVoice,setHistory,addEvent,suggest,setAuto(v){auto=!!v;try{localStorage.setItem('aq_auto',v?'1':'0')}catch{}},open(){show(true)},
+    addText,addVoice,setHistory,addEvent,suggest,typing,setAuto(v){auto=!!v;try{localStorage.setItem('aq_auto',v?'1':'0')}catch{}},open(){show(true)},
     setActive(on){solo=false;mic.hidden=false;btn.hidden=!on;if(!on)show(false);inp.placeholder='Message, or ask Morrow anything…'},
     setSolo(on){solo=!!on;btn.hidden=!on;mic.hidden=!!on;if(on)inp.placeholder='Ask Morrow anything…';else show(false)},
     reset(){list.textContent='';act.textContent='';urls.forEach(u=>URL.revokeObjectURL(u));urls=[];seen=new Set();items=[];unread=0;badge.hidden=true;if(rec){rec.cancel();rec=null;mic.classList.remove('rec')}}
