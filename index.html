@@ -302,6 +302,17 @@ header .brand-mark{width:29px;height:29px;display:grid;place-items:center;border
 .kbd{width:100%;border-collapse:collapse;font-size:14px}.kbd td{padding:6px 4px;border-bottom:1px solid var(--line)}.kbd td:first-child{font-weight:600;white-space:nowrap;padding-right:14px}
 .ws-focus .z[data-z="notes"],.ws-focus .z[data-z="plan"]{display:none}.ws-focus .ws{grid-template-columns:1fr}
 @media(max-width:900px){#share-btn span{display:none}.ws-focus .z[data-z="sketch"]{display:flex}}
+.pgbar{display:flex;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}.pgsel{border:1px solid var(--line);background:var(--card,#fff);color:inherit;border-radius:8px;padding:5px 6px;font:500 13px Inter,sans-serif}.pgbar .chip.on{background:#111;color:#fff}
+.pgwrap{flex:1;display:flex;min-height:0;position:relative}.pgwrap #notes{flex:1;min-width:0}
+.outline{display:none;width:210px;flex:none;overflow:auto;padding:12px 8px;border-right:1px solid var(--line);background:var(--card,#fff)}.outline.show{display:block}
+.outline h4{margin:0 8px 8px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut,#666)}.outline .empty{margin:4px 8px;font-size:13px}
+.outline .ol{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;font:500 13px Inter,sans-serif;padding:5px 8px;border-radius:6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.outline .ol:hover{background:rgba(0,0,0,.06)}.outline .l2{padding-left:20px}.outline .l3{padding-left:32px;opacity:.7}
+.wc{padding:6px 12px;border-top:1px solid var(--line);font-size:12px;color:var(--mut,#666)}
+.ws-doc .z[data-z="sketch"],.ws-doc .z[data-z="plan"]{display:none}.ws-doc .ws{grid-template-columns:1fr}
+.ws-doc .pgwrap{overflow:auto;background:rgba(0,0,0,.05);padding:20px 16px 40px}
+.ws-doc .outline{position:sticky;top:0;align-self:flex-start;max-height:70vh;border:1px solid var(--line);border-radius:10px;margin-right:18px}
+.ws-doc #notes{flex:none;width:min(794px,100%);margin:0 auto;padding:64px 72px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.14),0 10px 28px rgba(0,0,0,.08);border-radius:3px;resize:none}
+@media(max-width:900px){.ws-doc #notes{padding:28px 22px}.outline.show{width:150px}}
 </style>
 </head>
 <body>
@@ -1014,6 +1025,7 @@ window.AQ={hooks:H,toStr:toStr,esc:esc,ic:ic,toast:toast,rid:rid,colorFor:colorF
 <script type="module" src="js/live/index.js"></script>
 <script type="module" src="js/call/index.js"></script>
 <script type="module" src="js/menu/index.js"></script>
+<script type="module" src="js/page/index.js"></script>
 <script type="module" src="js/voice/index.js"></script>
 </body>
 </html>
