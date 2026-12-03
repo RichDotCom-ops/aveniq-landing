@@ -10,6 +10,7 @@ import {createUI} from './ui.js';
 import {cleanPeer} from './validate.js';
 import {createChat} from './chat.js';
 import {createHistory,cleanMsg} from './history.js';
+import {createAssistant} from './assistant.js';
 import {toBase64} from '../voice/stt.js';
 
 const AQ=window.AQ,Y=window.Y;
@@ -136,12 +137,12 @@ function connect(room,isHost){
         }
         break;
       case 'res':if(applyRemote(p.u))becomeSynced();break;
-      case 'chat':{const m=cleanMsg({id:p.id,at:p.at,u:p.u,n:who.name,c:who.color,t:p.t});if(m){sess.hist.note(m);chat.addText(who,m.t,false,{id:m.id,at:m.at})}break}
+      case 'chat':{const m=cleanMsg({id:p.id,at:p.at,u:p.u,n:who.name,c:who.color,t:p.t});if(m){sess.hist.note(m);chat.addText(who,m.t,false,{id:m.id,at:m.at});notifyMention(who.name,m.t)}break}
       case 'voice':onVoice(who,p.m,p.u,p.d,p);break;
       case 'evt':{const m=cleanMsg({id:p.id,at:p.at,u:p.u,n:who.name,c:who.color,e:p.e});if(m){sess.hist.note(m);chat.addEvent(who,m.e,m.at,m.id,false)}break}
       case 'sum':{
         const m=cleanMsg({id:p.id,at:p.at,u:'ai',n:'Morrow AI',c:'#16803c',t:p.t});
-        if(m){sess.hist.note(m);chat.addText({name:'Morrow AI',color:'#16803c'},m.t,false,{id:m.id,at:m.at});if(AQ.hooks.callSumSeen)AQ.hooks.callSumSeen();chat.open&&chat.open()}
+        if(m){sess.hist.note(m);chat.addText({name:'Morrow AI',color:'#16803c'},m.t,false,{id:m.id,at:m.at});if(AQ.hooks.callSumSeen)AQ.hooks.callSumSeen();notifyMention('Morrow AI',m.t);chat.open&&chat.open()}
         break}
       case 'cmt':if(AQ.hooks.onCmt)AQ.hooks.onCmt(p,who);break;
       case 'cur':sess.cursors.onCursor(p,who);break;
@@ -165,7 +166,7 @@ function connect(room,isHost){
     Object.keys(state||{}).forEach(k=>(state[k]||[]).forEach(p=>{
       const c=cleanPeer(p);if(c&&c.id&&!list.some(x=>x.id===c.id))list.push({id:c.id,name:c.name,color:safeColor(p&&p.color,AQ.colorFor(c.id))});
     }));
-    sess.peerCount=list.length;
+    sess.peerCount=list.length;sess.peerNames=list.map(x=>x.name);
     AQ.setPresence(list,sess.key);
     ui.render();
   }
@@ -223,10 +224,15 @@ function leave(announce){
 }
 
 function selfWho(){return {name:S.name,color:S.color}}
+const firstName=n=>String(n||'').trim().split(/\s+/)[0].toLowerCase();
+const mentionsMe=t=>{const f=firstName(S&&S.name);return !!f&&new RegExp('@'+f.replace(/[^\p{L}\p{N}_-]/gu,'')+'(?![\\p{L}\\p{N}_-])','iu').test(t)};
+function notifyMention(who,text){if(mentionsMe(text)){if(AQ.sound)AQ.sound('mention');AQ.toast(who+' mentioned you in the chat')}}
+let assistant=null;
 function sendText(t){
   if(!S)return;
   const m={id:AQ.rid(10),at:Date.now(),u:uid,n:S.name,c:S.color,t};
   S.send('chat',{id:m.id,at:m.at,u:uid,t});chat.addText(selfWho(),t,true,{id:m.id,at:m.at});S.hist.add(m);
+  if(assistant&&assistant.isAsk(t))assistant.ask(t);
 }
 async function sendVoice(blob,ms){
   if(!S)return;
@@ -256,7 +262,8 @@ function copyLink(m){
 }
 
 function boot(){
-  chat=createChat(AQ,{sendText,sendVoice,uid:()=>uid,fetchAudio:id=>S.hist.fetchAudio(id)});
+  assistant=createAssistant(AQ,{post:t=>AQ.hooks.liveSummary&&AQ.hooks.liveSummary(t),people:()=>(S&&S.peerNames||[]).filter(n=>n!==(S&&S.name)),myName:()=>S?S.name:'Someone',canEdit:()=>!S||S.mode==='edit'});
+  chat=createChat(AQ,{sendText,sendVoice,myName:()=>S?S.name:'',uid:()=>uid,fetchAudio:id=>S.hist.fetchAudio(id)});
   ui=createUI(AQ,{session:()=>S,count,link:m=>S?link(S.room,m):'',start,leave:()=>leave(true),copy:copyLink});
   AQ.hooks.liveApi={session:()=>S,count,link:m=>S?link(S.room,m):'',start,leave:()=>leave(true),copy:copyLink};
   AQ.hooks.changed=()=>{if(S&&S.synced&&!S.applying)S.pushLocal()};

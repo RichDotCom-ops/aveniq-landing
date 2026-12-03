@@ -39,6 +39,24 @@ Rules:
 - Use only what is in the captions. Never invent names, dates, numbers or decisions. Skip small talk. If there is almost nothing useful, say so in summary and leave the lists empty.
 Return ONLY valid JSON: {"summary":"string","decisions":["string"],"actions":[{"task":"string","owners":["name"]}],"open":["string"]}`;
 
+const ASSIST_SYSTEM = `You are Morrow AI, a helpful teammate inside a team's shared workspace chat. One person ("FROM") talks to you. Work out what they want and answer ONLY as JSON.
+You can: (1) answer questions using the notes, plan and chat given, (2) message teammates for them, (3) add action items to the plan.
+Rules:
+- "tell @X to do Y", "ask @X", "remind @X" -> add one item to messages: {"to":"X","text":"..."} where text is a short, friendly message addressed to X that says who asked and what is needed, with any deadline the person gave. Also add a matching item to actions with owner X.
+- Only use people from PEOPLE or names the person wrote with @. Never invent people, dates or facts. If something is unclear, ask one short question in reply and leave messages and actions empty.
+- reply: 1 to 2 plain sentences that confirm what you did or answer the question. Never claim you did something that is not in messages or actions. Do not use markdown.
+- actions: {"task":"verb first, max 14 words","owner":"name or empty","due":"stated deadline or empty"}. Only for work someone is asked to do.
+Return ONLY valid JSON: {"reply":"string","messages":[{"to":"string","text":"string"}],"actions":[{"task":"string","owner":"string","due":"string"}]}`;
+
+function normAssist(p: any) {
+  const nm = (x: unknown) => clip(x, 30).replace(/^@/, "").replace(/[^\p{L}\p{N}_-]/gu, "");
+  return {
+    reply: clip(p?.reply, 400),
+    messages: (Array.isArray(p?.messages) ? p.messages : []).slice(0, 4).map((m: any) => ({ to: nm(m?.to), text: clip(m?.text, 280) })).filter((m: any) => m.to && m.text),
+    actions: (Array.isArray(p?.actions) ? p.actions : []).slice(0, 4).map((a: any) => ({ task: clip(a?.task, 160), owner: nm(a?.owner), due: clip(a?.due, 30) })).filter((a: any) => a.task),
+  };
+}
+
 function normSummary(p: any) {
   return {
     summary: clip(p?.summary, 600),
@@ -144,6 +162,7 @@ Deno.serve(async (req) => {
 
   let body: any;
   try { body = await req.json(); } catch { return json({ ok: false, error: "bad json" }, 400, origin); }
+  const assist = body?.mode === "assist";
   const summary = body?.mode === "summary";
   const refine = body?.mode === "refine";
   const notes = String(body?.notes ?? "").slice(0, 6000);
@@ -152,7 +171,8 @@ Deno.serve(async (req) => {
   const instruction = clip(body?.instruction, 400);
   const current = refine ? JSON.stringify(body?.plan ?? {}).slice(0, 12000) : "";
   const transcript = summary ? String(body?.transcript ?? "").slice(0, 14000) : "";
-  if (summary ? transcript.trim().length < 40 : refine ? !instruction : (!notes.trim() && !labels.length)) return json({ ok: false, error: "empty" }, 400, origin);
+  const question = assist ? clip(body?.question, 500) : "";
+  if (assist ? !question : summary ? transcript.trim().length < 40 : refine ? !instruction : (!notes.trim() && !labels.length)) return json({ ok: false, error: "empty" }, 400, origin);
 
   const me = whoIs(req, ip);
   const left = await take(me.who, me.limit);
@@ -167,7 +187,9 @@ Deno.serve(async (req) => {
   const key = await getKey();
   if (!key) { console.error("key lookup failed:", lastKeyErr); return json({ ok: false, error: "ai not configured", why: lastKeyErr }, 500, origin); }
 
-  const user = summary
+  const user = assist
+    ? `FROM: ${clip(body?.from, 30) || "Someone"}\nPEOPLE: ${JSON.stringify(list(body?.people, 20, 30))}\n\nNOTES:\n${String(body?.notes ?? "").slice(0, 3000) || "None"}\n\nPLAN:\n${String(body?.plan ?? "").slice(0, 2000) || "None"}\n\nRECENT CHAT:\n${String(body?.chat ?? "").slice(0, 1500) || "None"}\n\nREQUEST:\n${question}`
+    : summary
     ? `CALL CAPTIONS:\n${transcript}`
     : refine
     ? `CURRENT PLAN:\n${current}\n\nORIGINAL NOTES (for reference):\n${notes || "None"}\n\nINSTRUCTION:\n${instruction}`
@@ -184,9 +206,9 @@ Deno.serve(async (req) => {
         body: JSON.stringify({
           model,
           temperature: refine ? 0.2 : 0.25,
-          max_tokens: summary ? 900 : 1500,
+          max_tokens: assist ? 700 : summary ? 900 : 1500,
           response_format: { type: "json_object" },
-          messages: [{ role: "system", content: summary ? SUMMARY_SYSTEM : refine ? REFINE_SYSTEM : PLAN_SYSTEM }, { role: "user", content: user }],
+          messages: [{ role: "system", content: assist ? ASSIST_SYSTEM : summary ? SUMMARY_SYSTEM : refine ? REFINE_SYSTEM : PLAN_SYSTEM }, { role: "user", content: user }],
         }),
         signal: ctl.signal,
       });
@@ -197,6 +219,7 @@ Deno.serve(async (req) => {
       let txt = String(j?.choices?.[0]?.message?.content ?? "").trim();
       txt = txt.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
       const parsed = JSON.parse(txt);
+      if (assist) return json({ ok: true, model, left, assist: normAssist(parsed) }, 200, origin);
       if (summary) return json({ ok: true, model, left, summary: normSummary(parsed) }, 200, origin);
       return json({ ok: true, model, left, plan: normPlan(parsed) }, 200, origin);
     } catch (e) {

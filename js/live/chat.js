@@ -11,10 +11,11 @@ export function createChat(AQ,api){
   const tabC=el('button','tab on','Chat'),tabA=el('button','tab','Activity');head.append(tabC,tabA,close);
   const list=el('div','chat-l');list.setAttribute('aria-live','polite');
   const act=el('div','chat-l act');act.hidden=true;
-  const row=el('div','chat-r'),inp=el('input','in');inp.placeholder='Message…';inp.maxLength=500;
+  const row=el('div','chat-r'),inp=el('input','in');inp.placeholder='Message, or @morrow ask the AI…';inp.maxLength=500;
   const mic=el('button','tb');mic.title='Record a voice message';mic.innerHTML='<svg class="i"><use href="#i-mic"/></svg>';
   const send=el('button','tb');send.title='Send';send.innerHTML='<svg class="i"><use href="#i-send"/></svg>';
-  row.append(inp,mic,send);box.append(head,list,act,row);
+  const ai=el('button','tb ai');ai.title='Ask Morrow AI (click, then say or type what you need)';ai.setAttribute('aria-label','Ask Morrow AI');ai.innerHTML='<svg class="i"><use href="#i-spark"/></svg>';
+  row.append(inp,ai,mic,send);box.append(head,list,act,row);
   const tab=a=>{list.hidden=a;act.hidden=!a;row.hidden=a;tabC.classList.toggle('on',!a);tabA.classList.toggle('on',a)};
   tabC.onclick=()=>tab(false);tabA.onclick=()=>tab(true);document.body.appendChild(box);
   let unread=0,rec=null,urls=[],seen=new Set(),items=[];
@@ -27,7 +28,14 @@ export function createChat(AQ,api){
     if(at){const t=el('time','',new Date(at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}));n.append(' ',t)}
     m.append(n,body);return m;
   }
-  function textBody(text){return el('div','body',text)}
+  function textBody(text){
+    const d=el('div','body'),me=String(api.myName&&api.myName()||'').trim().split(/\s+/)[0].toLowerCase();
+    String(text).split(/(@[\p{L}\p{N}_-]+)/u).forEach(part=>{
+      if(/^@[\p{L}\p{N}_-]+$/u.test(part)){const sp=el('span','cmen'+(me&&part.slice(1).toLowerCase()===me?' me':''),part);d.append(sp)}
+      else if(part)d.append(document.createTextNode(part));
+    });
+    return d;
+  }
   function player(blob,ms){
     const url=URL.createObjectURL(blob);urls.push(url);
     const b=el('div','body'),a=el('audio');a.controls=true;a.preload='metadata';a.src=url;
@@ -72,6 +80,19 @@ export function createChat(AQ,api){
   }
   function addEvent(who,text,at,id,mine){if(!once(id))return;act.appendChild(eventNode(Object.assign({mine},who),text,at));act.scrollTop=act.scrollHeight}
   function sendText(){const t=inp.value.trim().slice(0,500);if(!t)return;inp.value='';api.sendText(t)}
+  // "Ask Morrow": say it out loud (where the browser can listen) or type after the @morrow prefix
+  let sr=null;
+  ai.onclick=()=>{
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(sr){try{sr.stop()}catch{}return}
+    if(!SR){inp.value=/^\s*@(morrow|ai)\b/i.test(inp.value)?inp.value:'@morrow '+inp.value;inp.focus();return}
+    sr=new SR();sr.lang=navigator.language||'en-US';sr.interimResults=true;sr.continuous=false;
+    ai.classList.add('rec');inp.placeholder='Listening… say what you need';let heard='';
+    sr.onresult=e=>{heard=Array.from(e.results).map(r=>r[0].transcript).join(' ').trim();inp.value=('@morrow '+heard).slice(0,500)};
+    sr.onerror=e=>{if(e&&(e.error==='not-allowed'||e.error==='service-not-allowed'))AQ.toast('Microphone blocked for voice requests.')};
+    sr.onend=()=>{sr=null;ai.classList.remove('rec');inp.placeholder='Message, or @morrow ask the AI…';if(heard.length>2)sendText();else inp.value=''};
+    try{sr.start()}catch{sr=null;ai.classList.remove('rec')}
+  };
   send.onclick=sendText;inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendText()}});
   mic.onclick=async()=>{
     if(rec){const r=rec;rec=null;mic.classList.remove('rec');inp.placeholder='Message…';const out=await r.stop();if(out.blob.size>1500)api.sendVoice(out.blob,out.ms);else AQ.toast('Too short.');return}
