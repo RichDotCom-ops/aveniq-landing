@@ -27,7 +27,9 @@ export function createUI(AQ,api){
   const tools=el('div','call-m');
   const ccb=el('button','cm cc');ccb.type='button';ccb.title='Captions (CC)';ccb.setAttribute('aria-label','Captions');ccb.setAttribute('aria-pressed','false');ccb.innerHTML=ico('cc')+'<span>CC</span>';ccb.onclick=()=>api.toggleCaptions();
   const sumb=el('button','cm sm2');sumb.type='button';sumb.title='Summarize the call with AI and post it to the chat';sumb.setAttribute('aria-label','Summarize call');sumb.innerHTML=ico('sum')+'<span>Summarize</span>';sumb.onclick=()=>api.summarize();
-  tools.append(ccb,sumb);
+  const chb=el('button','cm');chb.type='button';chb.title='Open the chat';chb.setAttribute('aria-label','Chat');chb.innerHTML='<svg class="i"><use href="#i-chat"/></svg><span>Chat</span>';
+  chb.onclick=()=>{const b=document.getElementById('chat-btn');if(b)b.click()};
+  tools.append(ccb,sumb,chb);
   head.append(title,tools,modes);
   const wide=()=>window.matchMedia('(min-width:901px)').matches;
   function setMode(m,fromFs){

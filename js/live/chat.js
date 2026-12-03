@@ -20,6 +20,8 @@ export function createChat(AQ,api){
   tabC.onclick=()=>tab(false);tabA.onclick=()=>tab(true);document.body.appendChild(box);
   let unread=0,rec=null,urls=[],seen=new Set(),items=[];
   const show=on=>{box.hidden=!on;if(on){unread=0;badge.hidden=true;inp.focus();list.scrollTop=list.scrollHeight}};
+  // In a fullscreen call only the call itself is drawn, so the chat has to live inside it then.
+  document.addEventListener('fullscreenchange',()=>{const f=document.fullscreenElement;(f&&f.id==='call'?f:document.body).appendChild(box)});
   btn.addEventListener('click',()=>show(box.hidden));close.onclick=()=>show(false);
 
   function shell(who,mine,body,at){

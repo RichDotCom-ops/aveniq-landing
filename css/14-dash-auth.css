@@ -169,3 +169,10 @@ body.call-full{overflow:hidden}
 /* chat: ask Morrow AI */
 .chat-r .tb.ai{color:var(--g)}.chat-r .tb.ai.rec{background:var(--r)!important;color:#fff!important;border-color:var(--r)!important}
 .msg .body .cmen{white-space:normal}
+
+/* chat stays reachable next to and above the call */
+body.call-split #chat{right:calc(var(--callw) + 12px)}
+#call.m-full #chat,#call:fullscreen #chat{z-index:200}
+#call #chat{position:fixed;color:var(--ink)}
+@media(max-width:900px){body.call-full #chat{z-index:200}}
+body.call-full #chat{z-index:200}
