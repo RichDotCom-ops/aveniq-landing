@@ -15,8 +15,9 @@ var ALL=[
  {s:'#live',t:'Work together live',d:'Start a live session and share the link. You will see each other type and draw. Tap the people pill to see who is here. As the host you choose, per person, who can edit, comment or only view, and you can remove someone. Close the tab and come back: the same session resumes, even on another device.',tab:'notes',opt:1},
  {s:'#share-btn',t:'Share with the right access',d:'Copy a link that lets people edit, only comment, or only view. Export or print from here too.',tab:'notes'},
  {s:'#call-btn',t:'Talk face to face',d:'Start a call inside the canvas. Turn on CC for live captions, switch between floating, side-by-side and full screen, and tap Summarize to get an AI recap in the chat.',tab:'notes',opt:1},
- {s:'#chat-btn',t:'Chat with your team',d:'Message everyone in the session. Type @name to mention someone. If they are away, it waits in their inbox. Ask the AI with @morrow, or tap the spark button and just say it.',tab:'notes',opt:1},
- {s:'#chat-btn',t:'Ask Morrow AI anything',d:'Try: "@morrow what did we decide?", "@morrow tell @Sam to review the plan by Friday", or "@morrow remind me tomorrow at 9". It knows your notes, sketch, plan and call captions, and can add tasks and set reminders.',tab:'notes',opt:1},
+ {s:'#chat-btn',t:'Chat with your team',d:'Message everyone in the session. Type @name to mention someone. If they are away, it waits in their inbox. Ask the AI by writing hey morrow (or @morrow), or tap the spark button and just say it.',tab:'notes',opt:1},
+ {s:'#chat-btn',t:'Ask Morrow AI anything',d:'Write it like you would to a teammate: "hey morrow, what is left?", "tell Sam to send the deck Friday", "remind us tomorrow at 9", "mark the budget task done", "write an agenda in the notes" or "organize it". It knows your notes, sketch, plan and call captions. It also spots tasks, decisions and blockers in the chat and offers to add them with one tap.',tab:'notes',opt:1},
+ {s:'#plan',t:'Edit your plan',d:'Use the pencil to edit an item, the bin to delete it, or the Add button for your own. Made a mistake? Tap Undo in the message that appears. Organizing again keeps the things you changed.',tab:'plan'},
  {s:'#menubar',t:'More in the menus',d:'File has PDF import and export. Insert has Comment on selection, so teammates can reply and @mention each other. Help has this tour and the bug report button.',tab:'notes'},
  {s:'#save',t:'Save it',d:'Save keeps the canvas in your account so you can open it from any device.',tab:'notes'}
 ];
@@ -61,23 +62,79 @@ function start(){
   },350);
 }
 function end(done){running=false;if(els.root)els.root.hidden=true;document.body.classList.remove('touring');mark();if(done&&typeof toast==='function')toast('You are set. Tap the ? any time for help.')}
+
+/* "Everything Morrow can do": a plain guide to every feature */
+var GUIDE=[
+ ['Write and capture',[
+  ['Notes','Type, paste a chat log, or tap the mic and talk. Tag owners with @name. Start fast with a template (Meeting sync, Bug fix plan).'],
+  ['Sketch','Draw boxes, circles, arrows and sticky notes. Pinch or scroll to zoom. Press F for full screen.'],
+  ['Formatting','Bold, headings, lists, links, find and replace, import a file, and version history are in the notes toolbar.']]],
+ ['Turn it into a plan',[
+  ['Organize Plan','One tap makes decisions, actions with owners and deadlines, and blockers from your notes, sketch and call captions.'],
+  ['Edit it your way','Use the pencil on an item to edit it, the bin to delete it, or Add for your own. Undo appears after each change. Organizing again keeps what you changed or ticked.'],
+  ['Tick things off','Tick actions as they finish. Morrow-added items are kept even when you re-organize.']]],
+ ['Work together',[
+  ['Live sessions','Tap Live, share the link, and you all type and draw together. Close the tab and come back: the session resumes, even on another device.'],
+  ['Who is here','Tap the people pill. The host picks per person: can edit, can comment, or view only. The host can also remove someone.'],
+  ['Share','Copy a link with edit, comment-only or view-only access. Export or print from here too.'],
+  ['Comments','Select text and use Insert, Comment on selection. Teammates reply and @mention each other.']]],
+ ['Talk',[
+  ['Calls','Start a call inside the canvas. CC turns on captions (they also work on Safari and Firefox). Switch between floating, side by side and full screen. Summarize gives an AI recap in the chat.'],
+  ['Chat','Message the session. @name mentions someone; if they are away, it waits in their inbox next time they open Morrow.'],
+  ['Reminders','Ask Morrow to remind you or the team. They show up when people next open Morrow.']]],
+ ['Morrow AI (your teammate in the chat)',[
+  ['Just ask','Write "hey morrow" or "@morrow" and then plain words. Typos and slang are fine.'],
+  ['Questions','"what is left?", "who is blocked?", "summarize the call". It reads your notes, sketch, plan and captions.'],
+  ['Get things done','"tell Sam to send the deck Friday", "remind us tomorrow at 9", "mark the budget task done", "add a blocker: waiting on legal".'],
+  ['Write and organize','"write an agenda in the notes" adds text to the end of your notes. "organize it" builds the plan.'],
+  ['It notices things','When someone says "I will send the deck Friday" or "we decided to launch Dec 12", a small card offers to add it to the plan. Tick Always to add these automatically.'],
+  ['Voice','Tap the spark button in the chat and say it out loud.']]],
+ ['Your dashboard',[
+  ['Find things','Search your canvases and sort them. Canvases with open work or a live session come first, and a Live badge shows who is in one now.']]],
+ ['On your phone',[
+  ['Tabs','Use Notes, Sketch, Organize and Plan at the bottom. When you tap to type, the tabs hide so you have room, and come back when you are done.']]],
+ ['New and improved',[
+  ['Faster and steadier AI','Shorter answers, quicker replies, and it retries by itself if the AI is busy.'],
+  ['Calls','More networks connect, and captions work in more browsers.'],
+  ['Cleaner design','New icons, a calmer phone layout and bigger tap targets.']]]
+];
+function guide(){
+  var o=document.getElementById('guide');
+  if(!o){
+    o=document.createElement('div');o.id='guide';o.className='guide';o.setAttribute('role','dialog');o.setAttribute('aria-label','Everything Morrow can do');
+    var h='<div class="g-in"><div class="g-h"><h3>Everything Morrow can do</h3><button class="ib g-x" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button></div><p class="g-sub">Tap a section to open it.</p>';
+    GUIDE.forEach(function(sec,i){
+      h+='<details'+(i<2?' open':'')+'><summary>'+sec[0]+'</summary>';
+      sec[1].forEach(function(it){h+='<div class="g-i"><b>'+it[0]+'</b><span>'+it[1].replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</span></div>'});
+      h+='</details>';
+    });
+    h+='<div class="g-f"><button class="btn sm" id="g-tour">Take the quick tour</button><button class="btn ghost sm" data-feedback>Send feedback</button></div></div>';
+    o.innerHTML=h;document.body.appendChild(o);
+    o.addEventListener('click',function(e){if(e.target===o||e.target.closest('.g-x'))o.hidden=true});
+    o.querySelector('#g-tour').onclick=function(){o.hidden=true;start()};
+    o.querySelector('[data-feedback]').addEventListener('click',function(){o.hidden=true});
+    document.addEventListener('keydown',function(e){if(e.key==='Escape')o.hidden=true});
+  }
+  o.hidden=false;
+}
 /* help button + menu */
 var fab,menu,bubble;
 function hideBubble(){if(bubble)bubble.hidden=true}
 function buildHelp(){
   fab=document.createElement('button');fab.className='helpfab';fab.id='helpfab';fab.setAttribute('aria-label','Help');fab.innerHTML='<svg class="i" style="width:22px;height:22px"><use href="#i-help"/></svg>';fab.hidden=true;
   menu=document.createElement('div');menu.className='helpmenu';menu.hidden=true;
-  menu.innerHTML='<button data-h="tour">Take the quick tour</button><button data-feedback class="hfb">Send feedback or report a bug</button><div class="hk"><b>Shortcuts</b><span><kbd>Ctrl/Cmd</kbd>+<kbd>Enter</kbd> Organize</span><span><kbd>1</kbd>-<kbd>6</kbd> Pen, box, circle, arrow, sticky, eraser</span><span><kbd>F</kbd> Fullscreen sketch</span><span><kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd> Zoom</span><span><kbd>@morrow</kbd> in chat: ask, assign, remind</span></div><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><p>Morrow is in beta. Things may change.</p>';
+  menu.innerHTML='<button data-h="guide">Everything Morrow can do</button><button data-h="tour">Take the quick tour</button><button data-feedback class="hfb">Send feedback or report a bug</button><div class="hk"><b>Shortcuts</b><span><kbd>Ctrl/Cmd</kbd>+<kbd>Enter</kbd> Organize</span><span><kbd>1</kbd>-<kbd>6</kbd> Pen, box, circle, arrow, sticky, eraser</span><span><kbd>F</kbd> Fullscreen sketch</span><span><kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd> Zoom</span><span><kbd>hey morrow</kbd> in chat: ask, assign, remind, write notes</span></div><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><p>Morrow is in beta. Things may change.</p>';
   bubble=document.createElement('div');bubble.className='helpbubble';bubble.hidden=true;bubble.innerHTML='<b>Need a hand?</b> I can show you around.<button class="btn sm">Show me</button>';
   document.body.appendChild(fab);document.body.appendChild(menu);document.body.appendChild(bubble);
   fab.onclick=function(){menu.hidden=!menu.hidden;hideBubble()};
-  menu.querySelector('[data-feedback]').addEventListener('click',function(){menu.hidden=true});menu.querySelector('[data-h=tour]').onclick=function(){menu.hidden=true;start()};
+  menu.querySelector('[data-feedback]').addEventListener('click',function(){menu.hidden=true});menu.querySelector('[data-h=tour]').onclick=function(){menu.hidden=true;start()};menu.querySelector('[data-h=guide]').onclick=function(){menu.hidden=true;guide()};
   bubble.querySelector('button').onclick=start;
   var mm=document.getElementById('menu');
   if(mm&&!mm.querySelector('.mhelp')){
+    var h0=document.createElement('button');h0.className='mhelp';h0.style.display='none';h0.textContent='Everything Morrow can do';h0.onclick=function(){mm.classList.remove('on');mm.hidden=true;guide()};
     var h1=document.createElement('button');h1.className='mhelp';h1.style.display='none';h1.textContent='Take the quick tour';h1.onclick=function(){mm.classList.remove('on');mm.hidden=true;start()};
     var h2=document.createElement('button');h2.className='mhelp';h2.style.display='none';h2.setAttribute('data-feedback','');h2.textContent='Send feedback or report a bug';
-    mm.insertBefore(h2,mm.firstChild);mm.insertBefore(h1,mm.firstChild);
+    mm.insertBefore(h2,mm.firstChild);mm.insertBefore(h1,mm.firstChild);mm.insertBefore(h0,mm.firstChild);
   }
   document.addEventListener('click',function(e){if(!menu.hidden&&!e.target.closest('.helpmenu,.helpfab'))menu.hidden=true});
 }
@@ -93,5 +150,5 @@ function init(){
   sync();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
-window.MorrowTour={start:start};
+window.MorrowTour={start:start,guide:guide};
 })();
