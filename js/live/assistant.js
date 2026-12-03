@@ -29,9 +29,9 @@ export function createAssistant(AQ,{post,people,myName,canEdit,recent,remind,not
     let n=0;
     list.forEach(a=>{
       const t=a.task.trim();if(!t||P.a.some(x=>String(x.t).toLowerCase()===t.toLowerCase()))return;
-      P.a.push({t,o:a.owner?[a.owner]:[],s:[],done:false,who:'',due:a.due||'',priority:''});n++;
+      P.a.push({t,o:a.owner?[a.owner]:[],s:[],done:false,who:'',due:a.due||'',priority:'',m:true});n++;
     });
-    const addT=(k,arr)=>{P[k]=(P[k]||[]).slice();arr.forEach(t=>{t=String(t).trim();if(!t||P[k].some(x=>String(x.t).toLowerCase()===t.toLowerCase()))return;P[k].push({t,o:[],s:[],done:false,who:'',due:'',priority:''});n++})};
+    const addT=(k,arr)=>{P[k]=(P[k]||[]).slice();arr.forEach(t=>{t=String(t).trim();if(!t||P[k].some(x=>String(x.t).toLowerCase()===t.toLowerCase()))return;P[k].push({t,o:[],s:[],done:false,who:'',due:'',priority:'',m:true});n++})};
     addT('d',decs);addT('b',blks);
     if(n){AQ.setPlan(P);AQ.persist()}
     return n;

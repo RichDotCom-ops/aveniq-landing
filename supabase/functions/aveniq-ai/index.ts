@@ -14,18 +14,22 @@ const hits = new Map<string, number[]>();
 let cachedKey = "";
 let lastKeyErr = "";
 
-const SCHEMA = `{"title":"max 6 words","summary":"one plain sentence, max 25 words","decisions":["string"],"actions":[{"task":"string","owners":["@name"],"due":"string or empty","priority":"high or empty"}],"blockers":["string"],"flowSummary":["string"]}`;
+const SCHEMA = `{"title":"max 6 words","summary":"one plain sentence, max 25 words","decisions":["string"],"actions":[{"task":"string","owners":["@name"],"due":"string or empty","priority":"high, medium or empty","done":false}],"blockers":["string"],"flowSummary":["string"]}`;
 
-const PLAN_SYSTEM = `You are an expert project manager inside Morrow. Turn messy meeting notes and diagram boxes/arrows into a crisp, actionable plan.
+const PLAN_SYSTEM = `You are an expert chief of staff inside Morrow. You turn messy meeting notes, whiteboard labels and call captions into a crisp plan a team can act on today.
+You get: NOW (local date and time), NOTES, DIAGRAM LABELS, DIAGRAM CONNECTIONS, CALL TRANSCRIPT (auto captions: may contain errors, lines look like "Name: words"), and the CURRENT PLAN (what the team already has, may be empty).
 Rules:
-- DO NOT parrot diagram labels word-for-word as tasks; combine what the diagram and the notes mean into real, concise items.
-- decisions = things already agreed. actions = work someone must do (start with a verb, max 14 words). blockers = obstacles or risks.
-- owners: only @names that appear in the notes. Use [] when nobody is named.
-- due: only if the notes state a date or deadline (like "by Friday"). Otherwise "".
-- priority: "high" only if the notes say urgent, asap, critical or launch-blocking. Otherwise "".
+- decisions = things clearly agreed or chosen. actions = concrete work someone must do. blockers = obstacles, risks, dependencies, and open questions nobody has answered.
+- Each action: start with a verb, name the object, max 14 words. Split sentences that hide several tasks into separate actions. Merge duplicates and near-duplicates, including ones already in the CURRENT PLAN (keep the CURRENT PLAN wording for the same item).
+- Combine notes, diagram and transcript. Do not parrot diagram labels as tasks; use them for meaning. Ignore small talk, greetings and filler.
+- owners: only people who are named. Count "@Sam", "Sam will ...", "Sam: I'll ..." and "assign to Sam". Never guess an owner. Use [] when nobody is named. Give names without extra words.
+- due: only if a deadline is stated. Convert relative words using NOW into a short concrete date like "Fri Dec 4" or "Dec 12"; if you cannot resolve it, keep the original words.
+- priority: "high" only for urgent, asap, critical, blocking or deadline within 2 days; "medium" if the speaker stresses importance; otherwise "".
+- done: true only if the text says it is already finished (done, shipped, finished, completed, sorted). Otherwise false.
+- Order actions: high priority first, then by due date, then the rest in the order mentioned. At most 15 actions, 10 decisions, 8 blockers. Keep only what matters.
+- summary: one plain sentence, max 25 words, about the outcome (not "The team met"). title: max 6 words.
 - flowSummary: 1 to 3 plain sentences describing the diagram flow, only when connections are provided. Otherwise [].
-- title: a short name for this meeting or project.
-- Never invent people, dates, numbers or facts. Merge duplicates. Drop small talk and filler.
+- Never invent people, dates, numbers, decisions or facts. If the material is thin, return fewer items, not made-up ones.
 Return ONLY valid JSON matching exactly: ${SCHEMA}`;
 
 const REFINE_SYSTEM = `You edit an existing meeting plan for the user. Apply the user's instruction to the CURRENT PLAN and return the full updated plan.
@@ -138,8 +142,8 @@ function normPlan(p: any) {
   return {
     title: clip(p?.title, 60),
     summary: clip(p?.summary, 200),
-    decisions: list(p?.decisions, 20, 160),
-    actions: rawActions.slice(0, 30).map((a: any) =>
+    decisions: list(p?.decisions, 10, 160),
+    actions: rawActions.slice(0, 15).map((a: any) =>
       typeof a === "string"
         ? { task: clip(a, 160), owners: [], due: "", priority: "" }
         : {
@@ -147,9 +151,10 @@ function normPlan(p: any) {
           owners: list(a?.owners, 5, 30).map((o) => (o.startsWith("@") ? o : "@" + o)),
           due: clip(a?.due, 30),
           priority: ["high", "medium", "low"].includes(a?.priority) ? a.priority : "",
+          done: a?.done === true,
         }
     ).filter((a: any) => a.task),
-    blockers: list(p?.blockers, 20, 160),
+    blockers: list(p?.blockers, 8, 160),
     flow: list(p?.flowSummary ?? p?.flow, 20, 220),
   };
 }
@@ -179,7 +184,8 @@ Deno.serve(async (req) => {
   const current = refine ? JSON.stringify(body?.plan ?? {}).slice(0, 12000) : "";
   const transcript = summary ? String(body?.transcript ?? "").slice(0, 14000) : "";
   const question = assist ? clip(body?.question, 500) : "";
-  if (assist ? !question : summary ? transcript.trim().length < 40 : refine ? !instruction : (!notes.trim() && !labels.length)) return json({ ok: false, error: "empty" }, 400, origin);
+  const callText = !assist && !summary && !refine ? String(body?.transcript ?? "").slice(-6000) : "";
+  if (assist ? !question : summary ? transcript.trim().length < 40 : refine ? !instruction : (!notes.trim() && !labels.length && callText.trim().length < 40)) return json({ ok: false, error: "empty" }, 400, origin);
 
   const me = whoIs(req, ip);
   const left = await take(me.who, me.limit);
@@ -200,7 +206,7 @@ Deno.serve(async (req) => {
     ? `CALL CAPTIONS:\n${transcript}`
     : refine
     ? `CURRENT PLAN:\n${current}\n\nORIGINAL NOTES (for reference):\n${notes || "None"}\n\nINSTRUCTION:\n${instruction}`
-    : `RAW NOTES:\n${notes || "None"}\n\nDIAGRAM LABELS:\n${JSON.stringify(labels)}\n\nDIAGRAM CONNECTIONS:\n${JSON.stringify(flow)}`;
+    : `NOW: ${clip(body?.now, 40) || "unknown"}\n\nNOTES:\n${notes || "None"}\n\nCURRENT PLAN:\n${String(body?.current ?? "").slice(0, 2500) || "None"}\n\nCALL TRANSCRIPT:\n${callText || "None"}\n\nDIAGRAM LABELS:\n${JSON.stringify(labels)}\n\nDIAGRAM CONNECTIONS:\n${JSON.stringify(flow)}`;
   let lastErr = "";
 
   for (const model of MODELS) {
@@ -213,7 +219,7 @@ Deno.serve(async (req) => {
         body: JSON.stringify({
           model,
           temperature: refine ? 0.2 : 0.25,
-          max_tokens: assist ? 1100 : summary ? 900 : 1500,
+          max_tokens: assist ? 1100 : summary ? 900 : 1800,
           response_format: { type: "json_object" },
           messages: [{ role: "system", content: assist ? ASSIST_SYSTEM : summary ? SUMMARY_SYSTEM : refine ? REFINE_SYSTEM : PLAN_SYSTEM }, { role: "user", content: user }],
         }),

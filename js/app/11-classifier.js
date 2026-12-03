@@ -28,7 +28,7 @@ function organize(q,noai){
   var old={};(cur.plan?cur.plan.a:[]).forEach(function(x){if(x&&x.t)old[toStr(x.t).toLowerCase()]=!!x.done});
   function at(x,y){var b=null;shapes.forEach(function(s){var z=bb(s);var pad=24/vscale;if(x>=z[0]-pad&&x<=z[2]+pad&&y>=z[1]-pad&&y<=z[3]+pad)b=s});return b}
   var flows=[];objs.forEach(function(a){if(!a||a.t!=='arrow')return;var p=at(a.x,a.y),z=at(a.x2,a.y2);if(p&&z&&p!==z)flows.push(toStr(p.l)+' → '+toStr(z.l))});
-  cur.plan=organizeLocal(shapes,flows,old);rp();persist();
+  cur.plan=mergePlans(organizeLocal(shapes,flows,old),cur.plan);rp();persist();
   if(!noai)aiUpgrade(raw,shapes,flows,old,q);
   return Promise.resolve();
 }
@@ -36,7 +36,9 @@ function aiUpgrade(raw,shapes,flows,old,q){
   if(organizing)return;organizing=true;
   var btn=$('#org'),snap=$('#notes').value+'|'+objs.length;
   btn.disabled=true;btn.classList.add('busy');
-  var body=JSON.stringify({notes:raw.slice(0,6000),labels:shapes.map(function(x){return toStr(x.l)}),flow:flows});
+  var curTxt='';try{var cp=sanitizePlan(cur.plan);if(cp)curTxt=['Decisions','Actions','Blockers'].map(function(h,i){var l=cp[['d','a','b'][i]];return l.length?h+': '+l.map(function(x){return x.t+(x.o.length?' (@'+x.o.join(' @')+')':'')+(x.done?' [done]':'')}).join('; '):''}).filter(Boolean).join('\n')}catch(e){}
+  var d0=new Date(),p2=function(n){return String(n).padStart(2,'0')},nowS=d0.getFullYear()+'-'+p2(d0.getMonth()+1)+'-'+p2(d0.getDate())+' '+p2(d0.getHours())+':'+p2(d0.getMinutes())+' ('+d0.toLocaleDateString([],{weekday:'long'})+')';
+  var body=JSON.stringify({notes:raw.slice(0,6000),labels:shapes.map(function(x){return toStr(x.l)}),flow:flows,now:nowS,current:curTxt,transcript:(H.callTranscript?H.callTranscript():'')});
   function call(){
     var ac=window.AbortController?new AbortController():null,t=setTimeout(function(){if(ac)ac.abort()},25000);
     return (sb&&me?sb.auth.getSession().then(function(r){return r.data&&r.data.session?r.data.session.access_token:SB_KEY},function(){return SB_KEY}):Promise.resolve(SB_KEY)).then(function(tok){return fetch(SB_URL+'/functions/v1/aveniq-ai',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+tok},body:body,signal:ac?ac.signal:undefined})})
@@ -44,9 +46,29 @@ function aiUpgrade(raw,shapes,flows,old,q){
   }
   var why='',lim='';
   call().then(function(j){if(j&&j.ok&&j.plan)return j;why=j&&(j.error||j.message)?toStr(j.error||j.message):'';if(j&&j.error==='limit'){lim=toStr(j.msg);return j}if(j&&(j._s===429||j._s>=500||!j._s))return new Promise(function(res){setTimeout(res,1800)}).then(call);return j})
-  .then(function(j){if(!j||!j.ok||!j.plan){if(lim)why='';else if(j&&j._s===429)why='daily AI limit reached';else if(j&&(j.error||j.message))why=toStr(j.error||j.message);throw 0}if(snap!==$('#notes').value+'|'+objs.length)return;cur.plan=sanitizePlan(j.plan);rp();persist();if(!q)toast('Plan organized with AI')})
+  .then(function(j){if(!j||!j.ok||!j.plan){if(lim)why='';else if(j&&j._s===429)why='daily AI limit reached';else if(j&&(j.error||j.message))why=toStr(j.error||j.message);throw 0}if(snap!==$('#notes').value+'|'+objs.length)return;cur.plan=mergePlans(sanitizePlan(j.plan),cur.plan);rp();persist();if(!q)toast('Plan organized with AI')})
   .catch(function(){if(lim){toast(lim);return}if(!q)toast('AI did not answer'+(why?' ('+why.slice(0,60)+')':'')+'. Showing the quick plan.')})
   .then(function(){organizing=false;btn.disabled=false;btn.classList.remove('busy')});
+}
+// Re-organizing must not throw away what people did by hand: ticked items, assigned owners and items added by Morrow AI.
+function mergePlans(nw,old){
+  old=sanitizePlan(old);if(!nw||!old)return nw;
+  var norm=function(t){return toStr(t).toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()};
+  var words=function(t){return norm(t).split(' ').filter(function(w){return w.length>2})};
+  var same=function(a,b){var x=norm(a),y=norm(b);if(!x||!y)return false;if(x===y||x.indexOf(y)>-1||y.indexOf(x)>-1)return true;var A=words(a),B=words(b);if(A.length<2||B.length<2)return false;var n=0;A.forEach(function(w){if(B.indexOf(w)>-1)n++});return n/Math.min(A.length,B.length)>=.75};
+  ['d','a','b'].forEach(function(k){
+    var used=[];
+    nw[k].forEach(function(it){
+      var m=null;old[k].forEach(function(o,i){if(!m&&used.indexOf(i)<0&&same(it.t,o.t)){m=o;used.push(i)}});
+      if(!m)return;
+      if(m.done)it.done=true;
+      if(m.who&&(!it.who||m.who!==(m.o||[])[0]))it.who=m.who;
+      if(!it.due&&m.due)it.due=m.due;if(!it.priority&&m.priority)it.priority=m.priority;
+      if(m.m)it.m=true;
+    });
+    old[k].forEach(function(o,i){if(used.indexOf(i)<0&&o.m&&!nw[k].some(function(it){return same(it.t,o.t)}))nw[k].push(o)});
+  });
+  nw.ai=nw.ai||old.ai;return nw;
 }
 function item(x){var it=cleanItem(x);return it||{t:'',o:[],s:[],done:false,who:'',due:'',priority:''}}
 function chips(x){

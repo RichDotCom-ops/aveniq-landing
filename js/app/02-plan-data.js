@@ -32,7 +32,7 @@ function ownerToStr(v){
 function extractMentions(s){return (toStr(s).match(/@([A-Za-z0-9_.-]+)/g)||[]).map(function(m){return m.replace(/^@/,'')})}
 function cleanItem(raw){
   if(raw==null)return null;
-  var t='',o=[],s=[],done=false,who='',due='',priority='';
+  var t='',o=[],s=[],done=false,who='',due='',priority='',m=false;
   if(typeof raw==='string'){t=raw}
   else if(typeof raw==='object'){
     t=toStr(raw.t!=null?raw.t:(raw.task!=null?raw.task:(raw.text!=null?raw.text:(raw.label!=null?raw.label:raw.title))));
@@ -43,7 +43,7 @@ function cleanItem(raw){
     if(Array.isArray(raw.s))s=raw.s.map(toStr).filter(Boolean);
     due=toStr(raw.due);
     priority=toStr(raw.priority);
-    done=!!raw.done;
+    done=!!raw.done;m=!!raw.m;
   }else{t=toStr(raw)}
   var mentions=extractMentions(t);
   if(mentions.length){o=o.concat(mentions);t=t.replace(/@[A-Za-z0-9_.-]+/g,'')}
@@ -51,7 +51,7 @@ function cleanItem(raw){
   if(!who&&o.length)who=o[0];
   t=toStr(t).replace(/\s+/g,' ').trim();
   if(!t&&!o.length&&!s.length)return null;
-  return{t:t,o:o,s:s,done:done,who:who,due:due,priority:priority};
+  var it={t:t,o:o,s:s,done:done,who:who,due:due,priority:priority};if(m)it.m=true;return it;
 }
 function cleanList(arr){
   if(!Array.isArray(arr))return [];
