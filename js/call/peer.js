@@ -28,7 +28,17 @@ export function createPeer({send,onStream,onClose,onUp,onState,audio,video,offer
     });
   };
   const stream=new MediaStream(),queue=[];let ready=false;
-  pc.onicecandidate=e=>{if(e.candidate)send({t:'ice',c:{candidate:e.candidate.candidate,sdpMid:e.candidate.sdpMid,sdpMLineIndex:e.candidate.sdpMLineIndex}})};
+  // Send ONE message with all connection routes inside it (a burst of tiny messages can be throttled or lost).
+  // Routes found after that are still sent one by one.
+  let sent=false;
+  const gathered=()=>new Promise(res=>{
+    if(pc.iceGatheringState==='complete')return res();
+    let t=0;const done=()=>{clearTimeout(t);pc.removeEventListener('icegatheringstatechange',ch);res()};
+    const ch=()=>{if(pc.iceGatheringState==='complete')done()};
+    t=setTimeout(done,2500);pc.addEventListener('icegatheringstatechange',ch);
+  });
+  const sendLocal=async type=>{await gathered();sent=true;send({t:type,sdp:pc.localDescription.sdp})};
+  pc.onicecandidate=e=>{if(e.candidate&&sent)send({t:'ice',c:{candidate:e.candidate.candidate,sdpMid:e.candidate.sdpMid,sdpMLineIndex:e.candidate.sdpMLineIndex}})};
   pc.ontrack=e=>{if(!stream.getTracks().includes(e.track))stream.addTrack(e.track);onStream(stream)};
   // A short network hiccup must not drop the person: try to reconnect first, give up only if it stays broken.
   pc.onconnectionstatechange=()=>{
@@ -36,13 +46,13 @@ export function createPeer({send,onStream,onClose,onUp,onState,audio,video,offer
     if(s==='connected'&&onUp)onUp();
     if(s==='closed')onClose();
     else if(s==='disconnected')failT=setTimeout(()=>{if(pc.connectionState!=='connected'&&offerer){try{pc.restartIce()}catch{}}},2500);
-    else if(s==='failed'){if(offerer){try{pc.restartIce();pc.createOffer({iceRestart:true}).then(o=>pc.setLocalDescription(o).then(()=>send({t:'offer',sdp:o.sdp}))).catch(()=>{})}catch{}failT=setTimeout(()=>{if(pc.connectionState!=='connected')onClose()},12000)}else failT=setTimeout(()=>{if(pc.connectionState!=='connected')onClose()},14000)}
+    else if(s==='failed'){if(offerer){try{pc.restartIce();pc.createOffer({iceRestart:true}).then(o=>pc.setLocalDescription(o)).then(()=>sendLocal('offer')).catch(()=>{})}catch{}failT=setTimeout(()=>{if(pc.connectionState!=='connected')onClose()},12000)}else failT=setTimeout(()=>{if(pc.connectionState!=='connected')onClose()},14000)}
   };
   const flush=async()=>{ready=true;while(queue.length)await pc.addIceCandidate(queue.shift()).catch(()=>{})};
   return {
-    async offer(){const o=await pc.createOffer();await pc.setLocalDescription(o);send({t:'offer',sdp:o.sdp})},
+    async offer(){const o=await pc.createOffer();await pc.setLocalDescription(o);await sendLocal('offer')},
     async onSignal(d){
-      if(d.t==='offer'){await pc.setRemoteDescription({type:'offer',sdp:d.sdp});adopt();await flush();const an=await pc.createAnswer();await pc.setLocalDescription(an);send({t:'answer',sdp:an.sdp})}
+      if(d.t==='offer'){await pc.setRemoteDescription({type:'offer',sdp:d.sdp});adopt();await flush();const an=await pc.createAnswer();await pc.setLocalDescription(an);await sendLocal('answer')}
       else if(d.t==='answer'){await pc.setRemoteDescription({type:'answer',sdp:d.sdp});await flush()}
       else if(d.t==='ice'){if(ready)await pc.addIceCandidate(d.c).catch(()=>{});else queue.push(d.c)}
     },
