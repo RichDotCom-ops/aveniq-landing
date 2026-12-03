@@ -1,6 +1,7 @@
 // Mesh call: everyone connects directly to everyone else. Signals travel over the live room channel.
 import {createPeer,setRelays} from './peer.js';
 import {createUI} from './ui.js';
+import {createSender,createPlayer,audioCtx} from './wsaudio.js';
 import {createCaptions,createServerCaptions,captionsSupported} from './captions.js';
 const clip=(s,n)=>String(s==null?'':s).slice(0,n);
 export function createCall(AQ){
@@ -70,6 +71,19 @@ export function createCall(AQ){
   function announce(to){raw('cstate',Object.assign({to},state()));ui.buttons(state());ui.setState(myKey(),state())}
   function videoTrack(){return screenTrack||camTrack||null}
   const joinedSound=new Set(),slow=new Map();
+  // When a direct connection is blocked (different networks), audio goes through the live room instead.
+  const relay=new Set(),players=new Map();let sender=null,relayNote=false;
+  function ensureSender(){if(!sender&&relay.size&&local)sender=createSender(local.stream,d=>raw('aud',{d}),()=>!!(local&&local.audio&&local.audio.enabled))}
+  function goRelay(id,tell){
+    if(!inCall||relay.has(id))return;
+    relay.add(id);const t=slow.get(id);if(t){clearTimeout(t);slow.delete(id)}
+    const p=peers.get(id);if(p){p.close();peers.delete(id)}
+    if(tell)raw('crelay',{to:id});
+    if(!players.has(id))players.set(id,createPlayer());
+    ensureSender();ui.setConn(id,'relay');
+    if(!joinedSound.has(id)){joinedSound.add(id);if(AQ.sound)AQ.sound('join')}
+    if(!relayNote){relayNote=true;AQ.toast('Connected through Morrow. Audio works; video and screen share need the same network.')}
+  }
   function connectTo(who,offerer){
     if(peers.has(who.id))return peers.get(who.id);
     names.set(who.id,who);
@@ -77,17 +91,18 @@ export function createCall(AQ){
       send:d=>raw('sig',{to:who.id,d}),
       onStream:s=>{if(!joinedSound.has(who.id)){joinedSound.add(who.id);if(AQ.sound)AQ.sound('join')}ui.setStream(who.id,who.name,who.color,s)},
       onClose:()=>drop(who.id),
+      onFail:()=>goRelay(who.id,true),
       onState:st=>ui.setConn(who.id,st),
       onUp:()=>{const t=slow.get(who.id);if(t){clearTimeout(t);slow.delete(who.id)}},
       audio:local&&local.audio,video:videoTrack(),offerer:!!offerer
     });
     peers.set(who.id,peer);ui.setStream(who.id,who.name,who.color,new MediaStream());
-    slow.set(who.id,setTimeout(()=>{slow.delete(who.id);if(peers.get(who.id)===peer)AQ.toast('Still connecting to '+(who.name||'them')+'. If it stays stuck, both of you try the same Wi-Fi or reload.')},15000));
+    slow.set(who.id,setTimeout(()=>{slow.delete(who.id);if(peers.get(who.id)===peer)goRelay(who.id,true)},10000));
     return peer;
   }
-  function drop(id){const sl=slow.get(id);if(sl){clearTimeout(sl);slow.delete(id)}joinedSound.delete(id);if(AQ.sound)AQ.sound('leave');const p=peers.get(id);if(p){p.close();peers.delete(id)}ui.drop(id)}
+  function drop(id){const sl=slow.get(id);if(sl){clearTimeout(sl);slow.delete(id)}relay.delete(id);const pl=players.get(id);if(pl){pl.stop();players.delete(id)}if(!relay.size&&sender){sender.stop();sender=null}joinedSound.delete(id);if(AQ.sound)AQ.sound('leave');const p=peers.get(id);if(p){p.close();peers.delete(id)}ui.drop(id)}
   function maybeOffer(who){
-    if(!inCall||peers.has(who.id))return;
+    if(!inCall||peers.has(who.id)||relay.has(who.id))return;
     if(String(myKey())<String(who.id)){const p=connectTo(who,true);p.offer().catch(()=>drop(who.id));announce(who.id)} // lower key starts, so two people never both offer
   }
   function cleanSig(d){
@@ -98,10 +113,11 @@ export function createCall(AQ){
   }
   async function join(){
     if(inCall)return;
+    audioCtx(); // unlock sound now, while the tap still counts (iPhone)
     try{const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1,sampleRate:48000}});local={stream:s,audio:s.getAudioTracks()[0]}}
     catch(e){AQ.toast(e&&e.name==='NotAllowedError'?'Microphone blocked. Allow it in your browser settings.':'Could not start the microphone.');return}
-    // fetch relay servers in the background (a few seconds at most); calls still start without them
-    if(!relaysAt||Date.now()-relaysAt>3e6){relaysAt=Date.now();fetch(AQ.cfg.stt.replace('aveniq-stt','aveniq-turn'),{method:'POST',headers:{'Content-Type':'application/json',apikey:AQ.cfg.key,Authorization:'Bearer '+AQ.cfg.key},body:'{}',signal:AbortSignal.timeout?AbortSignal.timeout(4000):undefined}).then(r=>r.json()).then(j=>{if(j&&j.ok&&Array.isArray(j.iceServers))setRelays(j.iceServers)}).catch(()=>{relaysAt=0})}
+    // get relay servers first (4s max) so the connection can cross any network; calls still start without them
+    if(!relaysAt||Date.now()-relaysAt>3e6){relaysAt=Date.now();await fetch(AQ.cfg.stt.replace('aveniq-stt','aveniq-turn'),{method:'POST',headers:{'Content-Type':'application/json',apikey:AQ.cfg.key,Authorization:'Bearer '+AQ.cfg.key},body:'{}',signal:AbortSignal.timeout?AbortSignal.timeout(4000):undefined}).then(r=>r.json()).then(j=>{if(j&&j.ok&&Array.isArray(j.iceServers))setRelays(j.iceServers)}).catch(()=>{relaysAt=0})}
     inCall=true;transcript=[];summarized=false;ui.open();
     const m=me();ui.setLocal(myKey(),m.name,m.color,local.stream);announce();
     raw('chi',{});if(H.liveEvent)H.liveEvent('joined the call');
@@ -113,6 +129,7 @@ export function createCall(AQ){
     const offer=tell&&!summarized&&words()>=40&&H.liveSummary;
     if(tell)raw('cbye',{});
     peers.forEach(p=>p.close());peers.clear();
+    relay.clear();players.forEach(p=>p.stop());players.clear();if(sender){sender.stop();sender=null}relayNote=false;
     [local&&local.stream,screenTrack&&{getTracks:()=>[screenTrack]},camTrack&&{getTracks:()=>[camTrack]}].forEach(s=>{if(s)s.getTracks().forEach(t=>t.stop())});
     local=null;screenTrack=null;camTrack=null;ui.close();
     if(offer)ui.offerSummary(()=>summarize(true),()=>{transcript=[]});else transcript=[];
@@ -124,14 +141,14 @@ export function createCall(AQ){
       if(!inCall)return;
       if(camTrack){camTrack.stop();camTrack=null}
       else{try{const s=await navigator.mediaDevices.getUserMedia({video:{width:640,height:360}});camTrack=s.getVideoTracks()[0]}catch{AQ.toast('Could not start the camera.');return}}
-      setVideo();showLocal();announce();
+      setVideo();showLocal();announce();if(camTrack&&relay.size)AQ.toast('Video only reaches people on a direct connection.');
     },
     async toggleShare(){
       if(!inCall)return;
       if(screenTrack){screenTrack.stop();screenTrack=null;setVideo();showLocal();announce();return}
       try{const s=await navigator.mediaDevices.getDisplayMedia({video:true});screenTrack=s.getVideoTracks()[0]}catch(e){if(!(e&&(e.name==='NotAllowedError'||e.name==='AbortError')))AQ.toast('Your browser could not share the screen.');return}
       screenTrack.onended=()=>{if(screenTrack){screenTrack=null;setVideo();showLocal();announce()}};
-      setVideo();showLocal();announce();if(H.liveEvent)H.liveEvent('shared their screen');
+      setVideo();showLocal();announce();if(H.liveEvent)H.liveEvent('shared their screen');if(relay.size)AQ.toast('Screen share only reaches people on a direct connection.');
     },
     toggleCaptions(){
       if(!inCall)return;
@@ -154,18 +171,20 @@ export function createCall(AQ){
       if(k==='chi'){if(inCall){raw('chere',{to:who.id});maybeOffer(who)}}
       else if(k==='chere'){if(p.to===myKey())maybeOffer(who)}
       else if(k==='sig'){
-        if(p.to!==myKey()||!inCall)return;
+        if(p.to!==myKey()||!inCall||relay.has(who.id))return;
         const d=cleanSig(p.d);if(!d)return;
         const peer=connectTo(who);peer.onSignal(d).catch(()=>{});
         if(d.t==='offer')announce(who.id);
       }
-      else if(k==='cstate'){if(p.to&&p.to!==myKey())return;if(inCall&&peers.has(who.id))ui.setState(who.id,{mic:p.mic!==false,cam:!!p.cam,share:!!p.share})}
+      else if(k==='cstate'){if(p.to&&p.to!==myKey())return;if(inCall&&(peers.has(who.id)||relay.has(who.id)))ui.setState(who.id,{mic:p.mic!==false,cam:!!p.cam,share:!!p.share})}
       else if(k==='cap'){
         if(!inCall||typeof p.t!=='string')return;
         const t=clip(p.t,300).trim();if(!t)return;
         if(ccOn)ui.setCaption(who.id,who.name,who.color,t,p.fin===1);
         if(p.fin===1)addLine(who.id,who.name,who.color,t);
       }
+      else if(k==='crelay'){if(p.to===myKey())goRelay(who.id,false)}
+      else if(k==='aud'){if(inCall&&relay.has(who.id)){const pl=players.get(who.id);if(pl)pl.push(p.d)}}
       else if(k==='cbye')drop(who.id);
     }
   };

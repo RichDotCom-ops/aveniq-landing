@@ -9,7 +9,7 @@ export function setRelays(list){
     .map(s=>({urls:s.urls,username:s.username,credential:s.credential}));
   ICE={iceServers:ok.length?[STUN].concat(ok):[STUN,OPEN_RELAY]};
 }
-export function createPeer({send,onStream,onClose,onUp,onState,audio,video,offerer}){
+export function createPeer({send,onStream,onClose,onFail,onUp,onState,audio,video,offerer}){
   const pc=new RTCPeerConnection(ICE);
   // The caller makes the audio and video lines. The person who answers must NOT make their own first:
   // browsers do not reuse them, so the answerer would send nothing. They use the lines from the offer instead.
@@ -46,7 +46,7 @@ export function createPeer({send,onStream,onClose,onUp,onState,audio,video,offer
     if(s==='connected'&&onUp)onUp();
     if(s==='closed')onClose();
     else if(s==='disconnected')failT=setTimeout(()=>{if(pc.connectionState!=='connected'&&offerer){try{pc.restartIce()}catch{}}},2500);
-    else if(s==='failed'){if(offerer){try{pc.restartIce();pc.createOffer({iceRestart:true}).then(o=>pc.setLocalDescription(o)).then(()=>sendLocal('offer')).catch(()=>{})}catch{}failT=setTimeout(()=>{if(pc.connectionState!=='connected')onClose()},12000)}else failT=setTimeout(()=>{if(pc.connectionState!=='connected')onClose()},14000)}
+    else if(s==='failed'){if(offerer){try{pc.restartIce();(()=>{try{pc.setConfiguration(ICE)}catch(e){}})(),pc.createOffer({iceRestart:true}).then(o=>pc.setLocalDescription(o)).then(()=>sendLocal('offer')).catch(()=>{})}catch{}failT=setTimeout(()=>{if(pc.connectionState!=='connected')(onFail||onClose)()},8000)}else failT=setTimeout(()=>{if(pc.connectionState!=='connected')(onFail||onClose)()},9000)}
   };
   const flush=async()=>{ready=true;while(queue.length)await pc.addIceCandidate(queue.shift()).catch(()=>{})};
   return {
@@ -57,6 +57,6 @@ export function createPeer({send,onStream,onClose,onUp,onState,audio,video,offer
       else if(d.t==='ice'){if(ready)await pc.addIceCandidate(d.c).catch(()=>{});else queue.push(d.c)}
     },
     setTrack(kind,track){if(kind==='audio')at=track;else vt=track;const t=kind==='audio'?a:v;return t?t.sender.replaceTrack(track):Promise.resolve()},
-    close(){try{pc.close()}catch{}}
+    close(){clearTimeout(failT);pc.onconnectionstatechange=null;try{pc.close()}catch{}}
   };
 }

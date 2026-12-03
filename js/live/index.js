@@ -211,7 +211,7 @@ function connect(room,isHost){
       case 'cmt':if(roleOf(who.id)==='view')break;if(AQ.hooks.onCmt)AQ.hooks.onCmt(p,who);break;
       case 'cur':sess.cursors.onCursor(p,who);break;
       case 'tcur':sess.tc.onMessage(p,who);break;
-      case 'chi':case 'chere':case 'sig':case 'cstate':case 'cbye':case 'cap':if(AQ.hooks.callMessage)AQ.hooks.callMessage(p,who);break;
+      case 'chi':case 'chere':case 'sig':case 'cstate':case 'cbye':case 'cap':case 'crelay':case 'aud':if(AQ.hooks.callMessage)AQ.hooks.callMessage(p,who);break;
       case 'stk':sess.cursors.onStroke(p,who);break;
       case 'bye':
         if(p.host===true&&!sess.isHost){AQ.toast('The host ended the live session. You keep a copy of this canvas.');leave(false)}

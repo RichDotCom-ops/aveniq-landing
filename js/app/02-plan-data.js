@@ -71,7 +71,7 @@ function sanitizePlan(P){
 var SB_URL='https://lgqqfnxpvefjwcqyvmxw.supabase.co',
     SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxncXFmbnhwdmVmandjcXl2bXh3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyNjE2MDAsImV4cCI6MjExMTgzNzYwMH0.zGf01C-BU1qDnUVNrArGkNNe87Gqshq-MJepZTR-Tsw',
     sb=null,sbA=null;
-try{sb=window.supabase.createClient(SB_URL,SB_KEY);sbA=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}})}catch(e){}
+try{sb=window.supabase.createClient(SB_URL,SB_KEY,{realtime:{params:{eventsPerSecond:40}}});sbA=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}})}catch(e){}
 if(!sbA)sbA=sb;
 
 var T='aveniq_cv_canvases',me=null,cur,view='landing',mode='login',tool='pen',brush=2.5,objs=[],dr=null,dpr=1,

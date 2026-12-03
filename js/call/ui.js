@@ -117,7 +117,7 @@ export function createUI(AQ,api){
       if(at.length&&t.akey!==key){t.akey=key;t.au.srcObject=new MediaStream(at);t.au.volume=1;t.au.muted=false}
       if(at.length)playAudio(t)},
     setState(id,s){const t=tiles.get(id);if(!t)return;const show=!!(s.cam||s.share);t.root.classList.toggle('vid',show);t.root.classList.toggle('big',!!s.share);t.flag.textContent=s.share?'Sharing screen':(s.mic===false?'Muted':'')},
-    setConn(id,st){const t=tiles.get(id);if(!t)return;const m={new:'Connecting…',connecting:'Connecting…',connected:'',disconnected:'Reconnecting…',failed:'Cannot connect: network is blocking the call'}[st]||'';t.conn.textContent=m;t.conn.hidden=!m},
+    setConn(id,st){const t=tiles.get(id);if(!t)return;const m={new:'Connecting…',connecting:'Connecting…',connected:'',disconnected:'Reconnecting…',failed:'Reconnecting…',relay:'Audio via Morrow'}[st]||'';t.conn.textContent=m;t.conn.hidden=!m},
     drop(id){const t=tiles.get(id);if(t){t.root.remove();tiles.delete(id);count()}},
     buttons(s){mic.innerHTML=ico(s.mic?'mic':'micoff');cam.innerHTML=ico(s.cam?'cam':'camoff');mic.classList.toggle('off',!s.mic);cam.classList.toggle('on',s.cam);share.classList.toggle('on',s.share)}
   };
