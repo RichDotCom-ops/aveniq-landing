@@ -80,7 +80,7 @@ var GUIDE=[
   ['Comments','Select text and use Insert, Comment on selection. Teammates reply and @mention each other.']]],
  ['Talk',[
   ['Calls','Start a call inside the canvas. CC turns on captions (they also work on Safari and Firefox). Switch between floating, side by side and full screen. Summarize gives an AI recap in the chat.'],
-  ['Chat','Message the session. @name mentions someone; if they are away, it waits in their inbox next time they open Morrow.'],
+  ['Chat','Open it any time. On your own it is a private line to Morrow AI; in a live session it is the team chat. Message the session. @name mentions someone; if they are away, it waits in their inbox next time they open Morrow.'],
   ['Reminders','Ask Morrow to remind you or the team. They show up when people next open Morrow.']]],
  ['Morrow AI (your teammate in the chat)',[
   ['Just ask','Write "hey morrow" or "@morrow" and then plain words. Typos and slang are fine.'],

@@ -286,7 +286,7 @@ function leave(announce){
   try{s.ch.close()}catch{}
   try{s.t.destroy()}catch{}
   try{s.doc.destroy()}catch{}
-  AQ.hooks.drawRemote=null;chat.setActive(false);chat.reset();if(AQ.hooks.callActive)AQ.hooks.callActive(false);AQ.hooks.liveSend=null;AQ.hooks.liveEvent=null;AQ.hooks.liveSummary=null;
+  AQ.hooks.drawRemote=null;chat.setActive(false);chat.reset();chat.setSolo(true);if(AQ.hooks.callActive)AQ.hooks.callActive(false);AQ.hooks.liveSend=null;AQ.hooks.liveEvent=null;AQ.hooks.liveSummary=null;
   AQ.$('#notes').readOnly=false;AQ.$('#title').readOnly=false;document.body.classList.remove('ro-view');AQ.hooks.liveMode=null;AQ.hooks.liveHost=null;
   const cur=AQ.state().cur;
   if(cur&&cur.liveRoom===s.room){delete cur.liveRoom;delete cur.liveHost;delete cur.liveSeeded;delete cur.liveMode}
@@ -326,8 +326,14 @@ function nudge(name,t,mine){
     AQ.toast(n?'Added to the plan: '+x.text.slice(0,50):'Already in the plan.');
   });
 }
+function soloName(){const m=AQ.state().me;return (m&&m.name)||'You'}
 function sendText(t){
-  if(!S)return;
+  if(!S){ // no live session: the chat is a private line to Morrow AI
+    chat.addText({name:soloName(),color:'#16803c'},t,true,{id:AQ.rid(10),at:Date.now()});
+    noteRecent(soloName(),t);
+    if(assistant)assistant.ask('@morrow '+t.replace(ASK_RE,'$1'));
+    return;
+  }
   const m={id:AQ.rid(10),at:Date.now(),u:uid,n:S.name,c:S.color,t};
   S.send('chat',{id:m.id,at:m.at,u:uid,t});chat.addText(selfWho(),t,true,{id:m.id,at:m.at});S.hist.add(m);
   noteRecent(S.name,t);nudge(S.name,t,true);
@@ -365,7 +371,7 @@ function copyLink(m){
 }
 
 function boot(){
-  assistant=createAssistant(AQ,{post:t=>{noteRecent('Morrow AI',t);if(AQ.hooks.liveSummary)AQ.hooks.liveSummary(t)},people:()=>(S&&S.peerNames||[]).filter(n=>n!==(S&&S.name)),myName:()=>S?S.name:'Someone',canEdit:()=>!S||S.mode==='edit',recent:()=>recentMsgs.join('\n'),remind:setReminder,notify:notifyOffline});
+  assistant=createAssistant(AQ,{solo:()=>!S,post:t=>{noteRecent('Morrow AI',t);if(S&&AQ.hooks.liveSummary)AQ.hooks.liveSummary(t);else{chat.addText({name:'Morrow AI',color:'#16803c'},t,false,{id:AQ.rid(10),at:Date.now()});chat.open&&chat.open()}},people:()=>(S&&S.peerNames||[]).filter(n=>n!==(S&&S.name)),myName:()=>S?S.name:soloName(),canEdit:()=>!S||S.mode==='edit',recent:()=>recentMsgs.join('\n'),remind:setReminder,notify:notifyOffline});
   createInbox(AQ);
   createWho(AQ);
   chat=createChat(AQ,{sendText,sendVoice,myName:()=>S?S.name:'',uid:()=>uid,fetchAudio:id=>S.hist.fetchAudio(id)});
@@ -377,6 +383,7 @@ function boot(){
     restoreLive();
     if(S&&(!cur||S.room!==cur.liveRoom))leave(false);
     if(!S&&cur&&ROOM_RE.test(cur.liveRoom||''))connect(cur.liveRoom,!!cur.liveHost);
+    if(!S){chat.reset();chat.setSolo(true)}
     ui.render();
   };
   setInterval(rememberLive,2500);

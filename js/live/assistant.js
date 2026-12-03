@@ -2,7 +2,7 @@
 // The AI answers in the chat, messages the people you mention, and adds the work to the plan.
 // Matches @morrow anywhere in a message (and common misspellings), so "hey @morrow what's left?" works too.
 export const ASK_RE=/(^|\s)(?:@(?:m[oa]rr?[oa]?w|moro|ai)|(?:hey|hi|ok|okay|yo|hello)[\s,]+m[oa]rr?[oa]?w)\b[\s,:\-]*|^m[oa]rr?[oa]?w\b[\s,:\-]+(?=\S)/i;
-export function createAssistant(AQ,{post,people,myName,canEdit,recent,remind,notify}){
+export function createAssistant(AQ,{solo,post,people,myName,canEdit,recent,remind,notify}){
   let busy=false;
   const planText=()=>{
     const P=AQ.state().cur&&AQ.state().cur.plan;if(!P)return '';
@@ -69,6 +69,7 @@ export function createAssistant(AQ,{post,people,myName,canEdit,recent,remind,not
       const A=j.assist;
       if(A.reply)post(A.reply);
       const here=people().map(x=>String(x).trim().split(/\s+/)[0].toLowerCase());
+      if(solo&&solo()&&A.messages.length){post('I can only message teammates inside a live session. Start one and ask again.');A.messages=[]}
       A.messages.forEach(m=>{
         const t=/^@/.test(m.text)?m.text:'@'+m.to+' '+m.text;post(t);
         if(notify&&!here.includes(m.to.toLowerCase()))notify(m.to,t); // not in the session now: leave it in their inbox
