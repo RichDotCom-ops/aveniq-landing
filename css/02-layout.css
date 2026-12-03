@@ -29,3 +29,4 @@ label.f{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}
 .ps.a h4:before{background:var(--b)}
 .ps.b h4:before{background:#f59e0b}
 .ps ul{list-style:none;margin:0;padding:0}
+.tb[hidden]{display:none!important}

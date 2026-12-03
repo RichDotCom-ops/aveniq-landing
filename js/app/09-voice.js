@@ -6,7 +6,7 @@ function micUi(){
   var on=recording,mic=$('#mic'),stop=$('#micstop');
   mic.classList.toggle('rec',on);mic.setAttribute('aria-pressed',on?'true':'false');
   mic.setAttribute('title',on?'Recording…':'Start voice input');mic.setAttribute('aria-label',on?'Recording in progress':'Start voice input');
-  stop.hidden=!on;$('#mic-status').textContent=on?'Listening… tap Stop to finish':'';
+  stop.hidden=!on;mic.hidden=on;$('#mic-status').textContent=on?'Listening… tap Stop to finish':'';
 }
 function stopRecording(){if(H.dictateStop)H.dictateStop();micBusy=false;if(recog){try{recog.stop()}catch(e){}}if(recording){recording=false;micUi();if(micFinalTail.trim())toast('Recording stopped')}}
 function startRecording(){
