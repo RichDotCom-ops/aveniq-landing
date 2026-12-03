@@ -166,3 +166,10 @@ grant execute on function public.morrow_feedback_submit(text,text,text,text,text
 create table if not exists public.morrow_ai_usage (day date not null, who text not null, n integer not null default 0, primary key (day, who));
 alter table public.morrow_ai_usage enable row level security;
 revoke all on table public.morrow_ai_usage from anon, authenticated;
+
+-- 7. Live session resume across devices, room members, inbox (mentions + reminders)
+alter table public.aveniq_cv_canvases add column if not exists live_host boolean default false;
+alter table public.aveniq_cv_canvases add column if not exists live_mode text;
+-- morrow_room_members, morrow_inbox and the functions morrow_join_room / morrow_notify were applied as the
+-- migration "morrow_inbox_and_live_resume" (members readable only by themselves; inbox rows readable and
+-- markable-as-seen only by the recipient; notify checks the sender is a member of the room and is rate limited).

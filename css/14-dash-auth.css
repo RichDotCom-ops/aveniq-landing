@@ -176,3 +176,9 @@ body.call-split #chat{right:calc(var(--callw) + 12px)}
 #call #chat{position:fixed;color:var(--ink)}
 @media(max-width:900px){body.call-full #chat{z-index:200}}
 body.call-full #chat{z-index:200}
+
+/* inbox: mentions and reminders that arrive while you were away */
+.inbox{position:fixed;left:14px;bottom:14px;z-index:210;display:flex;flex-direction:column;gap:8px;max-width:min(340px,calc(100vw - 28px))}
+.inb{position:relative;background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--g);border-radius:12px;padding:10px 34px 10px 12px;box-shadow:0 12px 30px rgba(0,0,0,.18)}
+.inb.reminder{border-left-color:#d97706}.inb b{display:block;font-size:12px;color:var(--mut);margin-bottom:2px}.inb p{margin:0;font-size:14px;line-height:1.4;white-space:pre-wrap;word-break:break-word}
+.inb .ib{position:absolute;top:6px;right:6px}

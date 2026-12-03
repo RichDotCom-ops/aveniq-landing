@@ -2,7 +2,7 @@
 // The AI answers in the chat, messages the people you mention, and adds the work to the plan.
 // Matches @morrow anywhere in a message (and common misspellings), so "hey @morrow what's left?" works too.
 export const ASK_RE=/(^|\s)@(m[oa]rr?[oa]?w|moro|ai)\b[\s,:\-]*/i;
-export function createAssistant(AQ,{post,people,myName,canEdit,recent}){
+export function createAssistant(AQ,{post,people,myName,canEdit,recent,remind,notify}){
   let busy=false;
   const planText=()=>{
     const P=AQ.state().cur&&AQ.state().cur.plan;if(!P)return '';
@@ -15,6 +15,7 @@ export function createAssistant(AQ,{post,people,myName,canEdit,recent}){
     o.forEach(x=>{if(!x||!x.t)return;cnt[x.t]=(cnt[x.t]||0)+1;const l=String(x.l||x.s&&typeof x.s==='string'&&x.s||'').trim();if(l&&lab.length<40)lab.push(x.t+': '+l.slice(0,70))});
     return Object.keys(cnt).map(k=>cnt[k]+' '+k).join(', ')+(lab.length?'\nLabels:\n'+lab.join('\n'):'');
   };
+  const nowLocal=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes())+' ('+d.toLocaleDateString([], {weekday:'long'})+')'};
   async function token(){
     try{const sb=AQ.sb(),st=AQ.state();if(sb&&st.me){const r=await sb.auth.getSession();if(r.data&&r.data.session)return r.data.session.access_token}}catch{}
     return AQ.cfg.key;
@@ -43,15 +44,22 @@ export function createAssistant(AQ,{post,people,myName,canEdit,recent}){
     try{
       const notes=(AQ.$('#notes')||{}).value||'';
       const r=await fetch(AQ.cfg.stt.replace('aveniq-stt','aveniq-ai'),{method:'POST',headers:{'Content-Type':'application/json',apikey:AQ.cfg.key,Authorization:'Bearer '+await token()},
-        body:JSON.stringify({mode:'assist',question:q,from:myName(),people:people(),notes:notes.slice(0,5000),plan:planText(),sketch:sketchText(),transcript:(AQ.hooks.callTranscript&&AQ.hooks.callTranscript())||'',chat:recent?recent():''})});
+        body:JSON.stringify({mode:'assist',now:nowLocal(),question:q,from:myName(),people:people(),notes:notes.slice(0,5000),plan:planText(),sketch:sketchText(),transcript:(AQ.hooks.callTranscript&&AQ.hooks.callTranscript())||'',chat:recent?recent():''})});
       const j=await r.json().catch(()=>({}));
       if(!j.ok||!j.assist){post('Sorry, I could not do that right now.'+(j&&j.error==='limit'&&j.msg?' '+j.msg:' Try again in a moment.'));return}
       const A=j.assist;
       if(A.reply)post(A.reply);
-      A.messages.forEach(m=>post(/^@/.test(m.text)?m.text:'@'+m.to+' '+m.text));
+      const here=people().map(x=>String(x).trim().split(/\s+/)[0].toLowerCase());
+      A.messages.forEach(m=>{
+        const t=/^@/.test(m.text)?m.text:'@'+m.to+' '+m.text;post(t);
+        if(notify&&!here.includes(m.to.toLowerCase()))notify(m.to,t); // not in the session now: leave it in their inbox
+      });
+      let rn=0;
+      (A.reminders||[]).forEach(x=>{if(remind&&remind(x.to,x.text,x.at))rn++});
       const n=addActions(A.actions,A.decisions,A.blockers);
       if(n)AQ.toast('Updated the plan ('+n+' new item'+(n===1?'':'s')+').');
-      if(!A.reply&&!A.messages.length&&!A.actions.length)post('I did not find anything to do there. Try: @morrow tell @Sam to review the plan.');
+      if(rn&&!A.reply)post('Okay, I set '+rn+' reminder'+(rn===1?'':'s')+'.');
+      if(!A.reply&&!A.messages.length&&!A.actions.length&&!rn)post('I did not find anything to do there. Try: @morrow tell @Sam to review the plan.');
     }catch{post('Sorry, I could not reach the AI. Try again in a moment.')}
     finally{busy=false}
   }

@@ -1,11 +1,11 @@
 "use strict";
 /* ---------- cloud ---------- */
-function row2doc(r){return{id:r.id,title:toStr(r.title),notes:toStr(r.notes),objs:Array.isArray(r.objs)?r.objs:[],plan:sanitizePlan(r.plan),comments:Array.isArray(r.comments)?r.comments:[],shareId:r.share_id,shareKey:r.share_key,upd:Date.parse(r.updated_at)}}
+function row2doc(r){return{id:r.id,title:toStr(r.title),notes:toStr(r.notes),objs:Array.isArray(r.objs)?r.objs:[],plan:sanitizePlan(r.plan),comments:Array.isArray(r.comments)?r.comments:[],shareId:r.share_id,shareKey:r.share_key,liveRoom:r.live_room||undefined,liveHost:!!r.live_host,liveMode:r.live_mode||'',upd:Date.parse(r.updated_at)}}
 function setStatus(t){$('#st').textContent=toStr(t)}
 function dkey(){return'aq_dash_'+(me?me.id:'')}
 function dcache(){return g(dkey(),[])}
 function dset(a){sv(dkey(),a)}
-function curRow(){return{id:cur.id,title:cur.title||'Untitled canvas',notes:cur.notes,objs:cur.objs,plan:cur.plan||null,comments:cur.comments||[],share_id:cur.shareId||null,share_key:cur.shareKey||null}}
+function curRow(){return{id:cur.id,title:cur.title||'Untitled canvas',notes:cur.notes,objs:cur.objs,plan:cur.plan||null,comments:cur.comments||[],share_id:cur.shareId||null,share_key:cur.shareKey||null,live_room:cur.liveRoom||null,live_host:!!cur.liveHost,live_mode:cur.liveMode||null}}
 function isSkew(e){return /JWT issued at future|PGRST303/i.test((e&&e.message||'')+(e&&e.code||''))}
 function withVault(rows,cb){if(!H.vaultList){cb(rows);return}var t=setTimeout(function(){cb(rows);cb=function(){}},9000);H.vaultList().then(function(v){clearTimeout(t);var ids={};rows.forEach(function(x){ids[x.id]=1});cb(rows.concat(v.filter(function(x){return!ids[x.id]})))},function(){clearTimeout(t);cb(rows)})}
 function queue(){setStatus('Saving…');clearTimeout(cloudT);cloudT=setTimeout(function(){saveDoc()},1200)}

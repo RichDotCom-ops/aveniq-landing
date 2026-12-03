@@ -46,15 +46,17 @@ Rules:
 - "tell @X to do Y", "ask @X", "remind @X" -> add one item to messages: {"to":"X","text":"..."} where text is a short, friendly message to X that says who asked and what is needed, with any deadline given. Also add a matching item to actions with owner X.
 - Only use people from PEOPLE or names written with @. If something is unclear, ask one short question in reply and leave messages, actions, decisions and blockers empty.
 - "add a task / decision / blocker", "put X in the plan", or clear commitments the person tells you to record -> use actions, decisions, blockers. Do not add things nobody asked for.
-- You cannot schedule reminders for later or do things outside this workspace. If asked, say so and offer to message the person now or add an action with a due date.
+- Reminders: "remind me / remind @X ... tomorrow / at 3pm / in 2 hours" -> add one item to reminders: {"to":"name or empty for the person asking","text":"short reminder text","at":"YYYY-MM-DDTHH:MM"} where at is the local time computed from NOW (given below, local time) and must be in the future, at most 30 days ahead. If the person gave no time of day, use 09:00. If the time is unclear, ask in reply and add no reminder. In reply say exactly when it will fire. Reminders reach people when they next open Morrow signed in; say "remind us" -> one reminder for each person in PEOPLE plus the asker.
+- You cannot do things outside this workspace (email, calendar, other apps).
 - reply: plain text, 1 to 5 short sentences (more only if they ask for a summary or detail). Say what you did or answer the question. Never claim you did something that is not in messages, actions, decisions or blockers. No markdown.
 - actions: {"task":"verb first, max 14 words","owner":"name or empty","due":"stated deadline or empty"}. decisions and blockers: short strings (max 18 words).
-Return ONLY valid JSON: {"reply":"string","messages":[{"to":"string","text":"string"}],"actions":[{"task":"string","owner":"string","due":"string"}],"decisions":["string"],"blockers":["string"]}`;
+Return ONLY valid JSON: {"reply":"string","messages":[{"to":"string","text":"string"}],"actions":[{"task":"string","owner":"string","due":"string"}],"decisions":["string"],"blockers":["string"],"reminders":[{"to":"string","text":"string","at":"YYYY-MM-DDTHH:MM"}]}`;
 
 function normAssist(p: any) {
   const nm = (x: unknown) => clip(x, 30).replace(/^@/, "").replace(/[^\p{L}\p{N}_-]/gu, "");
   return {
     reply: clip(p?.reply, 900),
+    reminders: (Array.isArray(p?.reminders) ? p.reminders : []).slice(0, 8).map((r: any) => ({ to: nm(r?.to), text: clip(r?.text, 200), at: clip(r?.at, 20) })).filter((r: any) => r.text && /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(r.at)),
     decisions: list(p?.decisions, 4, 160),
     blockers: list(p?.blockers, 4, 160),
     messages: (Array.isArray(p?.messages) ? p.messages : []).slice(0, 4).map((m: any) => ({ to: nm(m?.to), text: clip(m?.text, 280) })).filter((m: any) => m.to && m.text),
@@ -193,7 +195,7 @@ Deno.serve(async (req) => {
   if (!key) { console.error("key lookup failed:", lastKeyErr); return json({ ok: false, error: "ai not configured", why: lastKeyErr }, 500, origin); }
 
   const user = assist
-    ? `FROM: ${clip(body?.from, 30) || "Someone"}\nPEOPLE: ${JSON.stringify(list(body?.people, 20, 30))}\n\nNOTES:\n${String(body?.notes ?? "").slice(0, 5000) || "None"}\n\nPLAN:\n${String(body?.plan ?? "").slice(0, 2500) || "None"}\n\nSKETCH:\n${String(body?.sketch ?? "").slice(0, 1500) || "None"}\n\nCALL TRANSCRIPT:\n${String(body?.transcript ?? "").slice(-5000) || "None (captions were not on)"}\n\nRECENT CHAT:\n${String(body?.chat ?? "").slice(-1800) || "None"}\n\nQUESTION:\n${question}`
+    ? `NOW (asker's local time): ${clip(body?.now, 40) || "unknown"}\nFROM: ${clip(body?.from, 30) || "Someone"}\nPEOPLE: ${JSON.stringify(list(body?.people, 20, 30))}\n\nNOTES:\n${String(body?.notes ?? "").slice(0, 5000) || "None"}\n\nPLAN:\n${String(body?.plan ?? "").slice(0, 2500) || "None"}\n\nSKETCH:\n${String(body?.sketch ?? "").slice(0, 1500) || "None"}\n\nCALL TRANSCRIPT:\n${String(body?.transcript ?? "").slice(-5000) || "None (captions were not on)"}\n\nRECENT CHAT:\n${String(body?.chat ?? "").slice(-1800) || "None"}\n\nQUESTION:\n${question}`
     : summary
     ? `CALL CAPTIONS:\n${transcript}`
     : refine
@@ -211,7 +213,7 @@ Deno.serve(async (req) => {
         body: JSON.stringify({
           model,
           temperature: refine ? 0.2 : 0.25,
-          max_tokens: assist ? 900 : summary ? 900 : 1500,
+          max_tokens: assist ? 1100 : summary ? 900 : 1500,
           response_format: { type: "json_object" },
           messages: [{ role: "system", content: assist ? ASSIST_SYSTEM : summary ? SUMMARY_SYSTEM : refine ? REFINE_SYSTEM : PLAN_SYSTEM }, { role: "user", content: user }],
         }),

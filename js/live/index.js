@@ -10,7 +10,8 @@ import {createUI} from './ui.js';
 import {cleanPeer} from './validate.js';
 import {createChat} from './chat.js';
 import {createHistory,cleanMsg} from './history.js';
-import {createAssistant} from './assistant.js';
+import {createAssistant,ASK_RE} from './assistant.js';
+import {createInbox} from './inbox.js';
 import {toBase64} from '../voice/stt.js';
 
 const AQ=window.AQ,Y=window.Y;
@@ -44,6 +45,8 @@ function connect(room,isHost){
   const st=AQ.state();
   const key=AQ.rid(10),color=AQ.colorFor(key);
   const name=clip((st.me&&st.me.name)||('Guest '+key.slice(0,3)),24);
+  // signed-in people are recorded as members of the room so teammates can leave them mentions and reminders
+  try{const sb0=AQ.sb();if(sb0&&st.me)sb0.rpc('morrow_join_room',{p_room:room,p_name:name}).then(()=>{},()=>{})}catch{}
   const doc=new Y.Doc(),ytext=doc.getText('notes'),yobjs=doc.getMap('objs'),ymeta=doc.getMap('meta');
   const ta=AQ.$('#notes'),ti=AQ.$('#title');
   const mode=!isHost&&(st.cur&&(st.cur.liveMode==='view'||st.cur.liveMode==='comment'))?st.cur.liveMode:'edit';
@@ -243,6 +246,19 @@ function selfWho(){return {name:S.name,color:S.color}}
 const firstName=n=>String(n||'').trim().split(/\s+/)[0].toLowerCase();
 const mentionsMe=t=>{const f=firstName(S&&S.name);return !!f&&new RegExp('@'+f.replace(/[^\p{L}\p{N}_-]/gu,'')+'(?![\\p{L}\\p{N}_-])','iu').test(t)};
 function notifyMention(who,text){if(mentionsMe(text)){if(AQ.sound)AQ.sound('mention');AQ.toast(who+' mentioned you in the chat')}}
+function rpcNotify(to,kind,text,due){
+  const st=AQ.state(),sb=AQ.sb&&AQ.sb();
+  if(!sb||!st.me||!S)return false;
+  try{sb.rpc('morrow_notify',{p_room:S.room,p_to:to,p_kind:kind,p_text:String(text).slice(0,280),p_due:due||new Date().toISOString(),p_by:S.name}).then(()=>{},()=>{})}catch{return false}
+  return true;
+}
+function notifyOffline(to,text){rpcNotify(to,'mention',S.name+': '+text)}
+function setReminder(to,text,at){
+  if(!AQ.state().me){AQ.toast('Sign in to use reminders.');return false}
+  const d=new Date(at);if(isNaN(d)||d.getTime()<Date.now()-60000)return false;
+  const me1=firstName(S&&S.name),who=firstName(to);
+  return rpcNotify(!who||who===me1?'':to,'reminder',text,d.toISOString());
+}
 let assistant=null;
 const recentMsgs=[];
 function noteRecent(n,t){recentMsgs.push(n+': '+String(t).slice(0,300));while(recentMsgs.length>14)recentMsgs.shift()}
@@ -251,6 +267,10 @@ function sendText(t){
   const m={id:AQ.rid(10),at:Date.now(),u:uid,n:S.name,c:S.color,t};
   S.send('chat',{id:m.id,at:m.at,u:uid,t});chat.addText(selfWho(),t,true,{id:m.id,at:m.at});S.hist.add(m);
   noteRecent(S.name,t);
+  if(!ASK_RE.test(t)){ // @names who are not here right now get it in their inbox
+    const here=(S.peerNames||[]).map(x=>firstName(x)),seen=new Set();
+    (t.match(/@[\p{L}\p{N}_-]+/gu)||[]).forEach(x=>{const n=x.slice(1).toLowerCase();if(seen.has(n)||here.includes(n)||n===firstName(S.name))return;seen.add(n);notifyOffline(x.slice(1),t)});
+  }
   if(assistant&&assistant.isAsk(t))assistant.ask(t);
 }
 async function sendVoice(blob,ms){
@@ -281,7 +301,8 @@ function copyLink(m){
 }
 
 function boot(){
-  assistant=createAssistant(AQ,{post:t=>{noteRecent('Morrow AI',t);if(AQ.hooks.liveSummary)AQ.hooks.liveSummary(t)},people:()=>(S&&S.peerNames||[]).filter(n=>n!==(S&&S.name)),myName:()=>S?S.name:'Someone',canEdit:()=>!S||S.mode==='edit',recent:()=>recentMsgs.join('\n')});
+  assistant=createAssistant(AQ,{post:t=>{noteRecent('Morrow AI',t);if(AQ.hooks.liveSummary)AQ.hooks.liveSummary(t)},people:()=>(S&&S.peerNames||[]).filter(n=>n!==(S&&S.name)),myName:()=>S?S.name:'Someone',canEdit:()=>!S||S.mode==='edit',recent:()=>recentMsgs.join('\n'),remind:setReminder,notify:notifyOffline});
+  createInbox(AQ);
   chat=createChat(AQ,{sendText,sendVoice,myName:()=>S?S.name:'',uid:()=>uid,fetchAudio:id=>S.hist.fetchAudio(id)});
   ui=createUI(AQ,{session:()=>S,count,link:m=>S?link(S.room,m):'',start,leave:()=>leave(true),copy:copyLink});
   AQ.hooks.liveApi={session:()=>S,count,link:m=>S?link(S.room,m):'',start,leave:()=>leave(true),copy:copyLink};
