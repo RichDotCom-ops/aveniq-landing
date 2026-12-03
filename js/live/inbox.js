@@ -6,7 +6,7 @@ export function createInbox(AQ){
   function card(r){
     const c=el('div','inb '+r.kind);
     const h=el('b','',r.kind==='reminder'?'Reminder':(r.by_name?r.by_name+' mentioned you':'You were mentioned'));
-    const p=el('p','',r.text);const x=el('button','ib','\u00d7');x.setAttribute('aria-label','Dismiss');
+    const p=el('p','',r.text);const x=el('button','ib');x.innerHTML='<svg class="i"><use href="#i-close"/></svg>';x.setAttribute('aria-label','Dismiss');
     x.onclick=()=>c.remove();c.append(h,p,x);host().prepend(c);
     while(box.children.length>4)box.lastChild.remove();
     if(AQ.sound)AQ.sound('mention');

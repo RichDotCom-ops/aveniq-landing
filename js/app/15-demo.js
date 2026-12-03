@@ -5,7 +5,7 @@ function demoOn(){return !me&&view==='app'}
 function demoSync(){
   var on=demoOn();document.body.classList.toggle('demo',on);
   var b=$('#demo-bar');if(b)b.hidden=!on;
-  var s=$('#save');if(s)s.textContent=on?'Sign up to save':'Save';
+  var s=$('#save');if(s){var sp=s.querySelector('span');if(sp)sp.textContent=on?'Sign up to save':'Save'}
 }
 function demoSeed(){
   if(me||(cur&&(cur.notes||'').trim()))return;

@@ -65,7 +65,7 @@ function end(done){running=false;if(els.root)els.root.hidden=true;document.body.
 var fab,menu,bubble;
 function hideBubble(){if(bubble)bubble.hidden=true}
 function buildHelp(){
-  fab=document.createElement('button');fab.className='helpfab';fab.id='helpfab';fab.setAttribute('aria-label','Help');fab.textContent='?';fab.hidden=true;
+  fab=document.createElement('button');fab.className='helpfab';fab.id='helpfab';fab.setAttribute('aria-label','Help');fab.innerHTML='<svg class="i" style="width:22px;height:22px"><use href="#i-help"/></svg>';fab.hidden=true;
   menu=document.createElement('div');menu.className='helpmenu';menu.hidden=true;
   menu.innerHTML='<button data-h="tour">Take the quick tour</button><button data-feedback class="hfb">Send feedback or report a bug</button><div class="hk"><b>Shortcuts</b><span><kbd>Ctrl/Cmd</kbd>+<kbd>Enter</kbd> Organize</span><span><kbd>1</kbd>-<kbd>6</kbd> Pen, box, circle, arrow, sticky, eraser</span><span><kbd>F</kbd> Fullscreen sketch</span><span><kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd> Zoom</span><span><kbd>@morrow</kbd> in chat: ask, assign, remind</span></div><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><p>Morrow is in beta. Things may change.</p>';
   bubble=document.createElement('div');bubble.className='helpbubble';bubble.hidden=true;bubble.innerHTML='<b>Need a hand?</b> I can show you around.<button class="btn sm">Show me</button>';

@@ -71,3 +71,16 @@
   .tbar .btn span:not(.badge){font-size:13px}
   #tabbar button{font-size:11px}
 }
+
+/* icons everywhere + a calmer plan */
+.ib .i,.helpfab .i{width:20px;height:20px}
+.ps h4{display:flex;align-items:center;gap:8px}.ps h4 .i{width:18px;height:18px}
+.ps.d h4 .i{color:var(--g)}.ps.a h4 .i{color:#2563eb}.ps.b h4 .i{color:#d97706}
+.ps h4::before{display:none!important}
+.assign{display:inline-flex;align-items:center;gap:4px}.assign .i{width:13px;height:13px}
+#plan input[type=checkbox],.cmp input[type=checkbox]{appearance:none;-webkit-appearance:none;width:20px;height:20px;border:1.8px solid var(--line2,#b9c7bd);border-radius:7px;background:var(--card);display:inline-grid;place-content:center;cursor:pointer;vertical-align:middle;transition:background .15s,border-color .15s}
+#plan input[type=checkbox]::after,.cmp input[type=checkbox]::after{content:"";width:10px;height:6px;border:2.4px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) scale(0);transform-origin:center;margin-top:-2px;transition:transform .12s}
+#plan input[type=checkbox]:checked,.cmp input[type=checkbox]:checked{background:var(--g);border-color:var(--g)}
+#plan input[type=checkbox]:checked::after,.cmp input[type=checkbox]:checked::after{transform:rotate(-45deg) scale(1)}
+#plan input[type=checkbox]:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+.tb .i{width:18px;height:18px}

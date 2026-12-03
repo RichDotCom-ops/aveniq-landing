@@ -78,8 +78,8 @@ function chips(x){
   var meta=(x.due?'<span class="meta">· due '+esc(x.due)+'</span>':'')+(x.priority?'<span class="meta">· '+esc(x.priority)+'</span>':'');
   return o+s+w+meta;
 }
-function assignBtn(x,i,sec){return'<button class="assign" data-assign="'+sec+':'+i+'">+ assign</button>'}
-function sec(title,c,l){return'<div class="ps '+c+'"><h4>'+title+'</h4>'+(l?'<ul>'+l+'</ul>':'<p class="empty">Nothing here.</p>')+'</div>'}
+function assignBtn(x,i,sec){return'<button class="assign" data-assign="'+sec+':'+i+'">'+ic('plus')+' Assign</button>'}
+function sec(title,c,l){var I={d:'checkc',a:'list',b:'flag'}[c]||'list';return'<div class="ps '+c+'"><h4>'+ic(I)+title+'</h4>'+(l?'<ul>'+l+'</ul>':'<p class="empty">Nothing here.</p>')+'</div>'}
 function html(P,ro){
   P=sanitizePlan(P)||{d:[],a:[],b:[],f:[],skip:0,sum:''};
   function row(x,i,sec){return'<li><label><input type="checkbox" data-i="'+i+'" data-sec="'+sec+'"'+(x.done?' checked':'')+(ro?' disabled':'')+'> <span class="'+(x.done?'dn':'')+'">'+esc(x.t)+'</span></label>'+chips(x)+(ro?'':assignBtn(x,i,sec))+'</li>'}

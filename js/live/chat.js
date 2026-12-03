@@ -7,7 +7,7 @@ export function createChat(AQ,api){
   if(!btn)return {setActive(){},reset(){},addText(){},addVoice(){},setHistory(){},addEvent(){}};
   const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
   const box=el('div','');box.id='chat';box.hidden=true;
-  const head=el('div','chat-h'),close=el('button','ib','×');close.setAttribute('aria-label','Close chat');
+  const head=el('div','chat-h'),close=el('button','ib');close.innerHTML='<svg class="i"><use href="#i-close"/></svg>';close.setAttribute('aria-label','Close chat');
   const tabC=el('button','tab on','Chat'),tabA=el('button','tab','Activity');head.append(tabC,tabA,close);
   const list=el('div','chat-l');list.setAttribute('aria-live','polite');
   const act=el('div','chat-l act');act.hidden=true;
