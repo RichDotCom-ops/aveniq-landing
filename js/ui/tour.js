@@ -1,7 +1,7 @@
 "use strict";
 /* Guided tour with a moving helper cursor, plus a floating help menu. */
 (function(){
-var KEY='aq_tour_done',running=false,idx=0,steps=[],els={},idleT=0,nudged=false;
+var KEY='aq_tour_done2',running=false,idx=0,steps=[],els={},idleT=0,nudged=false;
 function seen(){try{return localStorage.getItem(KEY)==='1'}catch(e){return false}}
 function mark(){try{localStorage.setItem(KEY,'1')}catch(e){}}
 function vis(sel){var l=sel.split('|');for(var i=0;i<l.length;i++){var e=document.querySelector(l[i]);if(e){var r=e.getBoundingClientRect();if(r.width>4&&r.height>4&&e.offsetParent!==null)return e}}return null}
@@ -12,7 +12,12 @@ var ALL=[
  {s:'#zs|.z[data-z=sketch]',t:'Sketch your idea',d:'Draw shapes, sticky notes and arrows. Pinch or scroll to zoom.',tab:'sketch'},
  {s:'#org|#org2',t:'Organize Plan',d:'One tap turns notes and sketches into decisions, actions with owners, and blockers.',tab:'plan'},
  {s:'#plan',t:'Your plan appears here',d:'Tick actions off as you finish them. It updates whenever you organize again.',tab:'plan'},
- {s:'#live',t:'Work together live',d:'Start a live session and share the link. You will see each other type and draw.',tab:'notes'},
+ {s:'#live',t:'Work together live',d:'Start a live session and share the link. You will see each other type and draw. Close the tab and come back: the same session resumes, even on another device.',tab:'notes',opt:1},
+ {s:'#share-btn',t:'Share with the right access',d:'Copy a link that lets people edit, only comment, or only view. Export or print from here too.',tab:'notes'},
+ {s:'#call-btn',t:'Talk face to face',d:'Start a call inside the canvas. Turn on CC for live captions, switch between floating, side-by-side and full screen, and tap Summarize to get an AI recap in the chat.',tab:'notes',opt:1},
+ {s:'#chat-btn',t:'Chat with your team',d:'Message everyone in the session. Type @name to mention someone. If they are away, it waits in their inbox. Ask the AI with @morrow, or tap the spark button and just say it.',tab:'notes',opt:1},
+ {s:'#chat-btn',t:'Ask Morrow AI anything',d:'Try: "@morrow what did we decide?", "@morrow tell @Sam to review the plan by Friday", or "@morrow remind me tomorrow at 9". It knows your notes, sketch, plan and call captions, and can add tasks and set reminders.',tab:'notes',opt:1},
+ {s:'#menubar',t:'More in the menus',d:'File has PDF import and export. Insert has Comment on selection, so teammates can reply and @mention each other. Help has this tour and the bug report button.',tab:'notes'},
  {s:'#save',t:'Save it',d:'Save keeps the canvas in your account so you can open it from any device.',tab:'notes'}
 ];
 function build(){
@@ -50,7 +55,7 @@ function start(){
   if(running)return;if(typeof view!=='undefined'&&view!=='app'){if(typeof go==='function')go('app','draft')}
   build();hideBubble();
   setTimeout(function(){
-    steps=ALL.filter(function(s){return s.s==='#live'?!!vis(s.s):true});
+    steps=ALL.filter(function(s){return s.opt?!!vis(s.s):true});
     if(!steps.length)return;running=true;idx=0;els.root.hidden=false;document.body.classList.add('touring');
     els.cur.style.transform='translate('+innerWidth/2+'px,'+(innerHeight+40)+'px)';show(0)
   },350);
@@ -62,7 +67,7 @@ function hideBubble(){if(bubble)bubble.hidden=true}
 function buildHelp(){
   fab=document.createElement('button');fab.className='helpfab';fab.id='helpfab';fab.setAttribute('aria-label','Help');fab.textContent='?';fab.hidden=true;
   menu=document.createElement('div');menu.className='helpmenu';menu.hidden=true;
-  menu.innerHTML='<button data-h="tour">Take the quick tour</button><button data-feedback class="hfb">Send feedback or report a bug</button><div class="hk"><b>Shortcuts</b><span><kbd>Ctrl/Cmd</kbd>+<kbd>Enter</kbd> Organize</span><span><kbd>1</kbd>-<kbd>6</kbd> Pen, box, circle, arrow, sticky, eraser</span><span><kbd>F</kbd> Fullscreen sketch</span><span><kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd> Zoom</span></div><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><p>Morrow is in beta. Things may change.</p>';
+  menu.innerHTML='<button data-h="tour">Take the quick tour</button><button data-feedback class="hfb">Send feedback or report a bug</button><div class="hk"><b>Shortcuts</b><span><kbd>Ctrl/Cmd</kbd>+<kbd>Enter</kbd> Organize</span><span><kbd>1</kbd>-<kbd>6</kbd> Pen, box, circle, arrow, sticky, eraser</span><span><kbd>F</kbd> Fullscreen sketch</span><span><kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd> Zoom</span><span><kbd>@morrow</kbd> in chat: ask, assign, remind</span></div><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><p>Morrow is in beta. Things may change.</p>';
   bubble=document.createElement('div');bubble.className='helpbubble';bubble.hidden=true;bubble.innerHTML='<b>Need a hand?</b> I can show you around.<button class="btn sm">Show me</button>';
   document.body.appendChild(fab);document.body.appendChild(menu);document.body.appendChild(bubble);
   fab.onclick=function(){menu.hidden=!menu.hidden;hideBubble()};
