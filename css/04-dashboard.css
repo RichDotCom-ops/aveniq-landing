@@ -1,0 +1,29 @@
+.chip{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:99px;padding:8px 14px;font:600 13px Inter,sans-serif;cursor:pointer;min-height:36px}
+.chip:hover{border-color:var(--g)}
+.mic-live{font-size:12px;color:var(--r);font-weight:600;margin-left:4px}
+#cv-zoom{display:flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:8px;padding:2px;background:var(--soft)}
+#cv-zoom button{border:0;background:transparent;color:var(--mut);font:700 12px Inter;padding:6px 9px;border-radius:6px;cursor:pointer;min-height:30px}
+#cv-zoom .pct{font:700 12px Inter;color:var(--ink);padding:0 6px;min-width:44px;text-align:center}
+#cv-size{display:flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:8px;padding:2px;background:var(--soft)}
+#cv-size button{border:0;background:transparent;color:var(--mut);font:700 12px Inter;padding:6px 9px;border-radius:6px;cursor:pointer;min-height:30px}
+#cv-size button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.z.fs{position:fixed;inset:0;z-index:45;border-radius:0;border:0;background:var(--card);display:flex;flex-direction:column;height:100dvh;width:100vw;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.z.fs .bw{flex:1;min-height:0}
+body.fs-open{overflow:hidden}
+#presence{position:fixed;top:calc(70px + env(safe-area-inset-top,0px));right:16px;z-index:35;display:flex;align-items:center;gap:8px;pointer-events:none}
+#presence .stack{display:flex;flex-direction:row-reverse;pointer-events:auto}
+#presence .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 12px "Plus Jakarta Sans";text-transform:uppercase;letter-spacing:.5px;border:2px solid var(--card);box-shadow:0 2px 8px rgba(0,0,0,.18);margin-left:-8px;position:relative;transition:transform .15s}
+#presence .av:first-child{margin-left:0}
+#presence .av:hover{transform:translateY(-2px);z-index:2}
+#presence .av .dot{position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:var(--g2);border:2px solid var(--card)}
+#presence .av.me .dot{background:var(--g)}
+#presence .av .tip{position:absolute;top:calc(100% + 6px);right:0;background:#0f1f14;color:#fff;font:600 12px Inter;padding:5px 9px;border-radius:7px;white-space:nowrap;opacity:0;transform:translateY(-4px);transition:.15s;pointer-events:none;box-shadow:0 6px 16px rgba(0,0,0,.2)}
+#presence .av:hover .tip{opacity:1;transform:none}
+#presence .av.more{background:var(--soft);color:var(--ink);border-color:var(--line);font-weight:800;font-size:11px}
+#presence .alone{font:600 12px Inter;color:var(--mut);background:var(--card);border:1px solid var(--line);padding:6px 10px;border-radius:99px;display:flex;gap:6px;align-items:center;pointer-events:auto}
+#presence .alone .pulse{width:8px;height:8px;border-radius:50%;background:var(--g2);animation:pulse 1.6s infinite}
+
+/* =========================================================
+   SIMPLIFIED LANDING
+   ========================================================= */
+.land{position:relative;overflow:hidden}

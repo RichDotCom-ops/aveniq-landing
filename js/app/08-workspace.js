@@ -1,0 +1,19 @@
+"use strict";
+/* ---------- workspace ---------- */
+function blank(){return{id:null,title:'',notes:'',objs:[],plan:null}}
+function save(){cur.title=$('#title').value;cur.notes=$('#notes').value;cur.objs=objs;cur.upd=Date.now();sv('aq_draft',cur);tplShow()}
+function persist(){save();clearTimeout(persistT);if(me&&sb&&(cur.id||saving)){if(saving)pend=1;else queue()}if(H.changed)H.changed()}
+function changed(){persist();auto()}
+function auto(){if(!autoOn||view!=='app')return;clearTimeout(autoT);autoT=setTimeout(function(){organize(1)},2500)}
+function fill(){$('#title').value=cur.title||'';$('#notes').value=cur.notes||'';objs=cur.objs=cur.objs||[];cur.plan=sanitizePlan(cur.plan);rp();save();setStatus(cur.id&&me?'Saved':'');setTimeout(fit,30)}
+function openApp(arg){
+  if(arg==='new'||!arg){cur=blank();fill();return}
+  if(arg==='keep'||arg==='draft'){fill();return}
+  var c=dcache().filter(function(x){return x.id===arg})[0];if(c){cur=row2doc(c);fill();return}
+  if(!sb||!me){go('dash');return}
+  cur=blank();fill();setStatus('Loading…');
+  sb.from(T).select('*').eq('id',arg).single().then(function(r){if(r.error){if(H.vaultGet){H.vaultGet(arg).then(function(row){if(!row){toast('Could not open that canvas');go('dash');return}cur=row2doc(row);cur.vault=1;fill()},function(){toast('Could not open that canvas');go('dash')});return}toast('Could not open that canvas');go('dash');return}cur=row2doc(r.data);fill()});
+}
+function setTab(t){if(isFs)exitFs();tab=t;$$('.z').forEach(function(z){z.classList.toggle('act',z.dataset.z===t)});$$('#tabbar [data-tab]').forEach(function(b){b.classList.toggle('on',b.dataset.tab===t)});if(t==='sketch')setTimeout(fit,30)}
+$('#back').onclick=function(){requestAnimationFrame(function(){go(me?'dash':'landing')})};
+$('#save').onclick=function(){if(!me){cur.pending=1;save();toast('Log in to save this canvas');go('auth','signup');return}toast('Saved');saveDoc()};

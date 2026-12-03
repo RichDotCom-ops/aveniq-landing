@@ -1,0 +1,22 @@
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.live-on{background:var(--g)!important;color:#fff!important;border-color:var(--g)!important}
+.live-on .i{animation:pulse 1.6s infinite}
+.lpop{position:fixed;z-index:90;width:min(320px,calc(100vw - 16px));background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.18);padding:14px}
+.lpop h4{margin:0 0 6px}.lpop p{margin:0 0 10px;color:var(--mut);font-size:14px}.lpop .in{margin-bottom:10px;font-size:13px}.lpop .note{margin:10px 0 0}
+#notes[readonly],#title[readonly]{opacity:.7}
+@media(max-width:600px){#live-t{display:none}}
+
+#chat-btn{position:relative}.badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--r);color:#fff;font:700 11px/18px Inter,sans-serif;text-align:center}
+#chat{position:fixed;right:12px;bottom:12px;z-index:85;width:min(360px,calc(100vw - 24px));height:min(480px,70dvh);display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 40px rgba(0,0,0,.2);overflow:hidden}
+#chat[hidden]{display:none}.chat-h{display:flex;justify-content:space-between;align-items:center;padding:8px 8px 8px 14px;border-bottom:1px solid var(--line)}
+.chat-l{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:10px}.msg{max-width:88%;align-self:flex-start}.msg.mine{align-self:flex-end;text-align:right}
+.msg .who{font:700 11px "Plus Jakarta Sans";display:block;margin-bottom:2px}.msg .body{background:var(--soft);border-radius:12px;padding:8px 11px;font-size:14px;word-break:break-word;text-align:left}.msg.mine .body{background:color-mix(in srgb,var(--g2) 18%,var(--card))}
+.msg audio{width:210px;max-width:100%;height:34px}.msg small{color:var(--mut);margin-left:6px}.msg .tx{margin:6px 0 0;font-size:13px;color:var(--ink)}.msg .tx:empty{display:none}.msg .body .tb{margin-left:6px;padding:3px 8px;font-size:12px}
+.chat-r{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)}.chat-r .in{flex:1;font-size:16px}.tb.rec{background:var(--r)!important;color:#fff!important;border-color:var(--r)!important;animation:pulse 1.2s infinite}
+@media(max-width:900px){#chat{bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
+
+#chat .tab{border:0;background:none;color:var(--mut);font:700 13px 'Plus Jakarta Sans',sans-serif;padding:6px 10px;border-radius:8px;cursor:pointer}#chat .tab.on{background:var(--soft);color:var(--ink)}#chat .chat-h{justify-content:flex-start;gap:4px}#chat .chat-h .ib{margin-left:auto}
+.msg .who time,.ev time{font-weight:500;color:var(--mut);font-size:11px;margin-left:6px}.ev{display:flex;align-items:center;gap:8px;font-size:13px}.ev i{width:8px;height:8px;border-radius:50%;flex:none}.ev time{margin-left:auto}
+
+/* ---- landing (your design), scoped so it can't affect the app ---- */

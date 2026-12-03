@@ -3,7 +3,7 @@ const AQ=window.AQ;
 function init(){
   const app=document.getElementById('v-app'),ws=app&&app.querySelector('.ws');
   if(!ws||ws.dataset.rail)return;ws.dataset.rail='1';
-  const shell=document.createElement('div');shell.className='shell';
+  const shell=document.createElement('div');shell.className='wsshell';
   const rail=document.createElement('nav');rail.className='rail';rail.setAttribute('aria-label','Workspace sections');
   ws.parentNode.insertBefore(shell,ws);shell.append(rail,ws);
   const NS='http://www.w3.org/2000/svg';

@@ -1,0 +1,42 @@
+.closing{
+  position:relative;z-index:1;
+  max-width:1000px;margin:0 auto;padding:0 20px 80px;
+}
+.closing .inner{
+  background:linear-gradient(135deg,color-mix(in srgb,var(--g) 10%,var(--card)),var(--card));
+  border:1px solid var(--line);border-radius:22px;
+  padding:48px 32px;text-align:center;
+}
+.closing h2{font-size:clamp(28px,3.6vw,40px);letter-spacing:-1px;margin:0 0 10px}
+.closing p{color:var(--mut);font-size:16px;margin:0 0 24px}
+.closing .cta{justify-content:center}
+
+@media(max-width:900px){
+  .hero{padding:56px 18px 36px}
+  .hero h1{letter-spacing:-1.5px}
+  .steps{grid-template-columns:1fr;padding:8px 18px 56px}
+  .closing{padding:0 18px 56px}
+  .closing .inner{padding:36px 22px}
+  .hero .cta .btn{flex:1 1 auto}
+  #presence{top:calc(64px + env(safe-area-inset-top,0px));right:10px}
+  #presence .av{width:30px;height:30px;font-size:11px;margin-left:-7px}
+  .ws{grid-template-columns:1fr;height:auto}
+  .z{min-height:380px}
+  .hb{height:56px}
+  #v-app.on{display:flex;flex-direction:column;height:calc(100dvh - 56px)}
+  #v-app .wrap{display:flex;flex-direction:column;flex:1;min-height:0;padding:10px 12px 8px;width:100%}
+  .ws{flex:1;min-height:0;height:auto;display:block}
+  .z{display:none;height:100%;min-height:0}
+  .z.act{display:flex}
+  .z.fs{display:flex;height:100dvh}
+  #tabbar{display:grid;grid-template-columns:1fr 1fr 1.25fr 1fr;gap:6px;padding:8px 10px;border-top:1px solid var(--line);background:var(--bg)}
+  #tabbar button{border:0;background:transparent;color:var(--mut);font:600 12px "Plus Jakarta Sans",sans-serif;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;cursor:pointer}
+  #tabbar button span{font-size:21px;line-height:1}
+  #tabbar button.on{color:var(--g);background:var(--soft)}
+  #tabbar .go{background:var(--g);color:#fff}
+  #zs .zh{order:2;border-bottom:0;border-top:1px solid var(--line);overflow-x:auto;flex-wrap:nowrap;padding:8px;gap:6px}
+  #zs .bw{order:1}
+  .tb{min-height:44px;min-width:44px;font-size:18px;flex:none}
+  #notes,.ask,.in,.ti{font-size:16px}
+  .st{display:none}
+}

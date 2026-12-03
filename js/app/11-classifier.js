@@ -1,0 +1,79 @@
+"use strict";
+/* ---------- classifier ---------- */
+var KD=/\b(decid(?:ed|e)?|decision|agreed?|approved?|confirmed?|going with|settled|signed off)\b/i,
+    KB=/\b(block(?:ed|er)?|stuck|waiting on|delay(?:ed)?|depends on|risk|risks|concern|concerns|objection|objections|outage|failing|broken|no access|missing)\b/i,
+    KA=/\b(todo|to-do|action|actions|action item|need to|needs to|should|must|have to|follow up|assign(?:ed)?|owner)\b/i,
+    VB=/^(build|fix|send|review|call|update|create|write|schedule|prepare|add|set up|finish|ship|launch|test|deploy|check|email|plan|design|draft|book|share|ask|talk|meet|make|move|clean|remove|merge|publish|submit|confirm|research|migrate|document|investigate)\b/i,
+    PF=/^\s*(decisions?|decided|actions?|action items?|todo|todos|tasks?|blockers?|blocked|risks?|concerns?|objections?)\s*[:\-–]\s*(.+)/i;
+function tidy(r,act){r=toStr(r).replace(/\b(um+|uh+|you know|basically|actually|i guess|kind of|sort of)\b,?\s*/gi,'').replace(/\s+/g,' ').trim();if(act)r=r.replace(/^(?:(?:ok|okay|so|and|also|then|but),?\s+)*(?:(?:we|i|you|someone|they)\s+)?(?:(?:need|needs|have|has|got|gotta|should|must|will)\s+(?:to\s+)?|let['’]?s\s+)/i,'');r=r.replace(/[.!\s]+$/,'');return r.charAt(0).toUpperCase()+r.slice(1)}
+function cls(r){if(KD.test(r))return'd';if(KB.test(r))return'b';if(KA.test(r)||VB.test(tidy(r,1))||/@\w/.test(r))return'a';return null}
+function organizeLocal(shapes,flows,old){
+  var P={d:[],a:[],b:[],f:flows,skip:0},seen={},used={},lines=$('#notes').value.replace(/([.!?])\s+/g,'$1\n').replace(/;\s+/g,'\n').split('\n');
+  function add(raw,tag){
+    var r=toStr(raw).replace(/^\s*(?:[-*•]|\d+[.)]|\[[ xX]?\]|☐)\s*/,'').trim();
+    if(r.length<3||/^(decisions?|actions?|todos?|tasks?|blockers?|risks?|concerns?|objections?)\s*[:\-–]?\s*$/i.test(r))return;
+    var m=r.match(PF),ty;if(m){var k=m[1].toLowerCase();if(/^decision/.test(k)||k==='decided')ty='d';else if(/^block|^risk|^concern|^objection/.test(k))ty='b';else ty='a';r=m[2]}else ty=cls(r);
+    if(!ty){if(!tag){P.skip++;return}ty='a'}
+    var o=r.match(/@\w+/g)||[];var t=tidy(r.replace(/@\w+/g,''),ty==='a')||r;
+    var key=ty+t.toLowerCase();if(seen[key])return;seen[key]=1;
+    var s=tag?[toStr(tag)]:shapes.filter(function(x){var l=toStr(x.l).toLowerCase().replace(/[^\w\s]/g,'').trim();return l.length>2&&t.toLowerCase().indexOf(l)>-1}).map(function(x){used[x.l]=1;return toStr(x.l)});
+    P[ty].push({t:t,o:o.map(function(v){return v.replace(/^@/,'')}),s:s,done:ty==='a'&&!!old[t.toLowerCase()]});
+  }
+  lines.forEach(function(l){add(l)});shapes.forEach(function(x){if(!used[x.l]&&!x.tpl)add(x.l,x.l)});return sanitizePlan(P);
+}
+var organizing=false;
+function organize(q,noai){
+  var raw=$('#notes').value.trim(),shapes=objs.filter(function(o){return o&&o.l&&o.t!=='pen'&&o.t!=='arrow'});
+  if(!raw&&!shapes.length){if(!q)toast('Add some notes or shapes first');return Promise.resolve()}
+  var old={};(cur.plan?cur.plan.a:[]).forEach(function(x){if(x&&x.t)old[toStr(x.t).toLowerCase()]=!!x.done});
+  function at(x,y){var b=null;shapes.forEach(function(s){var z=bb(s);var pad=24/vscale;if(x>=z[0]-pad&&x<=z[2]+pad&&y>=z[1]-pad&&y<=z[3]+pad)b=s});return b}
+  var flows=[];objs.forEach(function(a){if(!a||a.t!=='arrow')return;var p=at(a.x,a.y),z=at(a.x2,a.y2);if(p&&z&&p!==z)flows.push(toStr(p.l)+' → '+toStr(z.l))});
+  cur.plan=organizeLocal(shapes,flows,old);rp();persist();
+  if(!noai)aiUpgrade(raw,shapes,flows,old,q);
+  return Promise.resolve();
+}
+function aiUpgrade(raw,shapes,flows,old,q){
+  if(organizing)return;organizing=true;
+  var btn=$('#org'),snap=$('#notes').value+'|'+objs.length;
+  btn.disabled=true;btn.classList.add('busy');
+  fetch(SB_URL+'/functions/v1/aveniq-ai',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+SB_KEY},body:JSON.stringify({notes:raw.slice(0,6000),labels:shapes.map(function(x){return toStr(x.l)}),flow:flows})})
+  .then(function(r){return r.json()})
+  .then(function(j){if(!j||!j.ok||!j.plan)throw 0;if(snap!==$('#notes').value+'|'+objs.length)return;cur.plan=sanitizePlan(j.plan);rp();persist();if(!q)toast('Plan organized with AI')})
+  .catch(function(){if(!q)toast('AI is busy. Showing the quick plan.')})
+  .then(function(){organizing=false;btn.disabled=false;btn.classList.remove('busy')});
+}
+function item(x){var it=cleanItem(x);return it||{t:'',o:[],s:[],done:false,who:'',due:'',priority:''}}
+function chips(x){
+  var o=(x.o||[]).map(function(v){return'<em>@'+esc(v)+'</em>'}).join('');
+  var s=(x.s||[]).map(function(v){var l=toStr(v);return'<em class="sk">'+ic('pen')+' '+esc(l.toLowerCase()===toStr(x.t).toLowerCase()?'sketch':l)+'</em>'}).join('');
+  var w=x.who&&x.who.toLowerCase()!==(x.o||[]).join(',').toLowerCase()?'<button class="who" data-who="'+esc(x.who)+'">@'+esc(x.who)+'</button>':'';
+  var meta=(x.due?'<span class="meta">· due '+esc(x.due)+'</span>':'')+(x.priority?'<span class="meta">· '+esc(x.priority)+'</span>':'');
+  return o+s+w+meta;
+}
+function assignBtn(x,i,sec){return'<button class="assign" data-assign="'+sec+':'+i+'">+ assign</button>'}
+function sec(title,c,l){return'<div class="ps '+c+'"><h4>'+title+'</h4>'+(l?'<ul>'+l+'</ul>':'<p class="empty">Nothing here.</p>')+'</div>'}
+function html(P,ro){
+  P=sanitizePlan(P)||{d:[],a:[],b:[],f:[],skip:0,sum:''};
+  function row(x,i,sec){return'<li><label><input type="checkbox" data-i="'+i+'" data-sec="'+sec+'"'+(x.done?' checked':'')+(ro?' disabled':'')+'> <span class="'+(x.done?'dn':'')+'">'+esc(x.t)+'</span></label>'+chips(x)+(ro?'':assignBtn(x,i,sec))+'</li>'}
+  return (P.sum?'<p class="sum">'+esc(P.sum)+'</p>':'')
+    +sec('Decisions made','d',P.d.map(function(x,i){return row(x,i,'d')}).join(''))
+    +sec('Action items','a',P.a.map(function(x,i){return row(x,i,'a')}).join(''))
+    +sec('Blockers','b',P.b.map(function(x,i){return row(x,i,'b')}).join(''))
+    +(P.f.length?sec('Flow from sketch','a',P.f.map(function(f){return'<li>'+esc(f)+'</li>'}).join('')):'')
+    +(P.skip?'<p class="empty">Skipped '+P.skip+' line'+(P.skip>1?'s':'')+' with no task, decision or blocker.</p>':'');
+}
+function rp(){cur.plan=sanitizePlan(cur.plan);$('#plan').innerHTML=cur.plan?html(cur.plan):'<p class="empty">Type or speak notes on the left, sketch in the middle, then hit <b>Organize Plan</b>.</p>'}
+$('#plan').onchange=function(e){var i=e.target.dataset.i,sec=e.target.dataset.sec;if(i==null||!cur.plan)return;var arr=cur.plan[sec];if(!arr||!arr[i])return;arr[i].done=e.target.checked;rp();persist()};
+$('#plan').onclick=function(e){
+  var a=e.target.closest('[data-assign]');
+  if(a){var parts=a.dataset.assign.split(':'),sec=parts[0],idx=+parts[1];var arr=cur.plan&&cur.plan[sec];if(!arr||!arr[idx])return;var current=arr[idx].who||'';var name=window.prompt('Assign this to (name or @handle):',current);if(name==null)return;name=toStr(name).trim().replace(/^@/,'');arr[idx].who=name;rp();persist();toast(name?'Assigned to '+name:'Assignment cleared');return}
+};
+$('#org').onclick=function(){organize()};
+function summary(){
+  var P=cur.plan;if(!P)return'';P=sanitizePlan(P);
+  var L=function(a,f){return a.length?a.map(f):['–']},T=function(x){return x.t+((x.o||[]).length?' ('+x.o.map(function(v){return'@'+v}).join(' ')+')':'')+(x.who?' @'+x.who:'')+(x.due?' (due '+x.due+')':'')},
+      o=[$('#title').value.trim()||'Meeting summary'].concat(P.sum?[P.sum]:[]).concat(['','DECISIONS MADE'],L(P.d,function(x){return'- '+T(x)})).concat(['','ACTION ITEMS'],L(P.a,function(x){return(x.done?'[x] ':'[ ] ')+T(x)})).concat(['','BLOCKERS'],L(P.b,function(x){return'- '+T(x)}));
+  if(P.f.length)o=o.concat(['','FLOW'],P.f.map(function(f){return'- '+f}));return o.join('\n');
+}
+function copy(t,m){function fb(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove();toast(m)}if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){toast(m)},fb);else fb()}
+$('#cs').onclick=function(){if(!cur.plan)organize();copy(summary(),'Summary copied.')};
