@@ -59,3 +59,8 @@
  .dh{padding:22px 18px}.dh-new{width:100%;justify-content:center}.sbox input{width:110px}
 }
 @media(prefers-reduced-motion:reduce){.dorb,.as-core,.as-chip,.as-ring{animation:none}}
+
+.demobar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:10px 14px;border-radius:14px;background:linear-gradient(120deg,#e9f7d8,#f6fbef);border:1px solid #cfe6b8;font-size:13.5px;color:#1c3a24}
+.demobar[hidden]{display:none}.demobar span{flex:1 1 260px}
+body.demo #call-btn,body.demo #chat-btn,body.demo #live,body.demo #share-btn,body.demo #more,body.demo #menubar{display:none!important}
+@media(max-width:900px){.demobar{margin:0 0 8px;font-size:12.5px}}
