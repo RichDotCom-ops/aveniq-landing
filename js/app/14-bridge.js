@@ -8,4 +8,4 @@ window.AQ={hooks:H,toStr:toStr,esc:esc,ic:ic,toast:toast,rid:rid,colorFor:colorF
  newCanvas:function(){cur=blank();fill()},
  cfg:{stt:SB_URL+'/functions/v1/aveniq-stt',key:SB_KEY},setRecording:function(on){recording=on;micUi()},changed:changed,
  rt:function(){return sbA},sb:function(){return sb},
- setPresence:function(list,myId){presenceList=list;myPresenceId=myId;renderPresence()}};
+ setPresence:function(list,myId){var n=presenceList&&presenceList.length||0;presenceList=list;myPresenceId=myId;renderPresence();if(list&&list.length>n&&n>0&&window.AQ.sound)window.AQ.sound('join')}};

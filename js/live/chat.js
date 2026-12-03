@@ -48,7 +48,7 @@ export function createChat(AQ,api){
     list.appendChild(node);
     while(list.children.length>200)list.firstChild.remove();
     list.scrollTop=list.scrollHeight;
-    if(!mine&&!silent&&box.hidden){unread++;badge.textContent=unread;badge.hidden=false;AQ.toast(who.name+': '+preview)}
+    if(!mine&&!silent&&AQ.sound)AQ.sound('msg');if(!mine&&!silent&&box.hidden){unread++;badge.textContent=unread;badge.hidden=false;AQ.toast(who.name+': '+preview)}
   }
   function once(id){if(!id)return true;if(seen.has(id))return false;seen.add(id);return true}
   function addText(who,text,mine,o={}){if(!once(o.id))return;items.push({id:o.id,at:o.at||Date.now()});push(shell(who,mine,textBody(text),o.at),mine,text.slice(0,40),who,o.silent)}

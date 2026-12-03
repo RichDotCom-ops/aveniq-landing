@@ -11,19 +11,20 @@ export function createCall(AQ){
   const me=()=>H.liveMe?H.liveMe():{name:'You',color:'#16803c'};
   function announce(to){raw('cstate',Object.assign({to},state()));ui.buttons(state());ui.setState(myKey(),state())}
   function videoTrack(){return screenTrack||camTrack||null}
+  const joinedSound=new Set();
   function connectTo(who){
     if(peers.has(who.id))return peers.get(who.id);
     names.set(who.id,who);
     const peer=createPeer({
       send:d=>raw('sig',{to:who.id,d}),
-      onStream:s=>ui.setStream(who.id,who.name,who.color,s),
+      onStream:s=>{if(!joinedSound.has(who.id)){joinedSound.add(who.id);if(AQ.sound)AQ.sound('join')}ui.setStream(who.id,who.name,who.color,s)},
       onClose:()=>drop(who.id),
       audio:local&&local.audio,video:videoTrack()
     });
     peers.set(who.id,peer);ui.setStream(who.id,who.name,who.color,new MediaStream());
     return peer;
   }
-  function drop(id){const p=peers.get(id);if(p){p.close();peers.delete(id)}ui.drop(id)}
+  function drop(id){joinedSound.delete(id);if(AQ.sound)AQ.sound('leave');const p=peers.get(id);if(p){p.close();peers.delete(id)}ui.drop(id)}
   function maybeOffer(who){
     if(!inCall||peers.has(who.id))return;
     if(String(myKey())<String(who.id)){const p=connectTo(who);p.offer().catch(()=>drop(who.id));announce(who.id)} // lower key starts, so two people never both offer
