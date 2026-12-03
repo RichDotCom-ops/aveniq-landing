@@ -1,0 +1,73 @@
+/* Phone pass: make the workspace feel like a native app. Loaded after everything else. */
+@media(max-width:700px){
+  :root{--sab:env(safe-area-inset-bottom,0px)}
+  input,select,textarea{font-size:16px!important}            /* stops iOS zooming in on focus */
+
+  /* the workspace owns the screen: no site header, compact chrome */
+  body>header{position:static}
+  body:has(#v-app.on)>header{display:none}
+  #v-app.on{height:100dvh}
+  #v-app .wrap{padding:8px 10px 4px}
+  #presence{top:calc(58px + env(safe-area-inset-top,0px))}
+  .demobar{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;margin:0 0 6px;border-radius:12px}
+  .demobar span{font-size:0;flex:1;min-width:0}.demobar span b{font-size:13px}
+  .demobar .btn{min-height:36px;padding:0 12px;flex:none}
+  body.demo #v-app #save{display:none}                         /* the banner already says sign up */
+
+  /* thumb-sized targets */
+  .btn.sm,.btn.ghost.sm{min-height:42px;padding-left:14px;padding-right:14px}
+  .ib,.tb{min-width:42px;min-height:42px}
+  #plan input[type=checkbox],.cmp input[type=checkbox]{width:22px;height:22px;flex:none}
+  #plan li{padding-top:6px;padding-bottom:6px}
+  #plan .assign{min-height:34px;padding:0 12px}
+  #plan .ps{font-size:15px}
+  #plan .ps li label{align-items:flex-start;gap:10px}
+
+  /* tool strips scroll sideways instead of cutting buttons off */
+  .tbar{flex-wrap:wrap;gap:6px}
+  .tbar .ti{flex:1 1 140px;min-width:0}
+  .tbar>.btn,.tbar>.mw{flex:none}
+  #sk-tools,.sktools,.z[data-z=sketch] .tools{display:flex;overflow-x:auto;scrollbar-width:none;gap:6px;padding:8px;-webkit-overflow-scrolling:touch}
+  .z[data-z=sketch] .tools::-webkit-scrollbar{display:none}
+  .z[data-z=sketch] .tools>*{flex:none}
+
+  /* bottom tab bar: bigger, with the home-indicator gap */
+  #tabbar{padding-bottom:calc(8px + var(--sab));min-height:64px}
+  #tabbar button{min-height:48px;font-size:12px}
+
+  /* help lives in the ... menu on phones, so the floating ? never covers the canvas */
+  body:has(#v-app.on) .helpfab{top:calc(10px + env(safe-area-inset-top,0px));right:10px;bottom:auto;width:38px;height:38px;font-size:17px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+  body:has(#v-app.on) .helpmenu{top:56px;right:10px;bottom:auto}
+  body:has(#v-app.on) .helpbubble{top:56px;right:10px;bottom:auto}
+  #v-app .tbar{padding-right:46px}
+
+  /* chat becomes a bottom sheet */
+  #chat{left:8px;right:8px;width:auto;height:min(62dvh,520px);bottom:calc(72px + var(--sab));border-radius:18px}
+  .chat-r{padding:8px 8px calc(8px + var(--sab)*0)}
+  .chat-r .in{min-height:44px}
+  .chat-r .tb{min-width:44px;min-height:44px}
+  .msg{max-width:92%}
+  .inbox{left:8px;right:8px;max-width:none;bottom:calc(78px + var(--sab))}
+
+  /* comments sheet and menus never exceed the screen */
+  .cmp{max-height:78dvh}
+  .menu{max-width:calc(100vw - 20px)}
+  .menubar{display:none}                                       /* File/Edit/... is replaced by the ... menu and tab bar */
+
+  /* tidy cookie banner */
+  .ckb{left:8px;right:8px;padding:12px 14px;border-radius:14px}
+  .ckb h2{font-size:15px}.ckb p{font-size:12.5px;line-height:1.45;margin-bottom:10px}
+  .ckb button{flex:1 1 0;min-height:42px;padding:8px 10px;font-size:13px}
+
+  /* calls: full width sheet, big controls */
+  #call:not(.m-full){left:8px!important;right:8px!important;width:auto!important}
+  #call .cm,#call button{min-height:44px}
+  #call .call-cc{font-size:15px}
+
+  /* dashboard cards stack neatly */
+  .dgrid,.cards{grid-template-columns:1fr!important}
+}
+@media(max-width:380px){
+  .tbar .btn span:not(.badge){font-size:13px}
+  #tabbar button{font-size:11px}
+}

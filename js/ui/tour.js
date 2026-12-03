@@ -73,6 +73,12 @@ function buildHelp(){
   fab.onclick=function(){menu.hidden=!menu.hidden;hideBubble()};
   menu.querySelector('[data-feedback]').addEventListener('click',function(){menu.hidden=true});menu.querySelector('[data-h=tour]').onclick=function(){menu.hidden=true;start()};
   bubble.querySelector('button').onclick=start;
+  var mm=document.getElementById('menu');
+  if(mm&&!mm.querySelector('.mhelp')){
+    var h1=document.createElement('button');h1.className='mhelp';h1.style.display='none';h1.textContent='Take the quick tour';h1.onclick=function(){mm.classList.remove('on');mm.hidden=true;start()};
+    var h2=document.createElement('button');h2.className='mhelp';h2.style.display='none';h2.setAttribute('data-feedback','');h2.textContent='Send feedback or report a bug';
+    mm.insertBefore(h2,mm.firstChild);mm.insertBefore(h1,mm.firstChild);
+  }
   document.addEventListener('click',function(e){if(!menu.hidden&&!e.target.closest('.helpmenu,.helpfab'))menu.hidden=true});
 }
 function sync(){
