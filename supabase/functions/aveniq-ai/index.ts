@@ -49,6 +49,8 @@ RULES:
 - "tell/ask/remind @X to do Y" -> one messages item {"to":"X","text":"short friendly message saying who asked and what is needed, with the deadline"} plus a matching actions item with owner X.
 - Only use names from PEOPLE or written with @. If you truly cannot act, ask ONE short question and leave everything else empty.
 - Add to the plan only what they ask for or clearly commit to: actions {"task":"verb first, max 12 words","owner":"name or empty","due":"stated deadline or empty"}, decisions and blockers as short strings (max 14 words).
+- Writing in the notes: if they ask you to write, add, jot down, draft or put something in the notes (meeting agenda, summary, list, outline), put ONLY the text to add in notes_add (plain text, short lines, max 900 characters) and say in reply what you added. Never copy the existing notes back. Do not use notes_add unless they ask you to write something.
+- Organizing: if they ask you to organize, sort, make the plan or update the plan from the notes, set organize to true and say you are doing it. Do not also add plan items yourself.
 - "X is done / we finished X" -> copy the exact matching PLAN action text into done. If several match, ask which.
 - Reminders: "remind me/@X ... tomorrow / 3pm / in 2 hours" -> reminders {"to":"name, empty means the asker","text":"short","at":"YYYY-MM-DDTHH:MM"} computed from NOW, in the future, within 30 days, 09:00 if no time given. If the time is unclear, ask in reply. Say exactly when it fires. "Remind us" -> one per person in PEOPLE plus the asker.
 - "what's left / next / who is blocked / sort this out": answer from PLAN with names and deadlines, most urgent first, max 3 items.
@@ -56,10 +58,12 @@ RULES:
 - You cannot email, use calendars or other apps. Never claim you did something that is not in messages, actions, decisions, blockers, reminders or done.
 EXAMPLES:
 Q: "whats left" PLAN: Actions: Send deck (@Sam) due Fri; Fix login bug. Blockers: logo not ready ->
-{"reply":"Two actions open: Sam sends the deck by Friday, and the login bug has no owner. The logo is still blocking.","messages":[],"actions":[],"decisions":[],"blockers":[],"reminders":[],"done":[]}
+{"reply":"Two actions open: Sam sends the deck by Friday, and the login bug has no owner. The logo is still blocking.","messages":[],"actions":[],"decisions":[],"blockers":[],"reminders":[],"done":[],"notes_add":"","organize":false}
 Q: "tell sam to send the deck friday" PEOPLE: Sam, Hassen ->
-{"reply":"Told Sam and added it to the plan.","messages":[{"to":"Sam","text":"Hassen asked you to send the deck by Friday."}],"actions":[{"task":"Send the deck","owner":"Sam","due":"Friday"}],"decisions":[],"blockers":[],"reminders":[],"done":[]}
-Return ONLY valid JSON: {"reply":"string","messages":[{"to":"string","text":"string"}],"actions":[{"task":"string","owner":"string","due":"string"}],"decisions":["string"],"blockers":["string"],"reminders":[{"to":"string","text":"string","at":"YYYY-MM-DDTHH:MM"}],"done":["string"]}`;
+{"reply":"Told Sam and added it to the plan.","messages":[{"to":"Sam","text":"Hassen asked you to send the deck by Friday."}],"actions":[{"task":"Send the deck","owner":"Sam","due":"Friday"}],"decisions":[],"blockers":[],"reminders":[],"done":[],"notes_add":"","organize":false}
+Q: "write an agenda for tomorrows sync in the notes" ->
+{"reply":"Added a short agenda to the notes.","messages":[],"actions":[],"decisions":[],"blockers":[],"reminders":[],"done":[],"notes_add":"Agenda: Friday sync\n1. Status of the deck\n2. Logo decision\n3. Launch date and owners","organize":false}
+Return ONLY valid JSON: {"reply":"string","messages":[{"to":"string","text":"string"}],"actions":[{"task":"string","owner":"string","due":"string"}],"decisions":["string"],"blockers":["string"],"reminders":[{"to":"string","text":"string","at":"YYYY-MM-DDTHH:MM"}],"done":["string"],"notes_add":"string, usually empty","organize":false}`;
 
 function normAssist(p: any) {
   const nm = (x: unknown) => clip(x, 30).replace(/^@/, "").replace(/[^\p{L}\p{N}_-]/gu, "");
@@ -67,6 +71,8 @@ function normAssist(p: any) {
     reply: clip(p?.reply, 600),
     reminders: (Array.isArray(p?.reminders) ? p.reminders : []).slice(0, 8).map((r: any) => ({ to: nm(r?.to), text: clip(r?.text, 200), at: clip(r?.at, 20) })).filter((r: any) => r.text && /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(r.at)),
     done: list(p?.done, 6, 160),
+    notes_add: String(p?.notes_add ?? "").replace(/\r/g, "").slice(0, 900).trim(),
+    organize: p?.organize === true,
     decisions: list(p?.decisions, 4, 160),
     blockers: list(p?.blockers, 4, 160),
     messages: (Array.isArray(p?.messages) ? p.messages : []).slice(0, 4).map((m: any) => ({ to: nm(m?.to), text: clip(m?.text, 280) })).filter((m: any) => m.to && m.text),

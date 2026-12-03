@@ -77,6 +77,12 @@ export function createAssistant(AQ,{post,people,myName,canEdit,recent,remind,not
       (A.reminders||[]).forEach(x=>{if(remind&&remind(x.to,x.text,x.at))rn++});
       const n=addActions(A.actions,A.decisions,A.blockers);
       const dn=markDone(A.done);
+      let wrote=false;
+      if(A.notes_add&&canEdit()){
+        const ta=AQ.$('#notes');
+        if(ta){const cur=ta.value||'';ta.value=cur+(cur&&!/\n$/.test(cur)?'\n\n':'')+A.notes_add;ta.dispatchEvent(new Event('input',{bubbles:true}));wrote=true;AQ.toast('Morrow added to the notes.')}
+      }else if(A.notes_add)post('You have view-only access, so I could not write in the notes.');
+      if(A.organize&&canEdit()){setTimeout(()=>{const b=AQ.$('#org')||AQ.$('#org2');if(b&&!b.disabled)b.click()},wrote?400:0)}
       if(n||dn.length){
         const bits=[];
         if(n)bits.push(n+' new item'+(n===1?'':'s'));
@@ -85,7 +91,7 @@ export function createAssistant(AQ,{post,people,myName,canEdit,recent,remind,not
         if(!A.reply)post('Plan updated: '+bits.join(', ')+'.'+(dn.length?' Done: '+dn.join('; '):''));
       }else if((A.actions.length||A.done.length)&&!canEdit())post('You have view-only access, so I could not change the plan. Ask the host for edit access.');
       if(rn&&!A.reply)post('Okay, I set '+rn+' reminder'+(rn===1?'':'s')+'.');
-      if(!A.reply&&!A.messages.length&&!A.actions.length&&!(A.done||[]).length&&!rn)post('I did not find anything to do there. Try: @morrow tell @Sam to review the plan.');
+      if(!A.reply&&!A.messages.length&&!A.actions.length&&!(A.done||[]).length&&!A.notes_add&&!A.organize&&!rn)post('I did not find anything to do there. Try: @morrow tell @Sam to review the plan.');
     }catch{post('Sorry, I could not reach the AI. Try again in a moment.')}
     finally{busy=false}
   }
