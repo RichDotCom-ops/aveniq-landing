@@ -28,7 +28,7 @@ function organize(q,noai){
   var old={};(cur.plan?cur.plan.a:[]).forEach(function(x){if(x&&x.t)old[toStr(x.t).toLowerCase()]=!!x.done});
   function at(x,y){var b=null;shapes.forEach(function(s){var z=bb(s);var pad=24/vscale;if(x>=z[0]-pad&&x<=z[2]+pad&&y>=z[1]-pad&&y<=z[3]+pad)b=s});return b}
   var flows=[];objs.forEach(function(a){if(!a||a.t!=='arrow')return;var p=at(a.x,a.y),z=at(a.x2,a.y2);if(p&&z&&p!==z)flows.push(toStr(p.l)+' → '+toStr(z.l))});
-  cur.plan=mergePlans(organizeLocal(shapes,flows,old),cur.plan);rp();persist();
+  var before=planSnap();cur.plan=mergePlans(organizeLocal(shapes,flows,old),cur.plan);rp();persist();window.__planBefore=before;
   if(!noai)aiUpgrade(raw,shapes,flows,old,q);
   return Promise.resolve();
 }
@@ -46,7 +46,7 @@ function aiUpgrade(raw,shapes,flows,old,q){
   }
   var why='',lim='';
   call().then(function(j){if(j&&j.ok&&j.plan)return j;why=j&&(j.error||j.message)?toStr(j.error||j.message):'';if(j&&j.error==='limit'){lim=toStr(j.msg);return j}if(j&&(j._s===429||j._s>=500||!j._s))return new Promise(function(res){setTimeout(res,1800)}).then(call);return j})
-  .then(function(j){if(!j||!j.ok||!j.plan){if(lim)why='';else if(j&&j._s===429)why='daily AI limit reached';else if(j&&(j.error||j.message))why=toStr(j.error||j.message);throw 0}if(snap!==$('#notes').value+'|'+objs.length)return;cur.plan=mergePlans(sanitizePlan(j.plan),cur.plan);rp();persist();if(!q)toast('Plan organized with AI')})
+  .then(function(j){if(!j||!j.ok||!j.plan){if(lim)why='';else if(j&&j._s===429)why='daily AI limit reached';else if(j&&(j.error||j.message))why=toStr(j.error||j.message);throw 0}if(snap!==$('#notes').value+'|'+objs.length)return;var pb=window.__planBefore||planSnap();cur.plan=mergePlans(sanitizePlan(j.plan),cur.plan);rp();persist();if(!q)toast('Plan organized with AI','Undo',planUndo(pb))})
   .catch(function(){if(lim){toast(lim);return}if(!q)toast('AI did not answer'+(why?' ('+why.slice(0,60)+')':'')+'. Showing the quick plan.')})
   .then(function(){organizing=false;btn.disabled=false;btn.classList.remove('busy')});
 }
@@ -79,20 +79,43 @@ function chips(x){
   return o+s+w+meta;
 }
 function assignBtn(x,i,sec){return'<button class="assign" data-assign="'+sec+':'+i+'">'+ic('plus')+' Assign</button>'}
-function sec(title,c,l){var I={d:'checkc',a:'list',b:'flag'}[c]||'list';return'<div class="ps '+c+'"><h4>'+ic(I)+title+'</h4>'+(l?'<ul>'+l+'</ul>':'<p class="empty">Nothing here.</p>')+'</div>'}
+function sec(title,c,l,ro){var I={d:'checkc',a:'list',b:'flag'}[c]||'list';return'<div class="ps '+c+'"><h4>'+ic(I)+title+'</h4>'+(l?'<ul>'+l+'</ul>':'<p class="empty">Nothing here.</p>')+(ro?'':'<button class="padd" data-add="'+c+'">'+ic('plus')+' Add</button>')+'</div>'}
 function html(P,ro){
   P=sanitizePlan(P)||{d:[],a:[],b:[],f:[],skip:0,sum:''};
-  function row(x,i,sec){return'<li><label><input type="checkbox" data-i="'+i+'" data-sec="'+sec+'"'+(x.done?' checked':'')+(ro?' disabled':'')+'> <span class="'+(x.done?'dn':'')+'">'+esc(x.t)+'</span></label>'+chips(x)+(ro?'':assignBtn(x,i,sec))+'</li>'}
+  function row(x,i,sec){return'<li><label><input type="checkbox" data-i="'+i+'" data-sec="'+sec+'"'+(x.done?' checked':'')+(ro?' disabled':'')+'> <span class="'+(x.done?'dn':'')+'">'+esc(x.t)+'</span></label>'+chips(x)+(ro?'':assignBtn(x,i,sec)+'<button class="pbtn" data-edit="'+sec+':'+i+'" aria-label="Edit">'+ic('pen')+'</button><button class="pbtn" data-del="'+sec+':'+i+'" aria-label="Delete">'+ic('trash')+'</button>')+'</li>'}
   return (P.sum?'<p class="sum">'+esc(P.sum)+'</p>':'')
-    +sec('Decisions made','d',P.d.map(function(x,i){return row(x,i,'d')}).join(''))
-    +sec('Action items','a',P.a.map(function(x,i){return row(x,i,'a')}).join(''))
-    +sec('Blockers','b',P.b.map(function(x,i){return row(x,i,'b')}).join(''))
+    +sec('Decisions made','d',P.d.map(function(x,i){return row(x,i,'d')}).join(''),ro)
+    +sec('Action items','a',P.a.map(function(x,i){return row(x,i,'a')}).join(''),ro)
+    +sec('Blockers','b',P.b.map(function(x,i){return row(x,i,'b')}).join(''),ro)
     +(P.f.length?sec('Flow from sketch','a',P.f.map(function(f){return'<li>'+esc(f)+'</li>'}).join('')):'')
     +(P.skip?'<p class="empty">Skipped '+P.skip+' line'+(P.skip>1?'s':'')+' with no task, decision or blocker.</p>':'');
 }
 function rp(){cur.plan=sanitizePlan(cur.plan);$('#plan').innerHTML=cur.plan?html(cur.plan):'<p class="empty">Type or speak notes on the left, sketch in the middle, then hit <b>Organize Plan</b>.</p>'}
 $('#plan').onchange=function(e){var i=e.target.dataset.i,sec=e.target.dataset.sec;if(i==null||!cur.plan)return;var arr=cur.plan[sec];if(!arr||!arr[i])return;arr[i].done=e.target.checked;rp();persist()};
+function planSnap(){return JSON.stringify(cur.plan||null)}
+function planUndo(s){return function(){try{cur.plan=sanitizePlan(JSON.parse(s))}catch(x){return}rp();persist()}}
+// edit, delete and add plan items by hand
+function planEdit(e){
+  var dl=e.target.closest('[data-del]'),ed=e.target.closest('[data-edit]'),ad=e.target.closest('[data-add]');
+  if(!dl&&!ed&&!ad||!cur.plan)return false;
+  var snap=planSnap();
+  if(dl){var p=dl.dataset.del.split(':'),arr=cur.plan[p[0]];if(!arr||!arr[+p[1]])return true;arr.splice(+p[1],1);rp();persist();toast('Item removed','Undo',planUndo(snap));return true}
+  var li,sp,arr2,idx,sec2,it=null;
+  if(ed){var q=ed.dataset.edit.split(':');sec2=q[0];idx=+q[1];arr2=cur.plan[sec2];if(!arr2||!arr2[idx])return true;li=ed.closest('li');sp=li.querySelector('label span');it=arr2[idx]}
+  else{sec2=ad.dataset.add;arr2=cur.plan[sec2];if(!arr2)return true;ad.hidden=true;li=document.createElement('div');li.className='padd-row';ad.parentNode.insertBefore(li,ad)}
+  var inp=document.createElement('input');inp.type='text';inp.className='pedit';inp.maxLength=160;inp.value=it?it.t:'';inp.placeholder=it?'':'New item';inp.setAttribute('aria-label','Item text');
+  if(sp){sp.replaceWith(inp)}else li.appendChild(inp);
+  var done=false;
+  function commit(save){if(done)return;done=true;var v=inp.value.replace(/\s+/g,' ').trim();
+    if(save&&v){if(it){if(v!==it.t){it.t=v}}else arr2.push({t:v,o:[],s:[],done:false,who:'',due:'',priority:'',m:true});rp();persist();if(!it)toast('Added','Undo',planUndo(snap))}
+    else rp()}
+  inp.onkeydown=function(k){if(k.key==='Enter'){k.preventDefault();commit(true)}if(k.key==='Escape')commit(false)};
+  inp.onblur=function(){commit(true)};
+  inp.focus();inp.select();
+  return true;
+}
 $('#plan').onclick=function(e){
+  if(planEdit(e))return;
   var a=e.target.closest('[data-assign]');
   if(a){var parts=a.dataset.assign.split(':'),sec=parts[0],idx=+parts[1];var arr=cur.plan&&cur.plan[sec];if(!arr||!arr[idx])return;var current=arr[idx].who||'';var name=window.prompt('Assign this to (name or @handle):',current);if(name==null)return;name=toStr(name).trim().replace(/^@/,'');arr[idx].who=name;rp();persist();toast(name?'Assigned to '+name:'Assignment cleared');return}
 };

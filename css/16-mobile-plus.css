@@ -84,3 +84,15 @@
 #plan input[type=checkbox]:checked::after,.cmp input[type=checkbox]:checked::after{transform:rotate(-45deg) scale(1)}
 #plan input[type=checkbox]:focus-visible{outline:2px solid var(--g);outline-offset:2px}
 .tb .i{width:18px;height:18px}
+
+/* plan: edit / delete / add by hand, toast with an action */
+.ps li{position:relative}
+.pbtn{border:0;background:transparent;color:var(--mut);width:30px;height:30px;border-radius:8px;display:inline-grid;place-items:center;cursor:pointer;margin-left:2px;opacity:.55}
+.pbtn:hover,.pbtn:focus-visible{opacity:1;background:var(--soft2,rgba(0,0,0,.06))}.pbtn .i{width:15px;height:15px}
+.padd{display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--line);background:transparent;color:var(--mut);border-radius:999px;padding:6px 12px;font:600 13px inherit;cursor:pointer;margin:2px 0 8px}
+.padd:hover{color:var(--g);border-color:var(--g)}.padd .i{width:14px;height:14px}
+.pedit{width:100%;min-width:0;font:inherit;padding:6px 10px;border:1.5px solid var(--g);border-radius:8px;background:var(--card);color:var(--ink)}
+.padd-row{margin-bottom:8px}
+.toast.has-act{display:flex;align-items:center;gap:14px}.toast-act{border:0;background:transparent;color:#86efac;font:700 13px inherit;cursor:pointer;padding:6px 4px;text-transform:uppercase;letter-spacing:.04em}
+@media(max-width:700px){.pbtn{opacity:.8;width:36px;height:36px}.padd{min-height:40px}}
+@media(max-width:700px){.toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}

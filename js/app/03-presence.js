@@ -19,7 +19,7 @@ function renderPresence(){
 function presenceInit(){renderPresence()} /* presence now lives only inside a private live session (js/live) */
 function presenceStop(){try{if(presenceChannel){presenceChannel.unsubscribe();presenceChannel=null}}catch(e){}presenceList=[];renderPresence()}
 
-function toast(m){var t=document.createElement('div');t.className='toast';t.textContent=toStr(m);document.body.appendChild(t);setTimeout(function(){t.remove()},2600)}
+function toast(m,act,fn){var t=document.createElement('div');t.className='toast';var s=document.createElement('span');s.textContent=toStr(m);t.appendChild(s);var ms=2600;if(act&&fn){var b=document.createElement('button');b.className='toast-act';b.type='button';b.textContent=act;b.onclick=function(){t.remove();fn()};t.appendChild(b);ms=6000;t.classList.add('has-act')}document.body.appendChild(t);setTimeout(function(){t.remove()},ms)}
 function theme(t){var r=document.documentElement;if(t==='light'||t==='dark')r.setAttribute('data-theme',t);else r.removeAttribute('data-theme');setTimeout(function(){if(typeof draw==="function")draw()},0)}
 theme(g('aq_theme','system'));
 
