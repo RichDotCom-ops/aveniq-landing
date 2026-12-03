@@ -46,7 +46,7 @@ function moveCur(x,y){els.cur.style.transform='translate('+x+'px,'+y+'px)';els.c
 function show(i){
   if(i<0)i=0;if(i>=steps.length){end(true);return}
   idx=i;var st=steps[i];
-  if(st.tab&&!vis(st.s)&&typeof setTab==='function')try{setTab(st.tab)}catch(e){}
+  if(st.tab&&!vis(st.s)&&typeof setTab==='function')try{setTab(st.tab,1)}catch(e){}
   var e=vis(st.s);if(e&&e.scrollIntoView)try{e.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(x){}
   els.n.textContent='Step '+(i+1)+' of '+steps.length;els.h.textContent=st.t;els.p.textContent=st.d;
   els.next.textContent=i===steps.length-1?'Done':'Next';els.back.style.visibility=i?'visible':'hidden';

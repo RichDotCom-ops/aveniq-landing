@@ -14,6 +14,6 @@ function openApp(arg){
   cur=blank();fill();setStatus('Loading…');
   sb.from(T).select('*').eq('id',arg).single().then(function(r){if(r.error){if(H.vaultGet){H.vaultGet(arg).then(function(row){if(!row){toast('Could not open that canvas');go('dash');return}cur=row2doc(row);cur.vault=1;fill()},function(){toast('Could not open that canvas');go('dash')});return}toast('Could not open that canvas');go('dash');return}cur=row2doc(r.data);fill()});
 }
-function setTab(t){if(isFs)exitFs();tab=t;$$('.z').forEach(function(z){z.classList.toggle('act',z.dataset.z===t)});$$('#tabbar [data-tab]').forEach(function(b){b.classList.toggle('on',b.dataset.tab===t)});if(t==='sketch')setTimeout(fit,30)}
+function setTab(t,show){if(isFs)exitFs();tab=t;if(show){var H2=window.AQ&&AQ.hooks,ap=$('#v-app');if(H2&&H2.showSection&&ap&&!ap.classList.contains('v-all'))H2.showSection(t)}$$('.z').forEach(function(z){z.classList.toggle('act',z.dataset.z===t)});$$('#tabbar [data-tab]').forEach(function(b){b.classList.toggle('on',b.dataset.tab===t)});if(t==='sketch')setTimeout(fit,30)}
 $('#back').onclick=function(){requestAnimationFrame(function(){go(me?'dash':'landing')})};
 $('#save').onclick=function(){if(!me){cur.pending=1;save();toast('Log in to save this canvas');go('auth','signup');return}toast('Saved');saveDoc()};

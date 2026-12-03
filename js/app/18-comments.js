@@ -49,7 +49,7 @@
       if(q){var c=all().filter(function(x){return x.id===q.dataset.q})[0];if(c)jump(c.q)}
     });
   }
-  function jump(q){var n=$('#notes'),i=n.value.indexOf(q);if(i<0){toast('That text was changed or removed.');return}if(typeof setTab==='function')try{setTab('notes')}catch(e){}n.focus();n.setSelectionRange(i,i+q.length)}
+  function jump(q){var n=$('#notes'),i=n.value.indexOf(q);if(i<0){toast('That text was changed or removed.');return}if(typeof setTab==='function')try{setTab('notes',1)}catch(e){}n.focus();n.setSelectionRange(i,i+q.length)}
   function showQuote(){if(!quoteEl)return;quoteEl.hidden=!pendingQuote;quoteEl.innerHTML=pendingQuote?'<span>On: “'+esc(pendingQuote)+'”</span><button type="button" aria-label="Remove quote">&times;</button>':''}
   function people(){
     var set={},out=[];
