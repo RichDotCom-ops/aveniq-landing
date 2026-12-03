@@ -36,9 +36,20 @@ export function createAssistant(AQ,{post,people,myName,canEdit,recent,remind,not
     if(n){AQ.setPlan(P);AQ.persist()}
     return n;
   }
+  const HELP='I am Morrow AI. I can see your notes, plan, sketch and call captions. Try: "@morrow what is left to do?", "@morrow tell @Sam to review the plan by Friday", "@morrow remind us tomorrow at 9", "@morrow mark the budget task done", or "@morrow summarize the call".';
+  function markDone(list){
+    if(!list||!list.length||!canEdit())return [];
+    const cur=AQ.state().cur,P=cur&&cur.plan;if(!P)return [];
+    const hit=[],norm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9 ]/g,'').trim();
+    const A=(P.a||[]).map(x=>Object.assign({},x));
+    list.forEach(t=>{const n=norm(t);if(!n)return;const i=A.findIndex(x=>!x.done&&(norm(x.t)===n||norm(x.t).includes(n)||n.includes(norm(x.t))));if(i>=0){A[i].done=true;hit.push(A[i].t)}});
+    if(hit.length){AQ.setPlan(Object.assign({},P,{a:A}));AQ.persist()}
+    return hit;
+  }
   async function ask(text){
     const q=text.replace(ASK_RE,'$1').trim();
     if(!q){AQ.toast('Ask Morrow something, like: @morrow tell @Sam to review the plan by Friday');return}
+    if(/^(help|\?|what can you do\??|commands)$/i.test(q)){post(HELP);return}
     if(busy){AQ.toast('Morrow AI is still working on your last request.');return}
     busy=true;AQ.toast('Morrow AI is on it…');
     try{
@@ -57,9 +68,16 @@ export function createAssistant(AQ,{post,people,myName,canEdit,recent,remind,not
       let rn=0;
       (A.reminders||[]).forEach(x=>{if(remind&&remind(x.to,x.text,x.at))rn++});
       const n=addActions(A.actions,A.decisions,A.blockers);
-      if(n)AQ.toast('Updated the plan ('+n+' new item'+(n===1?'':'s')+').');
+      const dn=markDone(A.done);
+      if(n||dn.length){
+        const bits=[];
+        if(n)bits.push(n+' new item'+(n===1?'':'s'));
+        if(dn.length)bits.push(dn.length+' marked done');
+        AQ.toast('Plan updated: '+bits.join(', ')+'.');
+        if(!A.reply)post('Plan updated: '+bits.join(', ')+'.'+(dn.length?' Done: '+dn.join('; '):''));
+      }else if((A.actions.length||A.done.length)&&!canEdit())post('You have view-only access, so I could not change the plan. Ask the host for edit access.');
       if(rn&&!A.reply)post('Okay, I set '+rn+' reminder'+(rn===1?'':'s')+'.');
-      if(!A.reply&&!A.messages.length&&!A.actions.length&&!rn)post('I did not find anything to do there. Try: @morrow tell @Sam to review the plan.');
+      if(!A.reply&&!A.messages.length&&!A.actions.length&&!(A.done||[]).length&&!rn)post('I did not find anything to do there. Try: @morrow tell @Sam to review the plan.');
     }catch{post('Sorry, I could not reach the AI. Try again in a moment.')}
     finally{busy=false}
   }

@@ -44,23 +44,26 @@ Rules:
 Return ONLY valid JSON: {"summary":"string","decisions":["string"],"actions":[{"task":"string","owners":["name"]}],"open":["string"]}`;
 
 const ASSIST_SYSTEM = `You are Morrow AI, the teammate who lives in a team's shared workspace chat. One person ("FROM") talks to you. You can see everything the team has: the NOTES, the PLAN (decisions, actions, blockers), the SKETCH (labels and shapes on the whiteboard), the CALL TRANSCRIPT (captions of the live video call) and the RECENT CHAT. Answer ONLY as JSON.
-You can: (1) answer any question about the project using that material, summarize it, or say what is missing or unclear, (2) message teammates for the person, (3) add actions, decisions or blockers to the plan.
+You can: (1) answer any question about the project using that material, summarize it, or say what is missing or unclear, (2) message teammates for the person, (3) add actions, decisions or blockers to the plan, (4) mark plan actions done.
 Rules:
 - Ground every answer in the material given. If the answer is not there, say so plainly. Never invent people, dates, numbers or facts, and never say something was said in the call unless it is in the transcript.
 - "tell @X to do Y", "ask @X", "remind @X" -> add one item to messages: {"to":"X","text":"..."} where text is a short, friendly message to X that says who asked and what is needed, with any deadline given. Also add a matching item to actions with owner X.
 - Only use people from PEOPLE or names written with @. If something is unclear, ask one short question in reply and leave messages, actions, decisions and blockers empty.
 - "add a task / decision / blocker", "put X in the plan", or clear commitments the person tells you to record -> use actions, decisions, blockers. Do not add things nobody asked for.
 - Reminders: "remind me / remind @X ... tomorrow / at 3pm / in 2 hours" -> add one item to reminders: {"to":"name or empty for the person asking","text":"short reminder text","at":"YYYY-MM-DDTHH:MM"} where at is the local time computed from NOW (given below, local time) and must be in the future, at most 30 days ahead. If the person gave no time of day, use 09:00. If the time is unclear, ask in reply and add no reminder. In reply say exactly when it will fire. Reminders reach people when they next open Morrow signed in; say "remind us" -> one reminder for each person in PEOPLE plus the asker.
+- "X is done", "mark ... done", "we finished ..." -> put the exact text of the matching PLAN action (copy it from PLAN) in done. Only mark items the person clearly says are finished; if several could match, ask which one.
+- Be a good teammate: when asked "what should we do next / what is left / who is blocked", answer from the PLAN with names and deadlines, most urgent first. When the notes and plan disagree, point it out briefly.
 - You cannot do things outside this workspace (email, calendar, other apps).
 - reply: plain text, 1 to 5 short sentences (more only if they ask for a summary or detail). Say what you did or answer the question. Never claim you did something that is not in messages, actions, decisions or blockers. No markdown.
 - actions: {"task":"verb first, max 14 words","owner":"name or empty","due":"stated deadline or empty"}. decisions and blockers: short strings (max 18 words).
-Return ONLY valid JSON: {"reply":"string","messages":[{"to":"string","text":"string"}],"actions":[{"task":"string","owner":"string","due":"string"}],"decisions":["string"],"blockers":["string"],"reminders":[{"to":"string","text":"string","at":"YYYY-MM-DDTHH:MM"}]}`;
+Return ONLY valid JSON: {"reply":"string","messages":[{"to":"string","text":"string"}],"actions":[{"task":"string","owner":"string","due":"string"}],"decisions":["string"],"blockers":["string"],"reminders":[{"to":"string","text":"string","at":"YYYY-MM-DDTHH:MM"}],"done":["string"]}`;
 
 function normAssist(p: any) {
   const nm = (x: unknown) => clip(x, 30).replace(/^@/, "").replace(/[^\p{L}\p{N}_-]/gu, "");
   return {
     reply: clip(p?.reply, 900),
     reminders: (Array.isArray(p?.reminders) ? p.reminders : []).slice(0, 8).map((r: any) => ({ to: nm(r?.to), text: clip(r?.text, 200), at: clip(r?.at, 20) })).filter((r: any) => r.text && /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(r.at)),
+    done: list(p?.done, 6, 160),
     decisions: list(p?.decisions, 4, 160),
     blockers: list(p?.blockers, 4, 160),
     messages: (Array.isArray(p?.messages) ? p.messages : []).slice(0, 4).map((m: any) => ({ to: nm(m?.to), text: clip(m?.text, 280) })).filter((m: any) => m.to && m.text),
