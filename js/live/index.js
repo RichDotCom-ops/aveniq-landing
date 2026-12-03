@@ -36,6 +36,12 @@ function connect(room,isHost){
   const send=(k,d)=>sess.ch&&sess.ch.send(k,d);
   sess.send=send;
   AQ.hooks.liveSend=send;AQ.hooks.liveMode=()=>mode;AQ.hooks.liveHost=()=>isHost;AQ.hooks.liveKey=()=>key;AQ.hooks.liveMe=()=>({name,color});AQ.hooks.liveActive=()=>!!S;AQ.hooks.liveEvent=text=>logEvent(text);
+  AQ.hooks.liveSummary=text=>{
+    const id=AQ.rid(10),at=Date.now(),t=String(text||'').slice(0,1600);
+    chat.addText({name:'Morrow AI',color:'#16803c'},t,false,{id,at});
+    send('sum',{id,at,t});sess.hist.add({id,at,u:'ai',n:'Morrow AI',c:'#16803c',t});
+    chat.open&&chat.open();
+  };
   sess.cursors=createCursors(AQ,send);
   sess.detach=sess.cursors.attach(AQ.$('#cv'));
   sess.tc=createTextCursors(AQ,Y,doc,ytext,send);
@@ -133,10 +139,14 @@ function connect(room,isHost){
       case 'chat':{const m=cleanMsg({id:p.id,at:p.at,u:p.u,n:who.name,c:who.color,t:p.t});if(m){sess.hist.note(m);chat.addText(who,m.t,false,{id:m.id,at:m.at})}break}
       case 'voice':onVoice(who,p.m,p.u,p.d,p);break;
       case 'evt':{const m=cleanMsg({id:p.id,at:p.at,u:p.u,n:who.name,c:who.color,e:p.e});if(m){sess.hist.note(m);chat.addEvent(who,m.e,m.at,m.id,false)}break}
+      case 'sum':{
+        const m=cleanMsg({id:p.id,at:p.at,u:'ai',n:'Morrow AI',c:'#16803c',t:p.t});
+        if(m){sess.hist.note(m);chat.addText({name:'Morrow AI',color:'#16803c'},m.t,false,{id:m.id,at:m.at});if(AQ.hooks.callSumSeen)AQ.hooks.callSumSeen();chat.open&&chat.open()}
+        break}
       case 'cmt':if(AQ.hooks.onCmt)AQ.hooks.onCmt(p,who);break;
       case 'cur':sess.cursors.onCursor(p,who);break;
       case 'tcur':sess.tc.onMessage(p,who);break;
-      case 'chi':case 'chere':case 'sig':case 'cstate':case 'cbye':if(AQ.hooks.callMessage)AQ.hooks.callMessage(p,who);break;
+      case 'chi':case 'chere':case 'sig':case 'cstate':case 'cbye':case 'cap':if(AQ.hooks.callMessage)AQ.hooks.callMessage(p,who);break;
       case 'stk':sess.cursors.onStroke(p,who);break;
       case 'bye':
         if(p.host===true&&!sess.isHost){AQ.toast('The host ended the live session. You keep a copy of this canvas.');leave(false)}
@@ -204,7 +214,7 @@ function leave(announce){
   try{s.ch.close()}catch{}
   try{s.t.destroy()}catch{}
   try{s.doc.destroy()}catch{}
-  AQ.hooks.drawRemote=null;chat.setActive(false);chat.reset();if(AQ.hooks.callActive)AQ.hooks.callActive(false);AQ.hooks.liveSend=null;AQ.hooks.liveEvent=null;
+  AQ.hooks.drawRemote=null;chat.setActive(false);chat.reset();if(AQ.hooks.callActive)AQ.hooks.callActive(false);AQ.hooks.liveSend=null;AQ.hooks.liveEvent=null;AQ.hooks.liveSummary=null;
   AQ.$('#notes').readOnly=false;AQ.$('#title').readOnly=false;document.body.classList.remove('ro-view');AQ.hooks.liveMode=null;AQ.hooks.liveHost=null;
   const cur=AQ.state().cur;
   if(cur){delete cur.liveRoom;delete cur.liveHost;delete cur.liveSeeded;delete cur.liveMode}

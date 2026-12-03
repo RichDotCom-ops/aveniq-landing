@@ -32,6 +32,24 @@ const REFINE_SYSTEM = `You edit an existing meeting plan for the user. Apply the
 Keep everything the instruction does not touch. Never invent people, dates or facts that are not in the plan or notes.
 Return ONLY valid JSON matching exactly: ${SCHEMA}`;
 
+const SUMMARY_SYSTEM = `You write a short, useful summary of a team call from its live captions. The captions are auto-generated, so they may contain recognition mistakes and no punctuation. Each line looks like "Name: words".
+Rules:
+- summary: 2 to 4 plain sentences on what the call was about and where it ended up.
+- decisions: things the group agreed. actions: work someone must do, starting with a verb; owners only if a name is clearly given. open: unresolved questions or blockers.
+- Use only what is in the captions. Never invent names, dates, numbers or decisions. Skip small talk. If there is almost nothing useful, say so in summary and leave the lists empty.
+Return ONLY valid JSON: {"summary":"string","decisions":["string"],"actions":[{"task":"string","owners":["name"]}],"open":["string"]}`;
+
+function normSummary(p: any) {
+  return {
+    summary: clip(p?.summary, 600),
+    decisions: list(p?.decisions, 12, 160),
+    actions: (Array.isArray(p?.actions) ? p.actions : []).slice(0, 15).map((a: any) =>
+      typeof a === "string" ? { task: clip(a, 160), owners: [] } : { task: clip(a?.task, 160), owners: list(a?.owners, 4, 30) }
+    ).filter((a: any) => a.task),
+    open: list(p?.open, 10, 160),
+  };
+}
+
 function cors(origin: string) {
   return {
     "Access-Control-Allow-Origin": origin,
@@ -126,13 +144,15 @@ Deno.serve(async (req) => {
 
   let body: any;
   try { body = await req.json(); } catch { return json({ ok: false, error: "bad json" }, 400, origin); }
+  const summary = body?.mode === "summary";
   const refine = body?.mode === "refine";
   const notes = String(body?.notes ?? "").slice(0, 6000);
   const labels = list(body?.labels, 30, 80);
   const flow = list(body?.flow, 30, 120);
   const instruction = clip(body?.instruction, 400);
   const current = refine ? JSON.stringify(body?.plan ?? {}).slice(0, 12000) : "";
-  if (refine ? !instruction : (!notes.trim() && !labels.length)) return json({ ok: false, error: "empty" }, 400, origin);
+  const transcript = summary ? String(body?.transcript ?? "").slice(0, 14000) : "";
+  if (summary ? transcript.trim().length < 40 : refine ? !instruction : (!notes.trim() && !labels.length)) return json({ ok: false, error: "empty" }, 400, origin);
 
   const me = whoIs(req, ip);
   const left = await take(me.who, me.limit);
@@ -147,7 +167,9 @@ Deno.serve(async (req) => {
   const key = await getKey();
   if (!key) { console.error("key lookup failed:", lastKeyErr); return json({ ok: false, error: "ai not configured", why: lastKeyErr }, 500, origin); }
 
-  const user = refine
+  const user = summary
+    ? `CALL CAPTIONS:\n${transcript}`
+    : refine
     ? `CURRENT PLAN:\n${current}\n\nORIGINAL NOTES (for reference):\n${notes || "None"}\n\nINSTRUCTION:\n${instruction}`
     : `RAW NOTES:\n${notes || "None"}\n\nDIAGRAM LABELS:\n${JSON.stringify(labels)}\n\nDIAGRAM CONNECTIONS:\n${JSON.stringify(flow)}`;
   let lastErr = "";
@@ -162,9 +184,9 @@ Deno.serve(async (req) => {
         body: JSON.stringify({
           model,
           temperature: refine ? 0.2 : 0.25,
-          max_tokens: 1500,
+          max_tokens: summary ? 900 : 1500,
           response_format: { type: "json_object" },
-          messages: [{ role: "system", content: refine ? REFINE_SYSTEM : PLAN_SYSTEM }, { role: "user", content: user }],
+          messages: [{ role: "system", content: summary ? SUMMARY_SYSTEM : refine ? REFINE_SYSTEM : PLAN_SYSTEM }, { role: "user", content: user }],
         }),
         signal: ctl.signal,
       });
@@ -174,7 +196,9 @@ Deno.serve(async (req) => {
       const j = await r.json();
       let txt = String(j?.choices?.[0]?.message?.content ?? "").trim();
       txt = txt.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
-      return json({ ok: true, model, left, plan: normPlan(JSON.parse(txt)) }, 200, origin);
+      const parsed = JSON.parse(txt);
+      if (summary) return json({ ok: true, model, left, summary: normSummary(parsed) }, 200, origin);
+      return json({ ok: true, model, left, plan: normPlan(parsed) }, 200, origin);
     } catch (e) {
       clearTimeout(timer);
       lastErr = `${model}: ${String(e).slice(0, 100)}`;

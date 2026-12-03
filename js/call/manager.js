@@ -1,10 +1,56 @@
 // Mesh call: everyone connects directly to everyone else. Signals travel over the live room channel.
 import {createPeer} from './peer.js';
 import {createUI} from './ui.js';
+import {createCaptions,captionsSupported} from './captions.js';
 const clip=(s,n)=>String(s==null?'':s).slice(0,n);
 export function createCall(AQ){
   const H=AQ.hooks,peers=new Map(),names=new Map();
   let local=null,screenTrack=null,camTrack=null,inCall=false,ui;
+  // captions + transcript (kept only in memory, for the summary)
+  let ccOn=false,caps=null,lastInterim=0,transcript=[],summarized=false,summarizing=false;
+  const MAX_LINES=500;
+  const words=()=>transcript.reduce((n,l)=>n+l.t.split(/\s+/).length,0);
+  function addLine(id,name,color,t){
+    transcript.push({id,n:name,c:color,t,at:Date.now()});
+    if(transcript.length>MAX_LINES)transcript.shift();
+  }
+  function startCaps(){
+    if(!captionsSupported()){AQ.toast('This browser cannot caption your voice (try Chrome, Edge or Safari). You will still see everyone else\'s captions.');return false}
+    if(!caps)caps=createCaptions({
+      onText:(t,fin)=>{
+        const m=me(),k=myKey();
+        t=t.slice(0,300);
+        ui.setCaption(k,m.name,m.color,t,fin);
+        if(fin){addLine(k,m.name,m.color,t);raw('cap',{t,fin:1})}
+        else if(Date.now()-lastInterim>350){lastInterim=Date.now();raw('cap',{t,fin:0})}
+      },
+      onError:why=>{ccOn=false;ui.setCC(false);AQ.toast(why==='blocked'?'Microphone access for captions was blocked.':'Captions lost their connection to the speech service.')}
+    });
+    return caps.start();
+  }
+  async function summarize(auto){
+    if(summarizing)return;
+    if(words()<20){AQ.toast(ccOn||transcript.length?'Not enough captions yet. Keep talking, then try again.':'Turn on captions (CC) so Morrow can hear the call.');return}
+    if(!(H.liveSummary)){AQ.toast('Summaries need a live session.');return}
+    summarizing=true;ui.summaryBusy(true);
+    try{
+      const text=transcript.map(l=>l.n+': '+l.t).join('\n').slice(-14000);
+      let tok=AQ.cfg.key;
+      try{const sb=AQ.sb(),st=AQ.state();if(sb&&st.me){const r=await sb.auth.getSession();if(r.data&&r.data.session)tok=r.data.session.access_token}}catch{}
+      const r=await fetch(AQ.cfg.stt.replace('aveniq-stt','aveniq-ai'),{method:'POST',headers:{'Content-Type':'application/json',apikey:AQ.cfg.key,Authorization:'Bearer '+tok},body:JSON.stringify({mode:'summary',transcript:text})});
+      const j=await r.json().catch(()=>({}));
+      if(!j.ok||!j.summary){AQ.toast(j&&j.error==='limit'&&j.msg?j.msg:'The AI could not summarize the call right now.');return}
+      const S=j.summary,out=['Call summary (AI)',S.summary||'Not much was said.'];
+      if(S.decisions.length)out.push('','Decisions',...S.decisions.map(x=>'• '+x));
+      if(S.actions.length)out.push('','Action items',...S.actions.map(a=>'• '+a.task+(a.owners.length?' ('+a.owners.map(o=>'@'+o.replace(/^@/,'')).join(', ')+')':'')));
+      if(S.open.length)out.push('','Still open',...S.open.map(x=>'• '+x));
+      out.push('','Made from auto-generated captions, so check the details.');
+      H.liveSummary(out.join('\n'));summarized=true;
+      AQ.toast('Summary posted to the chat.');
+    }catch{AQ.toast('Could not reach the AI. Try again in a moment.')}
+    finally{summarizing=false;ui.summaryBusy(false)}
+  }
+  H.callSumSeen=()=>{summarized=true};
   const state=()=>({mic:!!(local&&local.audio&&local.audio.enabled),cam:!!camTrack&&!screenTrack,share:!!screenTrack});
   const myKey=()=>H.liveKey&&H.liveKey();
   const raw=(k,d)=>H.liveSend&&H.liveSend(k,d);
@@ -39,17 +85,20 @@ export function createCall(AQ){
     if(inCall)return;
     try{const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1,sampleRate:48000}});local={stream:s,audio:s.getAudioTracks()[0]}}
     catch(e){AQ.toast(e&&e.name==='NotAllowedError'?'Microphone blocked. Allow it in your browser settings.':'Could not start the microphone.');return}
-    inCall=true;ui.open();
+    inCall=true;transcript=[];summarized=false;ui.open();
     const m=me();ui.setLocal(myKey(),m.name,m.color,local.stream);announce();
     raw('chi',{});if(H.liveEvent)H.liveEvent('joined the call');
   }
   function leave(tell=true){
     if(!inCall)return;
     inCall=false;
+    if(caps){caps.stop()}ccOn=false;ui.setCC(false);ui.clearCaptions();
+    const offer=tell&&!summarized&&words()>=40&&H.liveSummary;
     if(tell)raw('cbye',{});
     peers.forEach(p=>p.close());peers.clear();
     [local&&local.stream,screenTrack&&{getTracks:()=>[screenTrack]},camTrack&&{getTracks:()=>[camTrack]}].forEach(s=>{if(s)s.getTracks().forEach(t=>t.stop())});
     local=null;screenTrack=null;camTrack=null;ui.close();
+    if(offer)ui.offerSummary(()=>summarize(true),()=>{transcript=[]});else transcript=[];
   }
   const setVideo=()=>peers.forEach(p=>p.setTrack('video',videoTrack()).catch(()=>{}));
   const api={
@@ -67,6 +116,16 @@ export function createCall(AQ){
       screenTrack.onended=()=>{if(screenTrack){screenTrack=null;setVideo();showLocal();announce()}};
       setVideo();showLocal();announce();if(H.liveEvent)H.liveEvent('shared their screen');
     },
+    toggleCaptions(){
+      if(!inCall)return;
+      ccOn=!ccOn;ui.setCC(ccOn);
+      if(ccOn){
+        let seen=false;try{seen=sessionStorage.getItem('aq_cc_note')==='1'}catch{}
+        if(!seen){AQ.toast('Captions on. Your browser turns your voice into text and shares the words with this call.');try{sessionStorage.setItem('aq_cc_note','1')}catch{}}
+        startCaps();
+      }else{if(caps)caps.stop();ui.clearCaptions()}
+    },
+    summarize:()=>summarize(false),
     leave:()=>leave(true)
   };
   function showLocal(){const m=me(),v=videoTrack();ui.setLocal(myKey(),m.name,m.color,v?new MediaStream([v]):local.stream)}
@@ -84,6 +143,12 @@ export function createCall(AQ){
         if(d.t==='offer')announce(who.id);
       }
       else if(k==='cstate'){if(p.to&&p.to!==myKey())return;if(inCall&&peers.has(who.id))ui.setState(who.id,{mic:p.mic!==false,cam:!!p.cam,share:!!p.share})}
+      else if(k==='cap'){
+        if(!inCall||typeof p.t!=='string')return;
+        const t=clip(p.t,300).trim();if(!t)return;
+        if(ccOn)ui.setCaption(who.id,who.name,who.color,t,p.fin===1);
+        if(p.fin===1)addLine(who.id,who.name,who.color,t);
+      }
       else if(k==='cbye')drop(who.id);
     }
   };

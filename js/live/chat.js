@@ -80,7 +80,7 @@ export function createChat(AQ,api){
     mic.classList.add('rec');
   };
   return {
-    addText,addVoice,setHistory,addEvent,
+    addText,addVoice,setHistory,addEvent,open(){show(true)},
     setActive(on){btn.hidden=!on;if(!on)show(false)},
     reset(){list.textContent='';act.textContent='';urls.forEach(u=>URL.revokeObjectURL(u));urls=[];seen=new Set();items=[];unread=0;badge.hidden=true;if(rec){rec.cancel();rec=null;mic.classList.remove('rec')}}
   };

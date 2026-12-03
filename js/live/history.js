@@ -11,7 +11,7 @@ export function cleanMsg(m){
   if(!m||typeof m!=='object'||!ID_RE.test(String(m.id||'')))return null;
   const r={id:m.id,at:num(m.at,0,9e15,0),u:clip(m.u,24),n:clip(m.n,24)||'Guest',c:safeColor(m.c,'#16803c')};
   if(typeof m.e==='string'&&m.e.trim())r.e=clip(m.e,120);
-  else if(typeof m.t==='string'&&m.t.trim())r.t=clip(m.t,500);
+  else if(typeof m.t==='string'&&m.t.trim())r.t=clip(m.t,m.u==='ai'?1600:500);
   else if(m.v){r.v=1;r.d=num(m.d,0,120000,0);const t=(String(m.m||'').match(MIME_RE)||[])[0];if(!t)return null;r.m=t}
   else return null;
   return r;
