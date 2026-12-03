@@ -68,8 +68,8 @@ function sanitizePlan(P){
   return{d:cleanList(dIn),a:cleanList(aIn),b:cleanList(bIn),f:fIn.map(toStr).filter(Boolean),skip:typeof P.skip==='number'?P.skip:0,sum:toStr(P.sum!=null?P.sum:(P.summary!=null?P.summary:'')),ai:P.ai?1:0};
 }
 
-var SB_URL='https://ihbblnbqjzdewiopqmxd.supabase.co',
-    SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImloYmJsbmJxanpkZXdpb3BxbXhkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAyODI2NTQsImV4cCI6MjEwNTg1ODY1NH0.7n7GBT2T-BZEId3iMEVOuhSTMeDULB_cTpmTa7IyHMQ',
+var SB_URL='https://lgqqfnxpvefjwcqyvmxw.supabase.co',
+    SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxncXFmbnhwdmVmandjcXl2bXh3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyNjE2MDAsImV4cCI6MjExMTgzNzYwMH0.zGf01C-BU1qDnUVNrArGkNNe87Gqshq-MJepZTR-Tsw',
     sb=null,sbA=null;
 try{sb=window.supabase.createClient(SB_URL,SB_KEY);sbA=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}})}catch(e){}
 if(!sbA)sbA=sb;
