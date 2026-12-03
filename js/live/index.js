@@ -5,6 +5,7 @@ import {openChannel} from './channel.js';
 import {bindText} from './text.js';
 import {bindObjs} from './objs.js';
 import {createCursors} from './cursors.js';
+import {createTextCursors} from './textcursors.js';
 import {createUI} from './ui.js';
 import {cleanPeer} from './validate.js';
 import {createChat} from './chat.js';
@@ -36,6 +37,7 @@ function connect(room,isHost){
   AQ.hooks.liveSend=send;AQ.hooks.liveKey=()=>key;AQ.hooks.liveMe=()=>({name,color});AQ.hooks.liveActive=()=>!!S;AQ.hooks.liveEvent=text=>logEvent(text);
   sess.cursors=createCursors(AQ,send);
   sess.detach=sess.cursors.attach(AQ.$('#cv'));
+  sess.tc=createTextCursors(AQ,Y,doc,ytext,send);
   AQ.hooks.drawRemote=cx=>{if(S)S.cursors.drawRemote(cx)};
 
   // send big payloads in pieces (realtime messages have a size limit)
@@ -129,6 +131,7 @@ function connect(room,isHost){
       case 'voice':onVoice(who,p.m,p.u,p.d,p);break;
       case 'evt':{const m=cleanMsg({id:p.id,at:p.at,u:p.u,n:who.name,c:who.color,e:p.e});if(m){sess.hist.note(m);chat.addEvent(who,m.e,m.at,m.id,false)}break}
       case 'cur':sess.cursors.onCursor(p,who);break;
+      case 'tcur':sess.tc.onMessage(p,who);break;
       case 'chi':case 'chere':case 'sig':case 'cstate':case 'cbye':if(AQ.hooks.callMessage)AQ.hooks.callMessage(p,who);break;
       case 'stk':sess.cursors.onStroke(p,who);break;
       case 'bye':
@@ -193,6 +196,7 @@ function leave(announce){
   S=null;
   clearInterval(s.reqT);clearTimeout(s.flushT);
   try{s.detach()}catch{}
+  try{s.tc.destroy()}catch{}
   try{s.ch.close()}catch{}
   try{s.t.destroy()}catch{}
   try{s.doc.destroy()}catch{}
