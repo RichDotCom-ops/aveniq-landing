@@ -216,9 +216,12 @@ Deno.serve(async (req) => {
     : `NOW: ${clip(body?.now, 40) || "unknown"}\n\nNOTES:\n${notes || "None"}\n\nCURRENT PLAN:\n${String(body?.current ?? "").slice(0, 2500) || "None"}\n\nCALL TRANSCRIPT:\n${callText || "None"}\n\nDIAGRAM LABELS:\n${JSON.stringify(labels)}\n\nDIAGRAM CONNECTIONS:\n${JSON.stringify(flow)}`;
   let lastErr = "";
 
+  const t0 = Date.now();
   for (const model of MODELS) {
+    const left_ms = 42000 - (Date.now() - t0);
+    if (left_ms < 4000) break;
     const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 25000);
+    const timer = setTimeout(() => ctl.abort(), Math.min(left_ms, assist ? 14000 : 20000));
     try {
       const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
@@ -228,14 +231,16 @@ Deno.serve(async (req) => {
           temperature: refine ? 0.2 : 0.25,
           max_tokens: assist ? 1100 : summary ? 900 : 1800,
           response_format: { type: "json_object" },
+          ...(model.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" } : {}),
           messages: [{ role: "system", content: assist ? ASSIST_SYSTEM : summary ? SUMMARY_SYSTEM : refine ? REFINE_SYSTEM : PLAN_SYSTEM }, { role: "user", content: user }],
         }),
         signal: ctl.signal,
       });
       clearTimeout(timer);
-      if (r.status === 404 || r.status === 400) { lastErr = `${model}: ${r.status} ${(await r.text()).slice(0, 120)}`; continue; }
-      if (!r.ok) { const t = (await r.text()).slice(0, 120); console.error("groq", r.status, t); return json({ ok: false, error: "ai error " + r.status, why: t }, 502, origin); }
+      if (r.status === 404 || r.status === 400 || r.status === 429 || r.status >= 500) { lastErr = `${model}: ${r.status} ${(await r.text()).slice(0, 120)}`; continue; }
+      if (!r.ok) { const t = (await r.text()).slice(0, 120); console.error("groq", r.status, t); lastErr = `${model}: ${r.status}`; continue; }
       const j = await r.json();
+      console.log("ai ok", model, assist ? "assist" : summary ? "summary" : refine ? "refine" : "plan", Date.now() - t0, "ms");
       let txt = String(j?.choices?.[0]?.message?.content ?? "").trim();
       txt = txt.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
       const parsed = JSON.parse(txt);

@@ -54,10 +54,18 @@ export function createAssistant(AQ,{post,people,myName,canEdit,recent,remind,not
     busy=true;AQ.toast('Morrow AI is on it…');
     try{
       const notes=(AQ.$('#notes')||{}).value||'';
-      const r=await fetch(AQ.cfg.stt.replace('aveniq-stt','aveniq-ai'),{method:'POST',headers:{'Content-Type':'application/json',apikey:AQ.cfg.key,Authorization:'Bearer '+await token()},
-        body:JSON.stringify({mode:'assist',now:nowLocal(),question:q,from:myName(),people:people(),notes:notes.slice(0,5000),plan:planText(),sketch:sketchText(),transcript:(AQ.hooks.callTranscript&&AQ.hooks.callTranscript())||'',chat:recent?recent():''})});
-      const j=await r.json().catch(()=>({}));
-      if(!j.ok||!j.assist){post('Sorry, I could not do that right now.'+(j&&j.error==='limit'&&j.msg?' '+j.msg:' Try again in a moment.'));return}
+      const payload=JSON.stringify({mode:'assist',now:nowLocal(),question:q,from:myName(),people:people(),notes:notes.slice(0,5000),plan:planText(),sketch:sketchText(),transcript:(AQ.hooks.callTranscript&&AQ.hooks.callTranscript())||'',chat:recent?recent():''});
+      const url=AQ.cfg.stt.replace('aveniq-stt','aveniq-ai'),tok=await token();
+      const go=async()=>{
+        const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),32000);
+        try{const r=await fetch(url,{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json',apikey:AQ.cfg.key,Authorization:'Bearer '+tok},body:payload});
+          const j=await r.json().catch(()=>({}));j._s=r.status;return j}
+        finally{clearTimeout(tm)}
+      };
+      let j;
+      try{j=await go()}catch{j={_s:0}}
+      if((!j.ok||!j.assist)&&j.error!=='limit'&&(j._s===0||j._s>=500||j._s===429)){await new Promise(z=>setTimeout(z,1500));try{j=await go()}catch{j={_s:0}}}
+      if(!j.ok||!j.assist){post('Sorry, I could not do that right now.'+(j&&j.error==='limit'&&j.msg?' '+j.msg:j._s===0?' I could not reach the AI, check your connection and ask again.':' Try again in a moment.'));return}
       const A=j.assist;
       if(A.reply)post(A.reply);
       const here=people().map(x=>String(x).trim().split(/\s+/)[0].toLowerCase());
