@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="css/10-landing.css">
 <link rel="stylesheet" href="css/11-mobile.css">
 <link rel="stylesheet" href="css/12-format.css">
+<link rel="stylesheet" href="css/13-landing-plus.css">
 </head>
 <body>
 <script src="js/ui/sprite.js"></script>
@@ -34,7 +35,8 @@
     <a class="brand" href="#top" aria-label="Morrow home"><span class="brand-mark" aria-hidden="true">m</span>morrow</a>
     <nav aria-label="Main navigation">
       <a href="#features">What you get</a>
-      <a href="#workspace">How it works</a>
+      <a href="#how">How it works</a>
+      <a href="#why">Why Morrow</a>
       <a data-go="auth" data-arg="login">Log in</a>
       <a class="nav-cta" data-go="auth" data-arg="signup">Sign up <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M14 7l5 5-5 5"/></svg></a>
     </nav>
@@ -51,18 +53,20 @@
           <a class="text-link" href="#features">See what you can do <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15M7 14l5 5 5-5"/></svg></a>
         </div>
       </div>
-      <div class="art" role="img" aria-label="A softly glowing green sphere turning inside two orbital rings">
-        <span class="float-tag left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Notes become a plan</span>
-        <span class="float-tag right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.6 0 4.5 1.8 4.5 4.5"/></svg>Edit live together</span>
-        <span class="spark one" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.8 5.2 3.8 8.2 9 9-5.2.8-8.2 3.8-9 9-.8-5.2-3.8-8.2-9-9 5.2-.8 8.2-3.8 9-9z"/></svg></span>
-        <span class="spark two" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.8 5.2 3.8 8.2 9 9-5.2.8-8.2 3.8-9 9-.8-5.2-3.8-8.2-9-9 5.2-.8 8.2-3.8 9-9z"/></svg></span>
-        <div class="orb-scene" aria-hidden="true">
-          <div class="orbit orbit-back"></div>
-          <div class="orb"></div>
-          <div class="orbit"></div>
+      <div class="art" role="img" aria-label="A glowing green sphere turning slowly, with Morrow's features orbiting around it">
+        <div class="orb3d" id="orb3d" aria-hidden="true">
+          <div class="halo"></div>
+          <div class="tilt">
+            <div class="globe">
+              <i class="mer" style="--r:0deg"></i><i class="mer" style="--r:30deg"></i><i class="mer" style="--r:60deg"></i><i class="mer" style="--r:90deg"></i><i class="mer" style="--r:120deg"></i><i class="mer" style="--r:150deg"></i>
+              <i class="lat" style="--y:-92px;--s:.62"></i><i class="lat" style="--y:-48px;--s:.88"></i><i class="lat" style="--y:0px;--s:1"></i><i class="lat" style="--y:48px;--s:.88"></i><i class="lat" style="--y:92px;--s:.62"></i>
+              <div class="core"><b>m</b></div>
+              <div class="ring3d"><div class="sat" style="--a:0deg"><span class="chip3d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Notes</span></div><div class="sat" style="--a:60deg"><span class="chip3d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg>Sketch</span></div><div class="sat" style="--a:120deg"><span class="chip3d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.8 5.2 3.8 8.2 9 9-5.2.8-8.2 3.8-9 9-.8-5.2-3.8-8.2-9-9 5.2-.8 8.2-3.8 9-9z"/></svg>AI plan</span></div><div class="sat" style="--a:180deg"><span class="chip3d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4.5 1.7 4.5 4.5"/></svg>Live</span></div><div class="sat" style="--a:240deg"><span class="chip3d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat &amp; calls</span></div><div class="sat" style="--a:300deg"><span class="chip3d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/></svg>Share</span></div></div>
+            </div>
+          </div>
         </div>
       </div>
-    </section>
+      </section>
 
     <section class="shell proof" aria-label="What Morrow includes">
       <span class="proof-label">Everything in one place</span>
@@ -75,16 +79,28 @@
 
     <section class="shell features" id="features" aria-labelledby="features-title">
       <div class="section-head">
-        <div><p class="eyebrow">One workspace, whole team</p><h2 id="features-title">From first thought<br>to done.</h2></div>
-        <p class="section-note">Write it, draw it, say it. Morrow turns it into a plan your whole team can follow.</p>
+        <div><p class="eyebrow">What you get</p><h2 id="features-title">Everything a team<br>needs to move.</h2></div>
+        <p class="section-note">One place to think, talk and decide, so nothing gets lost between five different apps.</p>
       </div>
-      <div class="cards">
-        <article class="card"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></span><h3>Capture it fast</h3><p>Type your notes or just talk. Tag teammates with @names and Morrow picks up who owns what.</p></article>
-        <article class="card"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg></span><h3>Sketch it out</h3><p>Draw boxes, arrows, sticky notes and freehand on an endless canvas. Zoom and move around with your mouse.</p></article>
-        <article class="card"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.8 5.2 3.8 8.2 9 9-5.2.8-8.2 3.8-9 9-.8-5.2-3.8-8.2-9-9 5.2-.8 8.2-3.8 9-9z"/></svg></span><h3>Plan with AI</h3><p>One click turns notes and sketches into decisions, action items and blockers. Ask the AI to adjust the plan.</p></article>
-        <article class="card"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.6 0 4.5 1.8 4.5 4.5"/></svg></span><h3>Edit live, together</h3><p>Share a link and your team edits the same canvas at the same time. See each other’s cursors as you work.</p></article>
-        <article class="card"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span><h3>Talk it through</h3><p>Chat or send quick voice messages inside the canvas. Late joiners can catch up on everything.</p></article>
-        <article class="card"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><h3>Keep the trail</h3><p>An activity timeline shows who changed what. Share a clean read-only link or copy a summary.</p></article>
+      <div class="cards feat-cards"><article class="card feat"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></span><h3>Notes that format themselves</h3><p>Type, paste a chat log or just talk. Bold, headings, lists and links are one tap away, and you can find and replace, import Markdown or Word files, and go back to any earlier version.</p><ul><li>Voice typing built in</li><li>Page view that looks like a real document</li></ul></article><article class="card feat"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg></span><h3>A sketchboard beside your words</h3><p>Draw boxes, arrows, circles and sticky notes on an endless canvas. Pan, zoom or go full screen. Everything you draw is understood by the plan.</p><ul><li>Ideas stay visual, not buried in text</li><li>Works with a finger on your phone</li></ul></article><article class="card feat"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.8 5.2 3.8 8.2 9 9-5.2.8-8.2 3.8-9 9-.8-5.2-3.8-8.2-9-9 5.2-.8 8.2-3.8 9-9z"/></svg></span><h3>Organize Plan turns chaos into next steps</h3><p>One tap reads your notes and your sketch and sorts them into decisions, actions with owners, and blockers. Ask the AI to change the plan in plain words.</p><ul><li>No more post-meeting cleanup</li><li>A quick plan still appears if the AI is busy</li></ul></article><article class="card feat"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4.5 1.7 4.5 4.5"/></svg></span><h3>Edit together, live</h3><p>Share a link and work in the same document at the same time. You see everyone’s cursor and selection, and edits merge instead of overwriting each other.</p><ul><li>See who is here, and what they are doing</li><li>Late joiners catch up instantly</li></ul></article><article class="card feat"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span><h3>Chat, voice messages and calls</h3><p>Talk without leaving the page. Send text or voice messages that are kept for people who join later, or start a call with camera and screen sharing.</p><ul><li>Voice messages can be turned into text</li><li>Sound alerts you can switch off</li></ul></article><article class="card feat"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/></svg></span><h3>Share and export in a click</h3><p>Send a read-only plan link, download Markdown, text or a picture of the sketch, or print to PDF. Your work is never locked in.</p><ul><li>Menus you already know: File, Edit, View</li><li>Make a copy anytime</li></ul></article></div>
+    </section>
+
+    <section class="shell how3" id="how" aria-labelledby="how-title">
+      <div class="section-head"><div><p class="eyebrow">How it works</p><h2 id="how-title">Three steps.<br>No setup.</h2></div></div>
+      <ol class="step-list">
+        <li><span class="num">1</span><h3>Capture</h3><p>Open a canvas and start. Write, speak, paste or sketch. You do not need an account to begin.</p></li>
+        <li><span class="num">2</span><h3>Organize</h3><p>Tap Organize Plan. Morrow pulls out the decisions, the actions with owners, and what is blocked.</p></li>
+        <li><span class="num">3</span><h3>Act together</h3><p>Invite your team to edit live, talk it through, and share the plan when it is ready.</p></li>
+      </ol>
+    </section>
+
+    <section class="shell why" id="why" aria-labelledby="why-title">
+      <div class="section-head"><div><p class="eyebrow">Why Morrow</p><h2 id="why-title">Built to get out<br>of your way.</h2></div></div>
+      <div class="why-grid">
+        <div class="why-item"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg></span><h3>Fast to start</h3><p>No templates to pick and no project to configure. Open it and write.</p></div>
+        <div class="why-item"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><h3>One place, not five</h3><p>Notes, whiteboard, chat, calls and plans in a single workspace, so context stays together.</p></div>
+        <div class="why-item"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span><h3>Made for phones too</h3><p>A layout designed for small screens, not a shrunk desktop page.</p></div>
+        <div class="why-item"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg></span><h3>Yours to share</h3><p>Nothing is public until you send a link. Export or copy your work whenever you want.</p></div>
       </div>
     </section>
 
@@ -224,6 +240,7 @@
 <script type="module" src="js/page/index.js"></script>
 <script type="module" src="js/format/index.js"></script>
 <script type="module" src="js/sound/index.js"></script>
+<script src="js/ui/orb.js"></script>
 <script type="module" src="js/layout/index.js"></script>
 <script type="module" src="js/voice/index.js"></script>
 </body>

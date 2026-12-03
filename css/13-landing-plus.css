@@ -1,0 +1,49 @@
+/* Landing: 3D spinning orb, feature cards, steps, why. */
+#v-landing .art{min-height:520px;perspective:1100px;perspective-origin:50% 45%}
+#v-landing .orb3d{position:relative;width:420px;height:420px;display:grid;place-items:center;transform-style:preserve-3d}
+#v-landing .halo{position:absolute;width:560px;height:560px;border-radius:50%;background:radial-gradient(circle,rgba(150,214,98,.34),rgba(150,214,98,0) 66%);filter:blur(6px);animation:haloP 6s ease-in-out infinite}
+#v-landing .tilt{--tx:0deg;--ty:0deg;position:relative;width:300px;height:300px;transform-style:preserve-3d;transform:rotateX(calc(-14deg + var(--tx))) rotateY(var(--ty));transition:transform .5s ease-out}
+#v-landing .globe{position:absolute;inset:0;transform-style:preserve-3d;animation:spinY 28s linear infinite}
+#v-landing .globe .mer,#v-landing .globe .lat{position:absolute;inset:0;border-radius:50%;border:1.2px solid rgba(60,130,80,.42)}
+#v-landing .globe .mer{transform:rotateY(var(--r))}
+#v-landing .globe .lat{transform:translateY(var(--y)) rotateX(90deg) scale(var(--s))}
+#v-landing .core{position:absolute;inset:34px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 34% 28%,#f3ffd9 0,#b9ee7a 24%,#4fa860 62%,#215f43 100%);box-shadow:0 30px 60px rgba(40,110,70,.35),inset -18px -22px 40px rgba(10,60,40,.4);transform:translateZ(0);animation:unspinY 28s linear infinite}
+#v-landing .core b{font:italic 600 92px/1 "Bricolage Grotesque",Georgia,serif;color:rgba(255,255,255,.88);text-shadow:0 4px 18px rgba(20,80,50,.4)}
+#v-landing .ring3d{position:absolute;inset:0;transform-style:preserve-3d;animation:none}
+#v-landing .sat{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;transform:rotateY(var(--a)) translateZ(238px)}
+#v-landing .chip3d{position:absolute;left:0;top:0;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;padding:8px 13px;border-radius:999px;background:rgba(255,255,255,.94);border:1px solid #dfe9d8;box-shadow:0 10px 26px rgba(30,70,45,.18);font:700 12.5px Manrope,sans-serif;color:#1a3a28;transform:translate(-50%,-50%) rotateY(calc(-1 * var(--a)));animation:billboard 28s linear infinite}
+#v-landing .chip3d svg{width:15px;height:15px;color:#3f8a52}
+@keyframes spinY{to{transform:rotateY(360deg)}}
+@keyframes unspinY{to{transform:rotateY(-360deg)}}
+@keyframes billboard{from{transform:translate(-50%,-50%) rotateY(calc(-1 * var(--a)))}to{transform:translate(-50%,-50%) rotateY(calc(-1 * var(--a) - 360deg))}}
+@keyframes haloP{50%{transform:scale(1.07);opacity:.85}}
+/* cards */
+#v-landing .feat-cards{grid-template-columns:repeat(3,1fr)}
+#v-landing .card.feat{min-height:0;display:flex;flex-direction:column}
+#v-landing .card.feat .card-icon{margin-bottom:20px}
+#v-landing .card.feat p{max-width:none;font-size:14px;line-height:1.65}
+#v-landing .card.feat ul{margin:16px 0 0;padding:14px 0 0;border-top:1px solid var(--line);list-style:none;display:grid;gap:8px}
+#v-landing .card.feat li{position:relative;padding-left:22px;font-size:13px;font-weight:600;color:#2b4a39}
+#v-landing .card.feat li::before{content:"";position:absolute;left:0;top:.35em;width:12px;height:12px;border-radius:50%;background:#dff0cf url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6.2l2 2 4-4.4' fill='none' stroke='%23357a49' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}
+#v-landing .card.feat:hover{transform:translateY(-4px);background:#fff;box-shadow:0 18px 40px rgba(40,80,50,.1)}
+/* steps */
+#v-landing .how3,#v-landing .why{display:block;padding:70px 0 10px}#v-landing .why{padding-bottom:56px}
+#v-landing .step-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;counter-reset:s}
+#v-landing .step-list li{position:relative;padding:26px;border:1px solid var(--line);border-radius:18px;background:rgba(255,255,255,.57)}
+#v-landing .step-list .num{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#16803c;color:#fff;font:700 14px Manrope,sans-serif;margin-bottom:18px}
+#v-landing .step-list h3{margin:0 0 8px;font:700 18px Manrope,sans-serif;letter-spacing:-.4px}
+#v-landing .step-list p{margin:0;color:var(--muted);font-size:14px;line-height:1.65}
+#v-landing .why-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+#v-landing .why-item{padding:24px;border-radius:18px;background:#eef5e6}
+#v-landing .why-item .card-icon{margin-bottom:18px;background:#fff}
+#v-landing .why-item h3{margin:0 0 8px;font:700 16px Manrope,sans-serif}
+#v-landing .why-item p{margin:0;color:#4d6455;font-size:13.5px;line-height:1.65}
+@media(max-width:900px){
+  #v-landing .art{overflow:hidden;max-width:100%}
+  #v-landing .feat-cards,#v-landing .step-list{grid-template-columns:1fr}
+  #v-landing .why-grid{grid-template-columns:1fr 1fr}
+  #v-landing .art{min-height:400px}
+  #v-landing .orb3d{transform:scale(.72)}
+}
+@media(max-width:520px){#v-landing .why-grid{grid-template-columns:1fr}#v-landing .art{min-height:340px}#v-landing .orb3d{transform:scale(.6);margin:-60px 0}}
+@media(prefers-reduced-motion:reduce){#v-landing .globe,#v-landing .core,#v-landing .chip3d,#v-landing .halo{animation:none}}
