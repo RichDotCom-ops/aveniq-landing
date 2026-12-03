@@ -135,3 +135,21 @@ body.ro-view .tbar::after{content:"View-only";margin-left:4px;padding:2px 9px;bo
 @media(max-width:900px){.cmp{top:auto;left:0;right:0;bottom:0;width:auto;max-height:72vh;border-radius:18px 18px 0 0}.cmlab{display:none}}
 body.cm-open .helpfab{display:none}
 @media(min-width:901px){#v-app .tbar{padding-right:112px}}
+
+/* call layouts: floating, side by side, full screen */
+#call{display:flex;flex-direction:column}#call[hidden]{display:none}
+.call-h{display:flex;align-items:center;gap:8px}.call-h strong{flex:1}
+.call-m{display:flex;gap:4px}.cm{all:unset;cursor:pointer;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:#cfe3d4;box-sizing:border-box}.cm .i{width:16px;height:16px}.cm:hover{background:#2a3d30}.cm.on{background:#2f5a3d;color:#fff}.cm[hidden]{display:none}
+.tile{cursor:pointer}.tile.spot{grid-column:1/-1;aspect-ratio:16/9}
+#call.m-split{left:auto;right:0;top:62px;bottom:0;width:var(--callw,min(40vw,560px));border-radius:0;box-shadow:-8px 0 30px rgba(0,0,0,.25);z-index:60}
+#call.m-split .call-g{grid-template-columns:1fr;flex:1;max-height:none;align-content:start}
+#call.m-full{inset:0;left:0;top:0;right:0;bottom:0;width:auto;border-radius:0;z-index:150;max-height:none}
+#call.m-full .call-h{padding:14px 18px;font-size:15px}
+#call.m-full .call-g{flex:1;max-height:none;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));grid-auto-rows:minmax(0,1fr);gap:10px;padding:0 14px 10px}
+#call.m-full .tile,#call.m-full .tile.big,#call.m-full .tile.spot{aspect-ratio:auto;min-height:0}
+#call.m-full .tile.big,#call.m-full .tile.spot{grid-column:1/-1;grid-row:span 2}
+#call.m-full .cb{width:54px;height:54px}#call.m-full .call-b{padding:10px 10px 22px}
+body.call-split{--callw:min(40vw,560px);padding-right:var(--callw)}
+body.call-split #presence{right:calc(var(--callw) + 16px)}body.call-split .helpfab{right:calc(var(--callw) + 18px)}body.call-split .helpmenu{right:calc(var(--callw) + 18px)}body.call-split .cmp{right:calc(var(--callw) + 12px)}
+body.call-full{overflow:hidden}
+@media(max-width:900px){#call.m-full{bottom:0}#call.m-full .call-g{grid-template-columns:1fr 1fr}}
