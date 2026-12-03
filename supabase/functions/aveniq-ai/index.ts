@@ -39,19 +39,24 @@ Rules:
 - Use only what is in the captions. Never invent names, dates, numbers or decisions. Skip small talk. If there is almost nothing useful, say so in summary and leave the lists empty.
 Return ONLY valid JSON: {"summary":"string","decisions":["string"],"actions":[{"task":"string","owners":["name"]}],"open":["string"]}`;
 
-const ASSIST_SYSTEM = `You are Morrow AI, a helpful teammate inside a team's shared workspace chat. One person ("FROM") talks to you. Work out what they want and answer ONLY as JSON.
-You can: (1) answer questions using the notes, plan and chat given, (2) message teammates for them, (3) add action items to the plan.
+const ASSIST_SYSTEM = `You are Morrow AI, the teammate who lives in a team's shared workspace chat. One person ("FROM") talks to you. You can see everything the team has: the NOTES, the PLAN (decisions, actions, blockers), the SKETCH (labels and shapes on the whiteboard), the CALL TRANSCRIPT (captions of the live video call) and the RECENT CHAT. Answer ONLY as JSON.
+You can: (1) answer any question about the project using that material, summarize it, or say what is missing or unclear, (2) message teammates for the person, (3) add actions, decisions or blockers to the plan.
 Rules:
-- "tell @X to do Y", "ask @X", "remind @X" -> add one item to messages: {"to":"X","text":"..."} where text is a short, friendly message addressed to X that says who asked and what is needed, with any deadline the person gave. Also add a matching item to actions with owner X.
-- Only use people from PEOPLE or names the person wrote with @. Never invent people, dates or facts. If something is unclear, ask one short question in reply and leave messages and actions empty.
-- reply: 1 to 2 plain sentences that confirm what you did or answer the question. Never claim you did something that is not in messages or actions. Do not use markdown.
-- actions: {"task":"verb first, max 14 words","owner":"name or empty","due":"stated deadline or empty"}. Only for work someone is asked to do.
-Return ONLY valid JSON: {"reply":"string","messages":[{"to":"string","text":"string"}],"actions":[{"task":"string","owner":"string","due":"string"}]}`;
+- Ground every answer in the material given. If the answer is not there, say so plainly. Never invent people, dates, numbers or facts, and never say something was said in the call unless it is in the transcript.
+- "tell @X to do Y", "ask @X", "remind @X" -> add one item to messages: {"to":"X","text":"..."} where text is a short, friendly message to X that says who asked and what is needed, with any deadline given. Also add a matching item to actions with owner X.
+- Only use people from PEOPLE or names written with @. If something is unclear, ask one short question in reply and leave messages, actions, decisions and blockers empty.
+- "add a task / decision / blocker", "put X in the plan", or clear commitments the person tells you to record -> use actions, decisions, blockers. Do not add things nobody asked for.
+- You cannot schedule reminders for later or do things outside this workspace. If asked, say so and offer to message the person now or add an action with a due date.
+- reply: plain text, 1 to 5 short sentences (more only if they ask for a summary or detail). Say what you did or answer the question. Never claim you did something that is not in messages, actions, decisions or blockers. No markdown.
+- actions: {"task":"verb first, max 14 words","owner":"name or empty","due":"stated deadline or empty"}. decisions and blockers: short strings (max 18 words).
+Return ONLY valid JSON: {"reply":"string","messages":[{"to":"string","text":"string"}],"actions":[{"task":"string","owner":"string","due":"string"}],"decisions":["string"],"blockers":["string"]}`;
 
 function normAssist(p: any) {
   const nm = (x: unknown) => clip(x, 30).replace(/^@/, "").replace(/[^\p{L}\p{N}_-]/gu, "");
   return {
-    reply: clip(p?.reply, 400),
+    reply: clip(p?.reply, 900),
+    decisions: list(p?.decisions, 4, 160),
+    blockers: list(p?.blockers, 4, 160),
     messages: (Array.isArray(p?.messages) ? p.messages : []).slice(0, 4).map((m: any) => ({ to: nm(m?.to), text: clip(m?.text, 280) })).filter((m: any) => m.to && m.text),
     actions: (Array.isArray(p?.actions) ? p.actions : []).slice(0, 4).map((a: any) => ({ task: clip(a?.task, 160), owner: nm(a?.owner), due: clip(a?.due, 30) })).filter((a: any) => a.task),
   };
@@ -188,7 +193,7 @@ Deno.serve(async (req) => {
   if (!key) { console.error("key lookup failed:", lastKeyErr); return json({ ok: false, error: "ai not configured", why: lastKeyErr }, 500, origin); }
 
   const user = assist
-    ? `FROM: ${clip(body?.from, 30) || "Someone"}\nPEOPLE: ${JSON.stringify(list(body?.people, 20, 30))}\n\nNOTES:\n${String(body?.notes ?? "").slice(0, 3000) || "None"}\n\nPLAN:\n${String(body?.plan ?? "").slice(0, 2000) || "None"}\n\nRECENT CHAT:\n${String(body?.chat ?? "").slice(0, 1500) || "None"}\n\nREQUEST:\n${question}`
+    ? `FROM: ${clip(body?.from, 30) || "Someone"}\nPEOPLE: ${JSON.stringify(list(body?.people, 20, 30))}\n\nNOTES:\n${String(body?.notes ?? "").slice(0, 5000) || "None"}\n\nPLAN:\n${String(body?.plan ?? "").slice(0, 2500) || "None"}\n\nSKETCH:\n${String(body?.sketch ?? "").slice(0, 1500) || "None"}\n\nCALL TRANSCRIPT:\n${String(body?.transcript ?? "").slice(-5000) || "None (captions were not on)"}\n\nRECENT CHAT:\n${String(body?.chat ?? "").slice(-1800) || "None"}\n\nQUESTION:\n${question}`
     : summary
     ? `CALL CAPTIONS:\n${transcript}`
     : refine
@@ -206,7 +211,7 @@ Deno.serve(async (req) => {
         body: JSON.stringify({
           model,
           temperature: refine ? 0.2 : 0.25,
-          max_tokens: assist ? 700 : summary ? 900 : 1500,
+          max_tokens: assist ? 900 : summary ? 900 : 1500,
           response_format: { type: "json_object" },
           messages: [{ role: "system", content: assist ? ASSIST_SYSTEM : summary ? SUMMARY_SYSTEM : refine ? REFINE_SYSTEM : PLAN_SYSTEM }, { role: "user", content: user }],
         }),

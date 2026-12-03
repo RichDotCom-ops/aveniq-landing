@@ -51,6 +51,7 @@ export function createCall(AQ){
     finally{summarizing=false;ui.summaryBusy(false)}
   }
   H.callSumSeen=()=>{summarized=true};
+  H.callTranscript=()=>transcript.map(l=>l.n+': '+l.t).join('\n').slice(-5000);
   const state=()=>({mic:!!(local&&local.audio&&local.audio.enabled),cam:!!camTrack&&!screenTrack,share:!!screenTrack});
   const myKey=()=>H.liveKey&&H.liveKey();
   const raw=(k,d)=>H.liveSend&&H.liveSend(k,d);

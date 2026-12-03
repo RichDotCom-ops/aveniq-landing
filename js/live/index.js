@@ -152,7 +152,7 @@ function connect(room,isHost){
         }
         break;
       case 'res':if(applyRemote(p.u))becomeSynced();break;
-      case 'chat':{const m=cleanMsg({id:p.id,at:p.at,u:p.u,n:who.name,c:who.color,t:p.t});if(m){sess.hist.note(m);chat.addText(who,m.t,false,{id:m.id,at:m.at});notifyMention(who.name,m.t)}break}
+      case 'chat':{const m=cleanMsg({id:p.id,at:p.at,u:p.u,n:who.name,c:who.color,t:p.t});if(m){sess.hist.note(m);chat.addText(who,m.t,false,{id:m.id,at:m.at});noteRecent(who.name,m.t);notifyMention(who.name,m.t)}break}
       case 'voice':onVoice(who,p.m,p.u,p.d,p);break;
       case 'evt':{const m=cleanMsg({id:p.id,at:p.at,u:p.u,n:who.name,c:who.color,e:p.e});if(m){sess.hist.note(m);chat.addEvent(who,m.e,m.at,m.id,false)}break}
       case 'sum':{
@@ -244,10 +244,13 @@ const firstName=n=>String(n||'').trim().split(/\s+/)[0].toLowerCase();
 const mentionsMe=t=>{const f=firstName(S&&S.name);return !!f&&new RegExp('@'+f.replace(/[^\p{L}\p{N}_-]/gu,'')+'(?![\\p{L}\\p{N}_-])','iu').test(t)};
 function notifyMention(who,text){if(mentionsMe(text)){if(AQ.sound)AQ.sound('mention');AQ.toast(who+' mentioned you in the chat')}}
 let assistant=null;
+const recentMsgs=[];
+function noteRecent(n,t){recentMsgs.push(n+': '+String(t).slice(0,300));while(recentMsgs.length>14)recentMsgs.shift()}
 function sendText(t){
   if(!S)return;
   const m={id:AQ.rid(10),at:Date.now(),u:uid,n:S.name,c:S.color,t};
   S.send('chat',{id:m.id,at:m.at,u:uid,t});chat.addText(selfWho(),t,true,{id:m.id,at:m.at});S.hist.add(m);
+  noteRecent(S.name,t);
   if(assistant&&assistant.isAsk(t))assistant.ask(t);
 }
 async function sendVoice(blob,ms){
@@ -278,7 +281,7 @@ function copyLink(m){
 }
 
 function boot(){
-  assistant=createAssistant(AQ,{post:t=>AQ.hooks.liveSummary&&AQ.hooks.liveSummary(t),people:()=>(S&&S.peerNames||[]).filter(n=>n!==(S&&S.name)),myName:()=>S?S.name:'Someone',canEdit:()=>!S||S.mode==='edit'});
+  assistant=createAssistant(AQ,{post:t=>{noteRecent('Morrow AI',t);if(AQ.hooks.liveSummary)AQ.hooks.liveSummary(t)},people:()=>(S&&S.peerNames||[]).filter(n=>n!==(S&&S.name)),myName:()=>S?S.name:'Someone',canEdit:()=>!S||S.mode==='edit',recent:()=>recentMsgs.join('\n')});
   chat=createChat(AQ,{sendText,sendVoice,myName:()=>S?S.name:'',uid:()=>uid,fetchAudio:id=>S.hist.fetchAudio(id)});
   ui=createUI(AQ,{session:()=>S,count,link:m=>S?link(S.room,m):'',start,leave:()=>leave(true),copy:copyLink});
   AQ.hooks.liveApi={session:()=>S,count,link:m=>S?link(S.room,m):'',start,leave:()=>leave(true),copy:copyLink};
