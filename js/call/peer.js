@@ -1,5 +1,12 @@
 // One direct audio/video connection to one other person (WebRTC). The live room only carries the handshake.
-const ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]};
+const STUN={urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']};
+let ICE={iceServers:[STUN]};
+// Relay (TURN) servers help people on phone data or strict office Wi-Fi connect. They come from the server when configured.
+export function setRelays(list){
+  const ok=(Array.isArray(list)?list:[]).filter(s=>s&&(typeof s.urls==='string'||Array.isArray(s.urls))).slice(0,8)
+    .map(s=>({urls:s.urls,username:s.username,credential:s.credential}));
+  ICE={iceServers:[STUN].concat(ok)};
+}
 export function createPeer({send,onStream,onClose,audio,video}){
   const pc=new RTCPeerConnection(ICE);
   const a=pc.addTransceiver('audio',{direction:'sendrecv'}),v=pc.addTransceiver('video',{direction:'sendrecv'});

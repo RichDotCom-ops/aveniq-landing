@@ -31,3 +31,42 @@ export function createCaptions({onText,onError}){
   function stop(){want=false;try{rec&&rec.abort()}catch(e){}rec=null}
   return {start,stop,on:()=>want};
 }
+
+// Fallback for browsers with no speech recognition (Firefox, some Safari): record your own mic in short
+// pieces, skip the quiet ones, and have the server turn each piece into text. A few seconds behind, but it works.
+import {transcribe} from '../voice/stt.js';
+const JUNK=/^(thank you\.?|thanks for watching\.?|you|bye\.?|\.+|okay\.?)$/i;
+export function createServerCaptions(AQ,{stream,onText,onError}){
+  const SEG=6000;
+  let want=false,fails=0,rec=null,ctx=null,an=null,loud=0,timer=0,busy=0;
+  const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
+  const track=new MediaStream(stream.getAudioTracks());
+  function meter(){
+    try{ctx=new(window.AudioContext||window.webkitAudioContext)();an=ctx.createAnalyser();an.fftSize=1024;ctx.createMediaStreamSource(track).connect(an);
+      const buf=new Uint8Array(an.fftSize);
+      (function tick(){if(!want||!an)return;an.getByteTimeDomainData(buf);let m=0;for(let i=0;i<buf.length;i++)m=Math.max(m,Math.abs(buf[i]-128));if(m>loud)loud=m;setTimeout(tick,80)})();
+    }catch{an=null}
+  }
+  function segment(){
+    if(!want)return;
+    loud=0;const chunks=[];
+    try{rec=mime?new MediaRecorder(track,{mimeType:mime}):new MediaRecorder(track)}catch{want=false;onError('unsupported');return}
+    rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+    rec.onstop=async()=>{
+      const heard=loud,blob=new Blob(chunks,{type:rec&&rec.mimeType||mime||'audio/webm'});
+      if(want)segment();
+      if(heard<10||blob.size<2500||busy>2)return; // silence, tiny, or the server is behind
+      busy++;
+      try{
+        const t=(await transcribe(AQ,blob)).replace(/\s+/g,' ').trim();
+        fails=0;if(t&&!JUNK.test(t)&&want)onText(t,true);
+      }catch{if(++fails>=4){want=false;onError('network')}}
+      finally{busy--}
+    };
+    try{rec.start()}catch{want=false;onError('unsupported');return}
+    timer=setTimeout(()=>{try{rec.state!=='inactive'&&rec.stop()}catch{}},SEG);
+  }
+  function start(){if(want)return true;want=true;meter();segment();return true}
+  function stop(){want=false;clearTimeout(timer);try{rec&&rec.state!=='inactive'&&rec.stop()}catch{}rec=null;try{ctx&&ctx.close()}catch{}ctx=an=null}
+  return {start,stop,on:()=>want};
+}

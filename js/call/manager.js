@@ -1,13 +1,13 @@
 // Mesh call: everyone connects directly to everyone else. Signals travel over the live room channel.
-import {createPeer} from './peer.js';
+import {createPeer,setRelays} from './peer.js';
 import {createUI} from './ui.js';
-import {createCaptions,captionsSupported} from './captions.js';
+import {createCaptions,createServerCaptions,captionsSupported} from './captions.js';
 const clip=(s,n)=>String(s==null?'':s).slice(0,n);
 export function createCall(AQ){
   const H=AQ.hooks,peers=new Map(),names=new Map();
   let local=null,screenTrack=null,camTrack=null,inCall=false,ui;
   // captions + transcript (kept only in memory, for the summary)
-  let ccOn=false,caps=null,lastInterim=0,transcript=[],summarized=false,summarizing=false;
+  let relaysAt=0,ccOn=false,caps=null,lastInterim=0,transcript=[],summarized=false,summarizing=false;
   const MAX_LINES=500;
   const words=()=>transcript.reduce((n,l)=>n+l.t.split(/\s+/).length,0);
   function addLine(id,name,color,t){
@@ -15,16 +15,27 @@ export function createCall(AQ){
     if(transcript.length>MAX_LINES)transcript.shift();
   }
   function startCaps(){
-    if(!captionsSupported()){AQ.toast('This browser cannot caption your voice (try Chrome, Edge or Safari). You will still see everyone else\'s captions.');return false}
+    const m0=()=>({m:me(),k:myKey()});
+    const onText=(t,fin)=>{
+      const m=me(),k=myKey();
+      t=t.slice(0,300);
+      ui.setCaption(k,m.name,m.color,t,fin);
+      if(fin){addLine(k,m.name,m.color,t);raw('cap',{t,fin:1})}
+      else if(Date.now()-lastInterim>350){lastInterim=Date.now();raw('cap',{t,fin:0})}
+    };
+    const useServer=()=>{
+      if(!(local&&local.stream)||!window.MediaRecorder){AQ.toast('This browser cannot caption your voice. You will still see everyone else\'s captions.');return false}
+      if(caps)caps.stop();
+      caps=createServerCaptions(AQ,{stream:local.stream,onText,onError:()=>{ccOn=false;ui.setCC(false);AQ.toast('Captions could not reach the speech service.')}});
+      return caps.start();
+    };
+    if(!captionsSupported())return useServer();
     if(!caps)caps=createCaptions({
-      onText:(t,fin)=>{
-        const m=me(),k=myKey();
-        t=t.slice(0,300);
-        ui.setCaption(k,m.name,m.color,t,fin);
-        if(fin){addLine(k,m.name,m.color,t);raw('cap',{t,fin:1})}
-        else if(Date.now()-lastInterim>350){lastInterim=Date.now();raw('cap',{t,fin:0})}
-      },
-      onError:why=>{ccOn=false;ui.setCC(false);AQ.toast(why==='blocked'?'Microphone access for captions was blocked.':'Captions lost their connection to the speech service.')}
+      onText,
+      onError:why=>{
+        if(why==='network'&&ccOn){useServer();return}  // browser speech service unreachable: transcribe on our server instead
+        ccOn=false;ui.setCC(false);AQ.toast(why==='blocked'?'Microphone access for captions was blocked.':'Captions lost their connection to the speech service.');
+      }
     });
     return caps.start();
   }
@@ -86,6 +97,8 @@ export function createCall(AQ){
     if(inCall)return;
     try{const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1,sampleRate:48000}});local={stream:s,audio:s.getAudioTracks()[0]}}
     catch(e){AQ.toast(e&&e.name==='NotAllowedError'?'Microphone blocked. Allow it in your browser settings.':'Could not start the microphone.');return}
+    // fetch relay servers in the background (a few seconds at most); calls still start without them
+    if(!relaysAt||Date.now()-relaysAt>3e6){relaysAt=Date.now();fetch(AQ.cfg.stt.replace('aveniq-stt','aveniq-turn'),{method:'POST',headers:{'Content-Type':'application/json',apikey:AQ.cfg.key,Authorization:'Bearer '+AQ.cfg.key},body:'{}',signal:AbortSignal.timeout?AbortSignal.timeout(4000):undefined}).then(r=>r.json()).then(j=>{if(j&&j.ok&&Array.isArray(j.iceServers))setRelays(j.iceServers)}).catch(()=>{relaysAt=0})}
     inCall=true;transcript=[];summarized=false;ui.open();
     const m=me();ui.setLocal(myKey(),m.name,m.color,local.stream);announce();
     raw('chi',{});if(H.liveEvent)H.liveEvent('joined the call');
@@ -124,7 +137,7 @@ export function createCall(AQ){
         let seen=false;try{seen=sessionStorage.getItem('aq_cc_note')==='1'}catch{}
         if(!seen){AQ.toast('Captions on. Your browser turns your voice into text and shares the words with this call.');try{sessionStorage.setItem('aq_cc_note','1')}catch{}}
         startCaps();
-      }else{if(caps)caps.stop();ui.clearCaptions()}
+      }else{if(caps)caps.stop();caps=null;ui.clearCaptions()}
     },
     summarize:()=>summarize(false),
     leave:()=>leave(true)
