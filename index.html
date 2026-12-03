@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="css/11-mobile.css">
 <link rel="stylesheet" href="css/12-format.css">
 <link rel="stylesheet" href="css/13-landing-plus.css">
+<link rel="stylesheet" href="css/14-dash-auth.css">
 <link rel="stylesheet" href="css/consent.css">
 </head>
 <body>
@@ -120,21 +121,56 @@
   </footer>
 </div>
 
-<div id="v-auth" class="view"><div class="wrap"><div class="card auth" style="transform:none">
- <div class="tabs"><button id="t-login">Log in</button><button id="t-signup">Sign up</button></div>
- <div id="nmw"><label class="f">Name</label><input class="in" id="a-name" autocomplete="name"></div>
- <div id="emw"><label class="f">Email</label><input class="in" id="a-email" type="email" autocomplete="email"></div>
- <label class="f">Password</label><input class="in" id="a-pw" type="password" autocomplete="current-password">
- <p class="err" id="a-err"></p>
- <button class="btn" id="a-go" style="width:100%;justify-content:center">Continue</button>
- <p class="note" style="font-size:12px">By continuing you agree to the <a href="terms.html" target="_blank" rel="noopener" style="color:var(--g);font-weight:600">Terms</a> and <a href="privacy.html" target="_blank" rel="noopener" style="color:var(--g);font-weight:600">Privacy policy</a>.</p>
- <p class="note"><a id="forgot" style="color:var(--g);cursor:pointer;font-weight:600">Forgot password?</a></p>
+<div id="v-auth" class="view"><div class="wrap authwrap"><div class="authgrid">
+ <section class="authshow" aria-hidden="true">
+  <div class="as-orb"><div class="as-glow"></div><div class="as-core"><b>m</b></div><i class="as-ring r1"></i><i class="as-ring r2"></i><span class="as-chip c1"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Notes</span><span class="as-chip c2"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.8 5.2 3.8 8.2 9 9-5.2.8-8.2 3.8-9 9-.8-5.2-3.8-8.2-9-9 5.2-.8 8.2-3.8 9-9z"/></svg>AI plan</span><span class="as-chip c3"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4.5 1.7 4.5 4.5"/></svg>Live</span></div>
+  <h2>Think together.<br>Act together.</h2>
+  <ul class="as-list"><li><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>Notes, sketch and plan in one place</li><li><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>Edit live with your team, with voice and video</li><li><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>One tap turns chaos into next steps</li></ul>
+ </section>
+ <div class="card auth authcard" style="transform:none">
+  <h1 class="auth-h" id="auth-h">Welcome back</h1>
+  <p class="auth-s" id="auth-s">Log in to open your canvases.</p>
+  <div class="tabs"><button id="t-login">Log in</button><button id="t-signup">Sign up</button></div>
+  <div id="nmw"><label class="f" for="a-name">Name</label><input class="in" id="a-name" autocomplete="name" placeholder="Your name"></div>
+  <div id="emw"><label class="f" for="a-email">Email</label><input class="in" id="a-email" type="email" autocomplete="email" placeholder="you@example.com"></div>
+  <label class="f" for="a-pw">Password</label>
+  <div class="pwrow"><input class="in" id="a-pw" type="password" autocomplete="current-password" placeholder="At least 8 characters"><button type="button" class="pweye" id="pw-eye" aria-label="Show password" title="Show password"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+  <div class="meter" id="pw-meter" hidden><i></i><i></i><i></i><i></i><span id="pw-txt"></span></div>
+  <p class="err" id="a-err"></p>
+  <button class="btn" id="a-go" style="width:100%;justify-content:center">Continue</button>
+  <p class="note"><a id="forgot" style="color:var(--g);cursor:pointer;font-weight:600">Forgot password?</a></p>
+  <div class="or"><span>or</span></div>
+  <a class="btn ghost" data-go="app" data-arg="draft" style="width:100%;justify-content:center">Try a canvas without an account</a>
+  <p class="note" style="font-size:12px;margin-top:14px">By continuing you agree to the <a href="terms.html" target="_blank" rel="noopener" style="color:var(--g);font-weight:600">Terms</a> and <a href="privacy.html" target="_blank" rel="noopener" style="color:var(--g);font-weight:600">Privacy policy</a>.</p>
+ </div>
 </div></div></div>
 
-<div id="v-dash" class="view"><div class="wrap page">
- <div class="row"><div><h2 id="d-hi">Dashboard</h2><span class="empty">Your saved canvases</span></div><a class="btn" data-go="app" data-arg="new">+ New canvas</a></div>
- <div class="stats"><div class="card stat"><b id="s1">0</b><span class="empty">Canvases</span></div><div class="card stat"><b id="s2">0</b><span class="empty">Open action items</span></div><div class="card stat"><b id="s3">0</b><span class="empty">Blockers</span></div></div>
- <div id="docs" style="display:grid;gap:18px;grid-template-columns:repeat(3,1fr)"></div>
+<div id="v-dash" class="view"><div class="wrap page dsh">
+ <section class="dh">
+  <div class="dh-text"><p class="dh-eyebrow" id="d-date"></p><h2 id="d-hi">Dashboard</h2><p class="dh-sub">Pick up where you left off, or start something new.</p></div>
+  <a class="btn dh-new" data-go="app" data-arg="new"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> New canvas</a>
+ </section>
+ <section class="stats dstats" aria-label="Your numbers">
+  <div class="stat2"><span class="si g"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></span><div><b id="s1">0</b><span>Canvases</span></div></div>
+  <div class="stat2"><span class="si b"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg></span><div><b id="s2">0</b><span>Open action items</span></div></div>
+  <div class="stat2"><span class="si o"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4M6 5h11l-2 4 2 4H6"/></svg></span><div><b id="s3">0</b><span>Blockers</span></div></div>
+ </section>
+ <section class="quick" aria-label="Start from a template">
+  <h3 class="dh3">Start fast</h3>
+  <div class="qgrid">
+   <button class="qcard" data-tplgo=""><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg><b>Blank canvas</b><span>Notes, sketch and plan, empty</span></button>
+   <button class="qcard" data-tplgo="sync"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4.5 1.7 4.5 4.5"/></svg><b>Meeting sync</b><span>Decisions, actions, blockers</span></button>
+   <button class="qcard" data-tplgo="bug"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="5"/><path d="M12 8V5M8 6l2 2M16 6l-2 2M3 13h4M17 13h4M5 19l3-2M19 19l-3-2"/></svg><b>Bug fix plan</b><span>Find it, fix it, verify it</span></button>
+   <button class="qcard" data-tplgo="kick"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19l2-5 3 3zM14 4c4 0 6 2 6 6-2 4-5 6-9 7l-4-4c1-4 3-7 7-9z"/><circle cx="15" cy="9" r="1.5"/></svg><b>Project kickoff</b><span>Goals, owners, first steps</span></button>
+  </div>
+ </section>
+ <section class="mine">
+  <div class="mine-h"><h3 class="dh3">Your canvases</h3>
+   <div class="mine-tools"><label class="sbox"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg><input id="d-q" type="search" placeholder="Search" aria-label="Search canvases" autocomplete="off"></label>
+   <select id="d-sort" class="pgsel" aria-label="Sort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">A to Z</option></select></div>
+  </div>
+  <div id="docs" class="dgrid"></div>
+ </section>
 </div></div>
 
 <div id="v-set" class="view"><div class="wrap page" style="max-width:640px"><h2>Settings</h2>

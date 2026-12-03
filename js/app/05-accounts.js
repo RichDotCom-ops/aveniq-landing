@@ -9,6 +9,8 @@ function setMode(m){
   $('#emw').style.display=r?'none':'block';
   $('#forgot').style.display=m==='login'?'inline':'none';
   $('#a-go').textContent=r?'Set new password':m==='signup'?'Create account':'Log in';msg('');
+  var hh=$('#auth-h'),ss=$('#auth-s');if(hh){hh.textContent=r?'Choose a new password':m==='signup'?'Create your account':'Welcome back';ss.textContent=r?'Pick something you have not used before.':m==='signup'?'Free to start. No credit card.':'Log in to open your canvases.'}
+  $('#a-pw').autocomplete=m==='login'?'current-password':'new-password';meter();
 }
 $('#t-login').onclick=function(){setMode('login')};
 $('#t-signup').onclick=function(){setMode('signup')};
@@ -33,3 +35,14 @@ $('#a-go').onclick=async function(){
   setUser(r.data.user);$('#a-pw').value='';
   if(cur&&cur.pending){cur.pending=0;go('app','keep');saveDoc()}else go('dash');
 };
+
+function meter(){
+  var m=$('#pw-meter'),v=$('#a-pw').value;if(!m)return;
+  if(mode==='login'||!v){m.hidden=true;return}
+  m.hidden=false;var sc=0;if(v.length>=8)sc++;if(/[A-Za-z]/.test(v)&&/\d/.test(v))sc++;if(v.length>=12)sc++;if(/[^A-Za-z0-9]/.test(v)&&/[A-Z]/.test(v))sc++;
+  var bars=m.querySelectorAll('i');for(var i=0;i<4;i++)bars[i].className=i<sc?'on s'+sc:'';
+  $('#pw-txt').textContent=['Too short','Weak','Okay','Good','Strong'][sc];
+}
+$('#a-pw').addEventListener('input',meter);
+$('#pw-eye').onclick=function(){var p=$('#a-pw'),show=p.type==='password';p.type=show?'text':'password';this.setAttribute('aria-label',show?'Hide password':'Show password');this.classList.toggle('on',show)};
+['#a-email','#a-pw','#a-name'].forEach(function(s){$(s).addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();$('#a-go').click()}})});

@@ -22,10 +22,33 @@ function saveDoc(){
 }
 window.addEventListener('online',function(){if(me&&cur&&cur.id)saveDoc()});
 
+var dashAll=[],dashLoading=false;
+function ago(t){var n=Date.parse(t)||+t||0;if(!n)return'';var s=Math.max(0,(Date.now()-n)/1000);if(s<60)return'just now';if(s<3600)return Math.floor(s/60)+' min ago';if(s<86400)return Math.floor(s/3600)+' h ago';if(s<604800)return Math.floor(s/86400)+' d ago';return new Date(n).toLocaleDateString()}
+function dashRows(){
+  var q=(($('#d-q')||{}).value||'').trim().toLowerCase(),so=($('#d-sort')||{}).value||'new';
+  var r=dashAll.filter(function(x){return!q||(toStr(x.title)+' '+toStr(x.notes)).toLowerCase().indexOf(q)>=0});
+  var t=function(x){return Date.parse(x.updated_at)||x.upd||0};
+  if(so==='old')r.sort(function(a,b){return t(a)-t(b)});else if(so==='az')r.sort(function(a,b){return toStr(a.title).localeCompare(toStr(b.title))});else r.sort(function(a,b){return t(b)-t(a)});
+  return r;
+}
 function renderDash(d,loading){
-  var a=0,b=0;d.forEach(function(x){var P=sanitizePlan(x.plan||{});if(P){a+=P.a.filter(function(i){return i&&!i.done}).length;b+=P.b.length}});
-  $('#s1').textContent=d.length;$('#s2').textContent=a;$('#s3').textContent=b;
-  $('#docs').innerHTML=d.length?d.map(function(x){var P=sanitizePlan(x.plan||{})||{a:[],b:[]};return'<div class="card"><h3>'+esc(x.title)+'</h3><p>'+(P.a.length+' actions · '+P.b.length+' blockers')+'</p><p style="font-size:13px;margin-top:4px">Updated '+new Date(x.updated_at||x.upd||Date.now()).toLocaleDateString()+'</p><div class="acts"><button class="btn sm" data-go="app" data-arg="'+esc(x.id)+'">Open</button><button class="btn ghost sm" data-del="'+esc(x.id)+'">'+ic('trash')+' Delete</button></div></div>'}).join(''):'<p class="empty">'+(loading?'Loading…':'No saved canvases yet.')+'</p>';
+  dashAll=d||[];dashLoading=!!loading;
+  var a=0,b=0;dashAll.forEach(function(x){var P=sanitizePlan(x.plan||{});if(P){a+=P.a.filter(function(i){return i&&!i.done}).length;b+=P.b.length}});
+  $('#s1').textContent=dashAll.length;$('#s2').textContent=a;$('#s3').textContent=b;
+  var rows=dashRows(),box=$('#docs');
+  if(!rows.length){
+    var searching=(($('#d-q')||{}).value||'').trim();
+    box.innerHTML='<div class="dempty"><div class="dorb" aria-hidden="true"><i></i></div><h4>'+(loading?'Loading your canvases…':searching?'No canvases match “'+esc(searching)+'”':'Your first canvas is one click away')+'</h4>'+(loading?'':searching?'<p>Try a different word.</p>':'<p>Write notes, sketch an idea, and turn it into a plan. Start blank or pick a template above.</p><a class="btn" data-go="app" data-arg="new">'+ic('plus')+' New canvas</a>')+'</div>';
+    return;
+  }
+  box.innerHTML=rows.map(function(x){
+    var P=sanitizePlan(x.plan||{})||{a:[],b:[]},n=toStr(x.notes).replace(/[#*>_`-]/g,'').replace(/\s+/g,' ').trim().slice(0,110),sh=Array.isArray(x.objs)?x.objs.length:0,open=P.a.filter(function(i){return i&&!i.done}).length;
+    return'<article class="dcard"><button class="dopen" data-go="app" data-arg="'+esc(x.id)+'" aria-label="Open '+esc(x.title)+'"></button>'+
+      '<div class="dtop"><h3>'+esc(x.title||'Untitled canvas')+'</h3><span class="dago">'+esc(ago(x.updated_at||x.upd))+'</span></div>'+
+      '<p class="dsnip">'+(n?esc(n):'<em>No notes yet</em>')+'</p>'+
+      '<div class="dchips"><span>'+ic('check')+open+' open</span><span>'+ic('flag')+P.b.length+(P.b.length===1?' blocker':' blockers')+'</span><span>'+ic('pen')+sh+(sh===1?' shape':' shapes')+'</span></div>'+
+      '<div class="dact"><button class="btn sm" data-go="app" data-arg="'+esc(x.id)+'">Open</button><button class="btn ghost sm" data-del="'+esc(x.id)+'">'+ic('trash')+' Delete</button></div></article>';
+  }).join('');
 }
 var dashTry=0,dashT=0;
 function dashFail(msg){
@@ -35,7 +58,7 @@ function dashFail(msg){
   var b=$('#dash-retry');if(b)b.onclick=function(){dashTry=0;dash()};
 }
 function dash(){
-  $('#d-hi').textContent='Hi, '+me.name;clearTimeout(dashT);
+  var hr=new Date().getHours();$('#d-hi').textContent=(hr<12?'Good morning':hr<18?'Good afternoon':'Good evening')+', '+(me.name||'there').split(' ')[0];var dd=$('#d-date');if(dd)dd.textContent=new Date().toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});clearTimeout(dashT);
   var c=g(dkey(),null);renderDash(c||[],c===null);if(!sb)return;
   var done=false,timer=setTimeout(function(){if(done)return;done=true;dashFail('slow connection');if(view==='dash'&&dashTry++<90)dashT=setTimeout(dash,10000)},10000);
   sb.from(T).select('*').order('updated_at',{ascending:false}).then(function(r){
@@ -52,3 +75,11 @@ $('#docs').onclick=function(e){
   if(H.vaultDelete)H.vaultDelete(i).catch(function(){});
   sb.from(T).delete().eq('id',i).then(function(r){if(r.error&&!(gone&&gone.vault)){dset(old);if(view==='dash')renderDash(old);toast('Could not delete. Restored.');return}if(gone&&gone.share_id)sbA.rpc('aveniq_cv_unshare',{p_id:gone.share_id,p_key:gone.share_key})});
 };
+
+$('#d-q').oninput=function(){renderDash(dashAll,dashLoading)};
+$('#d-sort').onchange=function(){renderDash(dashAll,dashLoading)};
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-tplgo]');if(!t)return;
+  var k=t.dataset.tplgo;go('app','new');
+  if(k)setTimeout(function(){var c=document.querySelector('[data-tpl="'+k+'"]');if(c)c.click()},80);
+});
