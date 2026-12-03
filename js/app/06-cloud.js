@@ -40,7 +40,7 @@ function dash(){
   var done=false,timer=setTimeout(function(){if(done)return;done=true;dashFail('slow connection');if(view==='dash'&&dashTry++<90)dashT=setTimeout(dash,10000)},10000);
   sb.from(T).select('*').order('updated_at',{ascending:false}).then(function(r){
     if(done)return;done=true;clearTimeout(timer);
-    if(r.error){var m=toStr(r.error.message)||'server error';if(isSkew(r.error)&&H.vaultList)withVault([],function(all){if(view!=='dash')return;if(all.length)renderDash(all);else dashFail(m)});else dashFail(m);if(view==='dash'&&dashTry++<90)dashT=setTimeout(dash,10000);return}
+    if(r.error){var m=toStr(r.error.message)||'server error';if(isSkew(r.error)&&H.vaultList)H.vaultList().then(function(all){if(view!=='dash')return;var c=g(dkey(),[]),ids={};all.forEach(function(x){ids[x.id]=1});renderDash(all.concat(c.filter(function(x){return!ids[x.id]})));var n=document.createElement('p');n.className='empty';n.style.marginTop='12px';n.textContent='Older canvases saved before the server clock problem will show up again once it is fixed. New ones save to a backup and appear here.';$('#docs').appendChild(n)},function(){dashFail(m)});else dashFail(m);if(view==='dash'&&dashTry++<90)dashT=setTimeout(dash,10000);return}
     dashTry=0;dset(r.data||[]);withVault(r.data||[],function(all){if(view==='dash')renderDash(all)});
   },function(){if(done)return;done=true;clearTimeout(timer);dashFail('offline');if(view==='dash'&&dashTry++<90)dashT=setTimeout(dash,10000)});
 }
