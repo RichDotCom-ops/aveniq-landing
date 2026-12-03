@@ -25,6 +25,21 @@ const link=(room,m)=>location.origin+location.pathname+'?live='+room+(m==='view'
 const count=()=>S?Math.max(1,S.peerCount):0;
 function status(t){AQ.setStatus(t)}
 
+// Remember which live room belongs to which canvas, so opening it again from the dashboard resumes the session
+// instead of making you start and share a new one. Only ending the session on purpose forgets it.
+const LK='aq_live_rooms';
+const liveMap=()=>{try{return JSON.parse(localStorage.getItem(LK)||'{}')||{}}catch{return{}}};
+const putMap=m=>{try{localStorage.setItem(LK,JSON.stringify(m))}catch{}};
+function rememberLive(){
+  const cur=AQ.state().cur;if(!cur||!cur.id||!cur.liveRoom||!ROOM_RE.test(cur.liveRoom))return;
+  const m=liveMap();if(m[cur.id]&&m[cur.id].r===cur.liveRoom)return;
+  m[cur.id]={r:cur.liveRoom,h:!!cur.liveHost,m:cur.liveMode||''};putMap(m);
+}
+function forgetLive(room){const m=liveMap();let ch=false;Object.keys(m).forEach(k=>{if(m[k]&&m[k].r===room){delete m[k];ch=true}});if(ch)putMap(m)}
+function restoreLive(){
+  const cur=AQ.state().cur;if(!cur||cur.liveRoom||!cur.id)return;
+  const e=liveMap()[cur.id];if(e&&ROOM_RE.test(e.r)){cur.liveRoom=e.r;cur.liveHost=!!e.h;cur.liveMode=e.m||'';AQ.save()}
+}
 function connect(room,isHost){
   const st=AQ.state();
   const key=AQ.rid(10),color=AQ.colorFor(key);
@@ -218,7 +233,8 @@ function leave(announce){
   AQ.hooks.drawRemote=null;chat.setActive(false);chat.reset();if(AQ.hooks.callActive)AQ.hooks.callActive(false);AQ.hooks.liveSend=null;AQ.hooks.liveEvent=null;AQ.hooks.liveSummary=null;
   AQ.$('#notes').readOnly=false;AQ.$('#title').readOnly=false;document.body.classList.remove('ro-view');AQ.hooks.liveMode=null;AQ.hooks.liveHost=null;
   const cur=AQ.state().cur;
-  if(cur){delete cur.liveRoom;delete cur.liveHost;delete cur.liveSeeded;delete cur.liveMode}
+  if(cur&&cur.liveRoom===s.room){delete cur.liveRoom;delete cur.liveHost;delete cur.liveSeeded;delete cur.liveMode}
+  if(announce)forgetLive(s.room);
   AQ.setPresence([],null);
   AQ.setStatus('');AQ.save();AQ.draw();ui.render();
 }
@@ -269,10 +285,12 @@ function boot(){
   AQ.hooks.changed=()=>{if(S&&S.synced&&!S.applying)S.pushLocal()};
   AQ.hooks.enter=()=>{
     const cur=AQ.state().cur;
+    restoreLive();
     if(S&&(!cur||S.room!==cur.liveRoom))leave(false);
     if(!S&&cur&&ROOM_RE.test(cur.liveRoom||''))connect(cur.liveRoom,!!cur.liveHost);
     ui.render();
   };
+  setInterval(rememberLive,2500);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S&&S.synced)S.send('req',{sv:b64(Y.encodeStateVector(S.doc))})});
   const m=location.search.match(/[?&]live=([A-Za-z0-9]{16,32})(?:&|$)/);
   const pm=(location.search.match(/[?&]m=(view|comment)(?:&|$)/)||[])[1]||'';
