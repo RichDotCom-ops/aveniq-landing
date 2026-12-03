@@ -65,3 +65,16 @@
 body.demo #call-btn,body.demo #chat-btn,body.demo #live,body.demo #share-btn,body.demo #more,body.demo #menubar{display:none!important}
 @media(max-width:900px){.demobar{margin:0 0 8px;font-size:12.5px}}
 .betatag{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:#e4f5c8;color:#2b5a1a;border:1px solid #c9e6a0;font:700 10.5px/1.4 Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;vertical-align:middle;position:relative;top:-1px}
+
+.setp{max-width:680px;padding-bottom:60px}
+.sethero{display:flex;align-items:center;gap:16px;padding:22px;border-radius:24px;margin-bottom:16px;background:radial-gradient(circle at 90% 0,#d9f2b4 0,transparent 55%),linear-gradient(135deg,#eef8df,#fbfdf6);border:1px solid #d6e9bd}
+.sethero h2{margin:0}.sethero p{margin:2px 0 0;color:#4b6350;font-size:14px}.sethero .betatag{margin-left:auto}
+.avatar{width:64px;height:64px;border-radius:20px;flex:none;display:grid;place-items:center;font:700 28px Georgia,serif;color:#12361f;background:linear-gradient(135deg,#b9f26b,#6fd08c);box-shadow:0 6px 18px rgba(40,120,60,.25)}
+.scard{background:var(--card,#fff);border:1px solid #e3e8dc;border-radius:20px;padding:20px;margin-bottom:14px}
+.shd{display:flex;gap:14px;align-items:flex-start;margin-bottom:6px}.shd h3{margin:0 0 2px;font-size:17px}.shd p{margin:0;color:#68776b;font-size:13.5px}
+.si2{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;flex:none}.si2 .i{width:20px;height:20px}
+.si2.g{background:#e3f4d6;color:#1c6b36}.si2.b{background:#e0eafd;color:#2b55b5}.si2.o{background:#fde8dc;color:#b4501f}.si2.r{background:#fde0e0;color:#b32525}
+.scard.danger{border-color:#f3c9c9}.scard.danger .btn.ghost{color:#b32525;border-color:#f0b9b9}
+.sbar{margin:0 0 14px}.sbar .btn{width:100%;justify-content:center}
+.slinks{text-align:center;color:#7a877d;font-size:13px}.slinks a{color:#1c6b36}
+@media(max-width:900px){.setp{padding-left:14px;padding-right:14px}.sethero{padding:16px;gap:12px}.avatar{width:52px;height:52px;font-size:24px}}
