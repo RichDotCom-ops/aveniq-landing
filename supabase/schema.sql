@@ -139,3 +139,30 @@ create table if not exists public.aveniq_cv_usage (
 );
 alter table public.aveniq_cv_usage enable row level security;
 revoke all on table public.aveniq_cv_usage from anon, authenticated;
+-- 6) beta additions: comments column, feedback inbox, per-person daily AI usage
+alter table public.aveniq_cv_canvases add column if not exists comments jsonb not null default '[]'::jsonb;
+
+create table if not exists public.morrow_feedback (
+  id bigint generated always as identity primary key,
+  created_at timestamptz not null default now(),
+  user_id uuid, email text, kind text not null default 'bug',
+  message text not null, page text, ua text
+);
+alter table public.morrow_feedback enable row level security;
+revoke all on table public.morrow_feedback from anon, authenticated;
+create or replace function public.morrow_feedback_submit(p_kind text, p_message text, p_page text, p_email text, p_ua text)
+returns void language plpgsql security definer set search_path = public as $$
+declare m text := btrim(coalesce(p_message,''));
+begin
+  if length(m) < 4 or length(m) > 2000 then raise exception 'message length'; end if;
+  if (select count(*) from public.morrow_feedback where created_at > now() - interval '1 minute') > 30 then raise exception 'busy'; end if;
+  if exists (select 1 from public.morrow_feedback where message = m and created_at > now() - interval '10 minutes') then return; end if;
+  insert into public.morrow_feedback (user_id, email, kind, message, page, ua)
+  values (auth.uid(), left(coalesce(p_email,''),160), case when p_kind in ('bug','idea','other') then p_kind else 'other' end, m, left(coalesce(p_page,''),300), left(coalesce(p_ua,''),300));
+end $$;
+revoke all on function public.morrow_feedback_submit(text,text,text,text,text) from public;
+grant execute on function public.morrow_feedback_submit(text,text,text,text,text) to anon, authenticated;
+
+create table if not exists public.morrow_ai_usage (day date not null, who text not null, n integer not null default 0, primary key (day, who));
+alter table public.morrow_ai_usage enable row level security;
+revoke all on table public.morrow_ai_usage from anon, authenticated;

@@ -1,0 +1,186 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import postgres from "npm:postgres@3.4.4";
+
+const ALLOW = [
+  "https://richdotcom-ops.github.io",
+  "http://localhost:3000",
+  "http://localhost:5173",
+  "http://127.0.0.1:5500",
+];
+const MODELS = ["openai/gpt-oss-120b", "llama-3.3-70b-versatile", "openai/gpt-oss-20b", "llama-3.1-8b-instant"];
+// Daily AI plans per person (UTC day). Guests are counted by IP, signed-in people by account.
+const LIMIT_USER = 50, LIMIT_GUEST = 6, LIMIT_ALL = 2500;
+const hits = new Map<string, number[]>();
+let cachedKey = "";
+let lastKeyErr = "";
+
+const SCHEMA = `{"title":"max 6 words","summary":"one plain sentence, max 25 words","decisions":["string"],"actions":[{"task":"string","owners":["@name"],"due":"string or empty","priority":"high or empty"}],"blockers":["string"],"flowSummary":["string"]}`;
+
+const PLAN_SYSTEM = `You are an expert project manager inside Morrow. Turn messy meeting notes and diagram boxes/arrows into a crisp, actionable plan.
+Rules:
+- DO NOT parrot diagram labels word-for-word as tasks; combine what the diagram and the notes mean into real, concise items.
+- decisions = things already agreed. actions = work someone must do (start with a verb, max 14 words). blockers = obstacles or risks.
+- owners: only @names that appear in the notes. Use [] when nobody is named.
+- due: only if the notes state a date or deadline (like "by Friday"). Otherwise "".
+- priority: "high" only if the notes say urgent, asap, critical or launch-blocking. Otherwise "".
+- flowSummary: 1 to 3 plain sentences describing the diagram flow, only when connections are provided. Otherwise [].
+- title: a short name for this meeting or project.
+- Never invent people, dates, numbers or facts. Merge duplicates. Drop small talk and filler.
+Return ONLY valid JSON matching exactly: ${SCHEMA}`;
+
+const REFINE_SYSTEM = `You edit an existing meeting plan for the user. Apply the user's instruction to the CURRENT PLAN and return the full updated plan.
+Keep everything the instruction does not touch. Never invent people, dates or facts that are not in the plan or notes.
+Return ONLY valid JSON matching exactly: ${SCHEMA}`;
+
+function cors(origin: string) {
+  return {
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+}
+function json(body: unknown, status: number, origin: string) {
+  return new Response(JSON.stringify(body), { status, headers: { ...cors(origin), "Content-Type": "application/json" } });
+}
+function db() {
+  const url = Deno.env.get("SUPABASE_DB_URL");
+  return url ? postgres(url, { max: 1, prepare: false, idle_timeout: 5, connect_timeout: 8 }) : null;
+}
+async function getKey(): Promise<string> {
+  const env = Deno.env.get("GROQ_API_KEY");
+  if (env) return env;
+  if (cachedKey) return cachedKey;
+  const sql = db();
+  if (!sql) { lastKeyErr = "no db url"; return ""; }
+  try {
+    const rows = await sql`select value from public.aveniq_cv_secrets where name = 'groq_api_key' limit 1`;
+    cachedKey = rows?.[0]?.value ?? "";
+    if (!cachedKey) lastKeyErr = "row not found";
+  } catch (e) { lastKeyErr = "db: " + String(e).slice(0, 140); }
+  finally { try { await sql.end({ timeout: 2 }); } catch (_e) { /* ignore */ } }
+  return cachedKey;
+}
+// Who is asking: the gateway already verified the JWT, so its claims can be trusted here.
+function whoIs(req: Request, ip: string): { who: string; limit: number; scope: "user" | "guest" } {
+  try {
+    const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+    const part = tok.split(".")[1] || "";
+    const claims = JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/")));
+    if (claims?.role === "authenticated" && typeof claims.sub === "string") return { who: "u:" + claims.sub, limit: LIMIT_USER, scope: "user" };
+  } catch (_e) { /* guest */ }
+  return { who: "ip:" + ip.slice(0, 45), limit: LIMIT_GUEST, scope: "guest" };
+}
+// Count this request. Returns how many are left, or -1 when the person has used today's plans.
+async function take(who: string, limit: number): Promise<number | null> {
+  const sql = db();
+  if (!sql) return null;
+  try {
+    const mine = await sql`insert into public.morrow_ai_usage (day, who, n) values (current_date, ${who}, 1)
+      on conflict (day, who) do update set n = public.morrow_ai_usage.n + 1 returning n`;
+    const all = await sql`insert into public.morrow_ai_usage (day, who, n) values (current_date, '*', 1)
+      on conflict (day, who) do update set n = public.morrow_ai_usage.n + 1 returning n`;
+    const n = Number(mine?.[0]?.n ?? 1);
+    if (Number(all?.[0]?.n ?? 1) > LIMIT_ALL) return -2;
+    return n > limit ? -1 : limit - n;
+  } catch (e) { console.error("usage:", String(e).slice(0, 120)); return null; }
+  finally { try { await sql.end({ timeout: 2 }); } catch (_e) { /* ignore */ } }
+}
+const clip = (s: unknown, n: number) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+const list = (a: unknown, n: number, len: number) =>
+  (Array.isArray(a) ? a : []).map((x) => clip(x, len)).filter(Boolean).slice(0, n);
+
+function normPlan(p: any) {
+  const rawActions = Array.isArray(p?.actions) ? p.actions : Array.isArray(p?.actionItems) ? p.actionItems : [];
+  return {
+    title: clip(p?.title, 60),
+    summary: clip(p?.summary, 200),
+    decisions: list(p?.decisions, 20, 160),
+    actions: rawActions.slice(0, 30).map((a: any) =>
+      typeof a === "string"
+        ? { task: clip(a, 160), owners: [], due: "", priority: "" }
+        : {
+          task: clip(a?.task, 160),
+          owners: list(a?.owners, 5, 30).map((o) => (o.startsWith("@") ? o : "@" + o)),
+          due: clip(a?.due, 30),
+          priority: ["high", "medium", "low"].includes(a?.priority) ? a.priority : "",
+        }
+    ).filter((a: any) => a.task),
+    blockers: list(p?.blockers, 20, 160),
+    flow: list(p?.flowSummary ?? p?.flow, 20, 220),
+  };
+}
+
+Deno.serve(async (req) => {
+  const origin = req.headers.get("origin") || "";
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(ALLOW.includes(origin) ? origin : ALLOW[0]) });
+  if (!ALLOW.includes(origin)) return json({ ok: false, error: "origin not allowed" }, 403, ALLOW[0]);
+  if (req.method !== "POST") return json({ ok: false, error: "POST only" }, 405, origin);
+
+  const ip = (req.headers.get("x-forwarded-for") || "x").split(",")[0].trim();
+  const now = Date.now();
+  const recent = (hits.get(ip) || []).filter((t) => now - t < 60000);
+  if (recent.length >= 15) return json({ ok: false, error: "slow down" }, 429, origin);
+  recent.push(now);
+  hits.set(ip, recent);
+
+  let body: any;
+  try { body = await req.json(); } catch { return json({ ok: false, error: "bad json" }, 400, origin); }
+  const refine = body?.mode === "refine";
+  const notes = String(body?.notes ?? "").slice(0, 6000);
+  const labels = list(body?.labels, 30, 80);
+  const flow = list(body?.flow, 30, 120);
+  const instruction = clip(body?.instruction, 400);
+  const current = refine ? JSON.stringify(body?.plan ?? {}).slice(0, 12000) : "";
+  if (refine ? !instruction : (!notes.trim() && !labels.length)) return json({ ok: false, error: "empty" }, 400, origin);
+
+  const me = whoIs(req, ip);
+  const left = await take(me.who, me.limit);
+  if (left === -2) return json({ ok: false, error: "limit", msg: "Morrow's AI is very busy today. Try again tomorrow, the quick plan still works." }, 429, origin);
+  if (left === -1) {
+    const msg = me.scope === "guest"
+      ? `You used all ${LIMIT_GUEST} free AI plans for today. Sign up free for ${LIMIT_USER} a day.`
+      : `You used all ${LIMIT_USER} AI plans for today. They reset at midnight UTC.`;
+    return json({ ok: false, error: "limit", msg, scope: me.scope, limit: me.limit }, 429, origin);
+  }
+
+  const key = await getKey();
+  if (!key) { console.error("key lookup failed:", lastKeyErr); return json({ ok: false, error: "ai not configured", why: lastKeyErr }, 500, origin); }
+
+  const user = refine
+    ? `CURRENT PLAN:\n${current}\n\nORIGINAL NOTES (for reference):\n${notes || "None"}\n\nINSTRUCTION:\n${instruction}`
+    : `RAW NOTES:\n${notes || "None"}\n\nDIAGRAM LABELS:\n${JSON.stringify(labels)}\n\nDIAGRAM CONNECTIONS:\n${JSON.stringify(flow)}`;
+  let lastErr = "";
+
+  for (const model of MODELS) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 25000);
+    try {
+      const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model,
+          temperature: refine ? 0.2 : 0.25,
+          max_tokens: 1500,
+          response_format: { type: "json_object" },
+          messages: [{ role: "system", content: refine ? REFINE_SYSTEM : PLAN_SYSTEM }, { role: "user", content: user }],
+        }),
+        signal: ctl.signal,
+      });
+      clearTimeout(timer);
+      if (r.status === 404 || r.status === 400) { lastErr = `${model}: ${r.status} ${(await r.text()).slice(0, 120)}`; continue; }
+      if (!r.ok) { const t = (await r.text()).slice(0, 120); console.error("groq", r.status, t); return json({ ok: false, error: "ai error " + r.status, why: t }, 502, origin); }
+      const j = await r.json();
+      let txt = String(j?.choices?.[0]?.message?.content ?? "").trim();
+      txt = txt.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
+      return json({ ok: true, model, left, plan: normPlan(JSON.parse(txt)) }, 200, origin);
+    } catch (e) {
+      clearTimeout(timer);
+      lastErr = `${model}: ${String(e).slice(0, 100)}`;
+      continue;
+    }
+  }
+  console.error("all models failed:", lastErr);
+  return json({ ok: false, error: "no model available", why: lastErr }, 502, origin);
+});

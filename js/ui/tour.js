@@ -62,11 +62,11 @@ function hideBubble(){if(bubble)bubble.hidden=true}
 function buildHelp(){
   fab=document.createElement('button');fab.className='helpfab';fab.id='helpfab';fab.setAttribute('aria-label','Help');fab.textContent='?';fab.hidden=true;
   menu=document.createElement('div');menu.className='helpmenu';menu.hidden=true;
-  menu.innerHTML='<button data-h="tour">Take the quick tour</button><div class="hk"><b>Shortcuts</b><span><kbd>Ctrl/Cmd</kbd>+<kbd>Enter</kbd> Organize</span><span><kbd>1</kbd>-<kbd>6</kbd> Pen, box, circle, arrow, sticky, eraser</span><span><kbd>F</kbd> Fullscreen sketch</span><span><kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd> Zoom</span></div><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><p>Morrow is in beta. Things may change.</p>';
+  menu.innerHTML='<button data-h="tour">Take the quick tour</button><button data-feedback class="hfb">Send feedback or report a bug</button><div class="hk"><b>Shortcuts</b><span><kbd>Ctrl/Cmd</kbd>+<kbd>Enter</kbd> Organize</span><span><kbd>1</kbd>-<kbd>6</kbd> Pen, box, circle, arrow, sticky, eraser</span><span><kbd>F</kbd> Fullscreen sketch</span><span><kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd> Zoom</span></div><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><p>Morrow is in beta. Things may change.</p>';
   bubble=document.createElement('div');bubble.className='helpbubble';bubble.hidden=true;bubble.innerHTML='<b>Need a hand?</b> I can show you around.<button class="btn sm">Show me</button>';
   document.body.appendChild(fab);document.body.appendChild(menu);document.body.appendChild(bubble);
   fab.onclick=function(){menu.hidden=!menu.hidden;hideBubble()};
-  menu.querySelector('[data-h=tour]').onclick=function(){menu.hidden=true;start()};
+  menu.querySelector('[data-feedback]').addEventListener('click',function(){menu.hidden=true});menu.querySelector('[data-h=tour]').onclick=function(){menu.hidden=true;start()};
   bubble.querySelector('button').onclick=start;
   document.addEventListener('click',function(e){if(!menu.hidden&&!e.target.closest('.helpmenu,.helpfab'))menu.hidden=true});
 }

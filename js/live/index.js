@@ -20,7 +20,7 @@ let chat={setActive(){},reset(){},addText(){},addVoice(){},setHistory(){},addEve
 const uid=(()=>{try{let u=localStorage.getItem('aq_uid');if(!u){u=AQ.rid(10);localStorage.setItem('aq_uid',u)}return u}catch{return AQ.rid(10)}})();
 const B64_RE=/^[A-Za-z0-9+/]+={0,2}$/;
 
-const link=room=>location.origin+location.pathname+'?live='+room;
+const link=(room,m)=>location.origin+location.pathname+'?live='+room+(m==='view'||m==='comment'?'&m='+m:'');
 const count=()=>S?Math.max(1,S.peerCount):0;
 function status(t){AQ.setStatus(t)}
 
@@ -30,11 +30,12 @@ function connect(room,isHost){
   const name=clip((st.me&&st.me.name)||('Guest '+key.slice(0,3)),24);
   const doc=new Y.Doc(),ytext=doc.getText('notes'),yobjs=doc.getMap('objs'),ymeta=doc.getMap('meta');
   const ta=AQ.$('#notes'),ti=AQ.$('#title');
-  const sess=S={room,isHost,key,name,color,doc,ymeta,synced:false,applying:false,planJson:'',peerCount:1,pending:[],flushT:0,chunks:{},reqT:0,reqN:0,
+  const mode=!isHost&&(st.cur&&(st.cur.liveMode==='view'||st.cur.liveMode==='comment'))?st.cur.liveMode:'edit';
+  const sess=S={room,isHost,mode,key,name,color,doc,ymeta,synced:false,applying:false,planJson:'',peerCount:1,pending:[],flushT:0,chunks:{},reqT:0,reqN:0,
     t:bindText(ta,ytext,doc,'local'),o:bindObjs(AQ,doc,yobjs,'local')};
   const send=(k,d)=>sess.ch&&sess.ch.send(k,d);
   sess.send=send;
-  AQ.hooks.liveSend=send;AQ.hooks.liveKey=()=>key;AQ.hooks.liveMe=()=>({name,color});AQ.hooks.liveActive=()=>!!S;AQ.hooks.liveEvent=text=>logEvent(text);
+  AQ.hooks.liveSend=send;AQ.hooks.liveMode=()=>mode;AQ.hooks.liveHost=()=>isHost;AQ.hooks.liveKey=()=>key;AQ.hooks.liveMe=()=>({name,color});AQ.hooks.liveActive=()=>!!S;AQ.hooks.liveEvent=text=>logEvent(text);
   sess.cursors=createCursors(AQ,send);
   sess.detach=sess.cursors.attach(AQ.$('#cv'));
   sess.tc=createTextCursors(AQ,Y,doc,ytext,send);
@@ -70,7 +71,7 @@ function connect(room,isHost){
   function becomeSynced(){
     if(sess.synced)return;
     sess.synced=true;clearInterval(sess.reqT);
-    ta.readOnly=false;ti.readOnly=false;
+    ta.readOnly=mode!=='edit';ti.readOnly=mode!=='edit';document.body.classList.toggle('ro-view',mode!=='edit');
     refreshUI();sess.lastNotes=ta.value;sess.lastCount=AQ.state().objs.length;logEvent('joined');status('Live');ui.render();
   }
   function refreshUI(){
@@ -96,6 +97,7 @@ function connect(room,isHost){
     },'local');
   }
   function pushLocal(){
+    if(mode!=='edit')return;
     sess.t.fromTextarea();syncMeta();sess.o.push();
     if(ta.value!==sess.lastNotes){sess.lastNotes=ta.value;evLater('notes',15000,'edited the notes')}
     const c=AQ.state().objs.length;if(c!==sess.lastCount){sess.lastCount=c;evLater('sketch',8000,'changed the sketch')}
@@ -124,12 +126,14 @@ function connect(room,isHost){
       case 'req':
         if(sess.synced&&typeof p.sv==='string'&&p.sv.length<20000){
           try{sendBig('res',Y.encodeStateAsUpdate(doc,unb64(p.sv)))}catch{}
+          if(AQ.hooks.cmtAll)setTimeout(()=>AQ.hooks.cmtAll(),300);
         }
         break;
       case 'res':if(applyRemote(p.u))becomeSynced();break;
       case 'chat':{const m=cleanMsg({id:p.id,at:p.at,u:p.u,n:who.name,c:who.color,t:p.t});if(m){sess.hist.note(m);chat.addText(who,m.t,false,{id:m.id,at:m.at})}break}
       case 'voice':onVoice(who,p.m,p.u,p.d,p);break;
       case 'evt':{const m=cleanMsg({id:p.id,at:p.at,u:p.u,n:who.name,c:who.color,e:p.e});if(m){sess.hist.note(m);chat.addEvent(who,m.e,m.at,m.id,false)}break}
+      case 'cmt':if(AQ.hooks.onCmt)AQ.hooks.onCmt(p,who);break;
       case 'cur':sess.cursors.onCursor(p,who);break;
       case 'tcur':sess.tc.onMessage(p,who);break;
       case 'chi':case 'chere':case 'sig':case 'cstate':case 'cbye':if(AQ.hooks.callMessage)AQ.hooks.callMessage(p,who);break;
@@ -201,9 +205,9 @@ function leave(announce){
   try{s.t.destroy()}catch{}
   try{s.doc.destroy()}catch{}
   AQ.hooks.drawRemote=null;chat.setActive(false);chat.reset();if(AQ.hooks.callActive)AQ.hooks.callActive(false);AQ.hooks.liveSend=null;AQ.hooks.liveEvent=null;
-  AQ.$('#notes').readOnly=false;AQ.$('#title').readOnly=false;
+  AQ.$('#notes').readOnly=false;AQ.$('#title').readOnly=false;document.body.classList.remove('ro-view');AQ.hooks.liveMode=null;AQ.hooks.liveHost=null;
   const cur=AQ.state().cur;
-  if(cur){delete cur.liveRoom;delete cur.liveHost;delete cur.liveSeeded}
+  if(cur){delete cur.liveRoom;delete cur.liveHost;delete cur.liveSeeded;delete cur.liveMode}
   AQ.setPresence([],null);
   AQ.setStatus('');AQ.save();AQ.draw();ui.render();
 }
@@ -233,17 +237,18 @@ function start(){
   connect(cur.liveRoom,true);
   copyLink();
 }
-function copyLink(){
+function copyLink(m){
   if(!S)return;
-  const url=link(S.room);
-  const done=()=>AQ.toast('Live link copied. Anyone with it can edit with you.');
+  m=m==='view'||m==='comment'?m:'';
+  const url=link(S.room,m);
+  const done=()=>AQ.toast(m==='view'?'View-only link copied.':m==='comment'?'Comment-only link copied.':'Live link copied. Anyone with it can edit with you.');
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(done,()=>AQ.toast(url));else AQ.toast(url);
 }
 
 function boot(){
   chat=createChat(AQ,{sendText,sendVoice,uid:()=>uid,fetchAudio:id=>S.hist.fetchAudio(id)});
-  ui=createUI(AQ,{session:()=>S,count,link:()=>S?link(S.room):'',start,leave:()=>leave(true),copy:copyLink});
-  AQ.hooks.liveApi={session:()=>S,count,link:()=>S?link(S.room):'',start,leave:()=>leave(true),copy:copyLink};
+  ui=createUI(AQ,{session:()=>S,count,link:m=>S?link(S.room,m):'',start,leave:()=>leave(true),copy:copyLink});
+  AQ.hooks.liveApi={session:()=>S,count,link:m=>S?link(S.room,m):'',start,leave:()=>leave(true),copy:copyLink};
   AQ.hooks.changed=()=>{if(S&&S.synced&&!S.applying)S.pushLocal()};
   AQ.hooks.enter=()=>{
     const cur=AQ.state().cur;
@@ -253,12 +258,13 @@ function boot(){
   };
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S&&S.synced)S.send('req',{sv:b64(Y.encodeStateVector(S.doc))})});
   const m=location.search.match(/[?&]live=([A-Za-z0-9]{16,32})(?:&|$)/);
+  const pm=(location.search.match(/[?&]m=(view|comment)(?:&|$)/)||[])[1]||'';
   if(m){
     const cur=AQ.state().cur;
     if(cur&&cur.liveRoom!==m[1]){
       try{if((cur.notes||'').trim()||(cur.objs||[]).length)localStorage.setItem('aq_draft_backup',JSON.stringify(cur))}catch{}
       AQ.newCanvas();
-      const c=AQ.state().cur;c.liveRoom=m[1];c.liveHost=false;AQ.save();
+      const c=AQ.state().cur;c.liveRoom=m[1];c.liveHost=false;c.liveMode=pm;AQ.save();
     }
     AQ.go('app','keep');
   }

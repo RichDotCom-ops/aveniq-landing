@@ -1,6 +1,6 @@
 "use strict";
 /* ---------- workspace ---------- */
-function blank(){return{id:null,title:'',notes:'',objs:[],plan:null}}
+function blank(){return{id:null,title:'',notes:'',objs:[],plan:null,comments:[]}}
 function save(){cur.title=$('#title').value;cur.notes=$('#notes').value;cur.objs=objs;cur.upd=Date.now();sv('aq_draft',cur);tplShow()}
 function persist(){save();clearTimeout(persistT);if(me&&sb&&(cur.id||saving)){if(saving)pend=1;else queue()}if(H.changed)H.changed()}
 function changed(){persist();auto()}

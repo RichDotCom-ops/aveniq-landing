@@ -45,16 +45,54 @@ function docxToMd(xml){
   }
   return out.join('\n').replace(/\n{3,}/g,'\n\n').trim();
 }
+async function pdfToMarkdown(buf){
+  let pdfjs;
+  try{pdfjs=await import('../../vendor/pdfjs/pdf.min.mjs')}catch(e){throw new Error('Could not load the PDF reader. Check your connection and try again.')}
+  pdfjs.GlobalWorkerOptions.workerSrc=new URL('../../vendor/pdfjs/pdf.worker.min.mjs',import.meta.url).href;
+  let doc;
+  try{doc=await pdfjs.getDocument({data:new Uint8Array(buf),isEvalSupported:false,disableFontFace:true}).promise}
+  catch(e){throw new Error(e&&e.name==='PasswordException'?'That PDF is password protected.':'That does not look like a readable PDF.')}
+  const pages=Math.min(doc.numPages,60),out=[];
+  for(let n=1;n<=pages;n++){
+    const tc=await (await doc.getPage(n)).getTextContent();
+    let y=null,line='',ly=0,lines=[];
+    const flush=()=>{if(line.trim())lines.push({s:line.trim(),y:ly});line=''};
+    for(const it of tc.items){
+      if(typeof it.str!=='string')continue;
+      const yy=Math.round(it.transform[5]);
+      if(y!==null&&Math.abs(yy-y)>3)flush();
+      if(!line)ly=yy;
+      line+=(line&&!/\s$/.test(line)&&it.str&&!/^\s/.test(it.str)?' ':'')+it.str;y=yy;
+      if(it.hasEOL){flush();y=null}
+    }
+    flush();
+    // a blank line wherever the gap between lines is clearly bigger than normal line spacing
+    const gaps=[];for(let i=1;i<lines.length;i++){const g=lines[i-1].y-lines[i].y;if(g>0)gaps.push(g)}
+    const med=gaps.length?Math.min(...gaps):0;
+    let para='';const ps=[];
+    lines.forEach((l,i)=>{
+      const g=i?lines[i-1].y-l.y:0;
+      const label=i&&/[.!?:]$/.test(lines[i-1].s)&&/^(\d+[.)]\s|[-\u2022*]\s|[A-Z][A-Za-z ]{1,20}:)/.test(l.s);
+      if(i&&(g>med*1.35||g<0||label)&&para){ps.push(para);para=''}
+      para+=(para?' ':'')+l.s;
+    });
+    if(para)ps.push(para);
+    out.push(ps.join('\n\n'));
+  }
+  const text=out.join('\n\n').replace(/\n{3,}/g,'\n\n').trim();
+  if(!text)throw new Error('No text found. This PDF looks like a scan or pictures, which Morrow cannot read yet.');
+  return (doc.numPages>pages?'<!-- Only the first '+pages+' pages were imported. -->\n\n':'')+text;
+}
 export async function fileToMarkdown(file){
   if(!file)throw new Error('No file');
   if(file.size>MAX)throw new Error('That file is too large (5 MB max).');
   const name=(file.name||'').toLowerCase();
-  if(/\.pdf$/.test(name))throw new Error('PDF import is not supported yet. Copy the text out of the PDF, or save it as Word.');
+  if(/\.pdf$/.test(name)||file.type==='application/pdf')return pdfToMarkdown(await file.arrayBuffer());
   if(/\.docx$/.test(name)){
     if(!window.DecompressionStream)throw new Error('This browser cannot open Word files. Try Chrome, Edge or Safari 16.4+.');
     const xml=new TextDecoder().decode(await unzipEntry(await file.arrayBuffer(),'word/document.xml'));
     return docxToMd(xml);
   }
   if(/\.(md|markdown|txt|text)$/.test(name)||/^text\//.test(file.type))return (await file.text()).replace(/\r\n?/g,'\n');
-  throw new Error('Use a Markdown, text or Word (.docx) file.');
+  throw new Error('Use a PDF, Markdown, text or Word (.docx) file.');
 }
