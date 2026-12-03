@@ -105,7 +105,7 @@ export function createUI(AQ,api){
     const p=t.au.play&&t.au.play();
     if(p&&p.then)p.then(()=>{pending.delete(t);unlock.hidden=!pending.size},()=>{pending.add(t);unlock.hidden=false});
   }
-  function count(){title.textContent='Call · '+tiles.size}
+  function count(){title.textContent='Call · '+[...tiles.keys()].filter(k=>!String(k).endsWith('#s')).length}
   return {
     open(){box.hidden=false;apply();if(mode==='full'&&box.requestFullscreen&&!document.fullscreenElement)box.requestFullscreen().catch(()=>{})},
     close(){box.hidden=true;grid.textContent='';tiles.clear();count();apply();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})},
@@ -116,9 +116,12 @@ export function createUI(AQ,api){
       const at=stream.getAudioTracks(),key=at.map(x=>x.id).join();
       if(at.length&&t.akey!==key){t.akey=key;t.au.srcObject=new MediaStream(at);t.au.volume=1;t.au.muted=false}
       if(at.length)playAudio(t)},
-    setState(id,s){const t=tiles.get(id);if(!t)return;const show=!!(s.cam||s.share);t.root.classList.toggle('vid',show);t.root.classList.toggle('big',!!s.share);t.flag.textContent=s.share?'Sharing screen':(s.mic===false?'Muted':'')},
-    setConn(id,st){const t=tiles.get(id);if(!t)return;const m={new:'Connecting…',connecting:'Connecting…',connected:'',disconnected:'Reconnecting…',failed:'Reconnecting…',relay:'Audio via Morrow'}[st]||'';t.conn.textContent=m;t.conn.hidden=!m},
-    drop(id){const t=tiles.get(id);if(t){t.root.remove();tiles.delete(id);count()}},
+    setState(id,s){const t=tiles.get(id);if(!t)return;t.root.classList.toggle('vid',!!s.cam);t.root.classList.remove('big');t.flag.textContent=s.mic===false?'Muted':''},
+    // a separate tile for someone's shared screen, so their camera stays visible next to it
+    setScreen(id,name,color,stream){const k=id+'#s';if(!stream){const t=tiles.get(k);if(t){t.root.remove();tiles.delete(k);count()}return}
+      const t=tile(k,name+' · screen',color,true);t.root.classList.add('vid','big','scr');t.flag.textContent='Sharing screen';if(t.v.srcObject!==stream){t.v.srcObject=stream;t.v.play&&t.v.play().catch(()=>{})}},
+    setConn(id,st){const t=tiles.get(id);if(!t)return;const m={new:'Connecting…',connecting:'Connecting…',connected:'',disconnected:'Reconnecting…',failed:'Reconnecting…',relay:'Via Morrow'}[st]||'';t.conn.textContent=m;t.conn.hidden=!m},
+    drop(id){[id,id+'#s'].forEach(k=>{const t=tiles.get(k);if(t){t.root.remove();tiles.delete(k)}});count()},
     buttons(s){mic.innerHTML=ico(s.mic?'mic':'micoff');cam.innerHTML=ico(s.cam?'cam':'camoff');mic.classList.toggle('off',!s.mic);cam.classList.toggle('on',s.cam);share.classList.toggle('on',s.share)}
   };
 }

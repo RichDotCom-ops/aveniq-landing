@@ -33,7 +33,8 @@ const FAKE=`
   console.log(n,await p.evaluate(()=>{const t=[...document.querySelectorAll('#call .tile')].map(x=>({nm:x.querySelector('.nm').textContent,aud:(x.querySelector('audio').srcObject&&x.querySelector('audio').srcObject.getAudioTracks().length)||0,paused:x.querySelector('audio').paused}));return JSON.stringify({open:!document.getElementById('call').hidden,tiles:t})}));
  }
  for(const [n,p] of [['host',host],['guest',guest]]){console.log(n,'pcs',await p.evaluate(async()=>{const out=[];for(const pc of window.__pcs){const tr=pc.getTransceivers().map(t=>t.mid+':'+t.kind+':'+t.direction+'/'+t.currentDirection+' send='+(t.sender.track?'y':'n')+' recv='+(t.receiver.track?t.receiver.track.readyState+(t.receiver.track.muted?'(muted)':''):'n'));let rx=0;try{(await pc.getStats()).forEach(r=>{if(r.type==='inbound-rtp'&&r.kind==='audio')rx=r.bytesReceived})}catch(e){}out.push(pc.connectionState+'/'+pc.iceConnectionState+' '+JSON.stringify(tr)+' audioRxBytes='+rx)}return out.join(' || ')}))}
- await host.evaluate(()=>document.querySelector('#call .cb[title^="Share"]').click());await host.waitForTimeout(3500);
+ await host.evaluate(()=>document.querySelector('#call .cb[title^="Camera"]').click());await host.waitForTimeout(1500);
+ await host.evaluate(()=>document.querySelector('#call .cb[title^="Share"]').click());await host.waitForTimeout(4500);
  console.log('guest sees share:',await guest.evaluate(()=>JSON.stringify([...document.querySelectorAll('#call .tile')].map(x=>({nm:x.querySelector('.nm').textContent,cls:x.className,flag:x.querySelector('.fl').textContent,vw:x.querySelector('video').videoWidth})))));
  await host.screenshot({path:'/tmp/call_host.png'});
  console.log('errors',errs);await b.close();})();

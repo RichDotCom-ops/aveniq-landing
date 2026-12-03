@@ -34,5 +34,8 @@ const FAKE=`
  for(const [n,p] of [['host',host],['guest',guest]]){
   console.log(n,await p.evaluate(()=>{const t=[...document.querySelectorAll('#call .tile')].map(x=>({nm:x.querySelector('.nm').textContent,aud:(x.querySelector('audio').srcObject&&x.querySelector('audio').srcObject.getAudioTracks().length)||0,paused:x.querySelector('audio').paused}));return JSON.stringify({open:!document.getElementById('call').hidden,tiles:t})}));
  }
+ await host.evaluate(()=>document.querySelector('#call .cb[title^="Camera"]').click());await host.waitForTimeout(1500);
+ await host.evaluate(()=>document.querySelector('#call .cb[title^="Share"]').click());await host.waitForTimeout(5000);
+ console.log('guest sees share:',await guest.evaluate(()=>JSON.stringify([...document.querySelectorAll('#call .tile')].map(x=>({nm:x.querySelector('.nm').textContent,cls:x.className,flag:x.querySelector('.fl').textContent,vw:x.querySelector('video').videoWidth})))));
  for(const [n,p] of [['host',host],['guest',guest]]){console.log(n,'relay',await p.evaluate(()=>JSON.stringify({pieces:window.__played,withSound:window.__loud,labels:[...document.querySelectorAll('#call .tile .cn')].map(e=>e.hidden?'':e.textContent),pc:window.__pcs.map(x=>x.connectionState)})))}
  console.log('errors',errs);await b.close();})();

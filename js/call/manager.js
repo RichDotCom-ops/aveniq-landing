@@ -2,6 +2,7 @@
 import {createPeer,setRelays} from './peer.js';
 import {createUI} from './ui.js';
 import {createSender,createPlayer,audioCtx} from './wsaudio.js';
+import {createFrameSender,createFrameView} from './wsvideo.js';
 import {createCaptions,createServerCaptions,captionsSupported} from './captions.js';
 const clip=(s,n)=>String(s==null?'':s).slice(0,n);
 export function createCall(AQ){
@@ -64,43 +65,56 @@ export function createCall(AQ){
   }
   H.callSumSeen=()=>{summarized=true};
   H.callTranscript=()=>transcript.map(l=>l.n+': '+l.t).join('\n').slice(-5000);
-  const state=()=>({mic:!!(local&&local.audio&&local.audio.enabled),cam:!!camTrack&&!screenTrack,share:!!screenTrack});
+  const state=()=>({mic:!!(local&&local.audio&&local.audio.enabled),cam:!!camTrack,share:!!screenTrack});
   const myKey=()=>H.liveKey&&H.liveKey();
   const raw=(k,d)=>H.liveSend&&H.liveSend(k,d);
   const me=()=>H.liveMe?H.liveMe():{name:'You',color:'#16803c'};
   function announce(to){raw('cstate',Object.assign({to},state()));ui.buttons(state());ui.setState(myKey(),state())}
-  function videoTrack(){return screenTrack||camTrack||null}
+  function videoTrack(){return camTrack||null}
+  const remoteScreens=new Map(),remoteState=new Map();
   const joinedSound=new Set(),slow=new Map();
   // When a direct connection is blocked (different networks), audio goes through the live room instead.
-  const relay=new Set(),players=new Map();let sender=null,relayNote=false;
-  function ensureSender(){if(!sender&&relay.size&&local)sender=createSender(local.stream,d=>raw('aud',{d}),()=>!!(local&&local.audio&&local.audio.enabled))}
+  const relay=new Set(),players=new Map(),views=new Map();let sender=null,relayNote=false,fsCam=null,fsScr=null;
+  function ensureSender(){
+    if(!sender&&relay.size&&local)sender=createSender(local.stream,d=>raw('aud',{d}),()=>!!(local&&local.audio&&local.audio.enabled));
+    // camera / screen snapshots only while someone is on the room route
+    const want=relay.size>0;
+    if(want&&camTrack&&!fsCam)fsCam=createFrameSender(camTrack,'cam',d=>raw('vf',{s:0,d}));
+    if((!want||!camTrack)&&fsCam){fsCam.stop();fsCam=null}
+    if(want&&screenTrack&&!fsScr)fsScr=createFrameSender(screenTrack,'screen',d=>raw('vf',{s:1,d}));
+    if((!want||!screenTrack)&&fsScr){fsScr.stop();fsScr=null}
+  }
+  function view(id,s){const k=id+':'+s;let v=views.get(k);if(!v){v=createFrameView();views.set(k,v);const w=names.get(id)||{};if(s===0)ui.setStream(id,w.name,w.color,v.stream);else remoteScreens.set(id,v.stream)}return v}
+  function stopViews(id){[0,1].forEach(s=>{const k=id+':'+s,v=views.get(k);if(v){v.stop();views.delete(k)}})}
   function goRelay(id,tell){
     if(!inCall||relay.has(id))return;
     relay.add(id);const t=slow.get(id);if(t){clearTimeout(t);slow.delete(id)}
     const p=peers.get(id);if(p){p.close();peers.delete(id)}
+    remoteScreens.delete(id);ui.setScreen(id,'','',null);
     if(tell)raw('crelay',{to:id});
     if(!players.has(id))players.set(id,createPlayer());
     ensureSender();ui.setConn(id,'relay');
     if(!joinedSound.has(id)){joinedSound.add(id);if(AQ.sound)AQ.sound('join')}
-    if(!relayNote){relayNote=true;AQ.toast('Connected through Morrow. Audio works; video and screen share need the same network.')}
+    if(!relayNote){relayNote=true;AQ.toast('Connected through Morrow. Video and screen share are lower quality on this route.')}
   }
   function connectTo(who,offerer){
     if(peers.has(who.id))return peers.get(who.id);
     names.set(who.id,who);
     const peer=createPeer({
       send:d=>raw('sig',{to:who.id,d}),
+      onScreen:s=>{remoteScreens.set(who.id,s);const st=remoteState.get(who.id);if(st&&st.share)ui.setScreen(who.id,who.name,who.color,s)},
       onStream:s=>{if(!joinedSound.has(who.id)){joinedSound.add(who.id);if(AQ.sound)AQ.sound('join')}ui.setStream(who.id,who.name,who.color,s)},
       onClose:()=>drop(who.id),
       onFail:()=>goRelay(who.id,true),
       onState:st=>ui.setConn(who.id,st),
       onUp:()=>{const t=slow.get(who.id);if(t){clearTimeout(t);slow.delete(who.id)}},
-      audio:local&&local.audio,video:videoTrack(),offerer:!!offerer
+      audio:local&&local.audio,video:videoTrack(),screen:screenTrack,offerer:!!offerer
     });
     peers.set(who.id,peer);ui.setStream(who.id,who.name,who.color,new MediaStream());
     slow.set(who.id,setTimeout(()=>{slow.delete(who.id);if(peers.get(who.id)===peer)goRelay(who.id,true)},10000));
     return peer;
   }
-  function drop(id){const sl=slow.get(id);if(sl){clearTimeout(sl);slow.delete(id)}relay.delete(id);const pl=players.get(id);if(pl){pl.stop();players.delete(id)}if(!relay.size&&sender){sender.stop();sender=null}joinedSound.delete(id);if(AQ.sound)AQ.sound('leave');const p=peers.get(id);if(p){p.close();peers.delete(id)}ui.drop(id)}
+  function drop(id){const sl=slow.get(id);if(sl){clearTimeout(sl);slow.delete(id)}relay.delete(id);const pl=players.get(id);if(pl){pl.stop();players.delete(id)}stopViews(id);remoteScreens.delete(id);remoteState.delete(id);if(!relay.size&&sender){sender.stop();sender=null}ensureSender();joinedSound.delete(id);if(AQ.sound)AQ.sound('leave');const p=peers.get(id);if(p){p.close();peers.delete(id)}ui.drop(id)}
   function maybeOffer(who){
     if(!inCall||peers.has(who.id)||relay.has(who.id))return;
     if(String(myKey())<String(who.id)){const p=connectTo(who,true);p.offer().catch(()=>drop(who.id));announce(who.id)} // lower key starts, so two people never both offer
@@ -129,26 +143,26 @@ export function createCall(AQ){
     const offer=tell&&!summarized&&words()>=40&&H.liveSummary;
     if(tell)raw('cbye',{});
     peers.forEach(p=>p.close());peers.clear();
-    relay.clear();players.forEach(p=>p.stop());players.clear();if(sender){sender.stop();sender=null}relayNote=false;
+    relay.clear();players.forEach(p=>p.stop());players.clear();if(sender){sender.stop();sender=null}relayNote=false;ensureSender();views.forEach(v=>v.stop());views.clear();remoteScreens.clear();remoteState.clear();
     [local&&local.stream,screenTrack&&{getTracks:()=>[screenTrack]},camTrack&&{getTracks:()=>[camTrack]}].forEach(s=>{if(s)s.getTracks().forEach(t=>t.stop())});
     local=null;screenTrack=null;camTrack=null;ui.close();
     if(offer)ui.offerSummary(()=>summarize(true),()=>{transcript=[]});else transcript=[];
   }
-  const setVideo=()=>peers.forEach(p=>p.setTrack('video',videoTrack()).catch(()=>{}));
+  const setVideo=()=>{peers.forEach(p=>{p.setTrack('video',camTrack).catch(()=>{});p.setTrack('screen',screenTrack).catch(()=>{})});ensureSender()};
   const api={
     toggleMic(){if(!local)return;local.audio.enabled=!local.audio.enabled;announce()},
     async toggleCam(){
       if(!inCall)return;
       if(camTrack){camTrack.stop();camTrack=null}
       else{try{const s=await navigator.mediaDevices.getUserMedia({video:{width:640,height:360}});camTrack=s.getVideoTracks()[0]}catch{AQ.toast('Could not start the camera.');return}}
-      setVideo();showLocal();announce();if(camTrack&&relay.size)AQ.toast('Video only reaches people on a direct connection.');
+      setVideo();showLocal();announce();
     },
     async toggleShare(){
       if(!inCall)return;
       if(screenTrack){screenTrack.stop();screenTrack=null;setVideo();showLocal();announce();return}
       try{const s=await navigator.mediaDevices.getDisplayMedia({video:true});screenTrack=s.getVideoTracks()[0]}catch(e){if(!(e&&(e.name==='NotAllowedError'||e.name==='AbortError')))AQ.toast('Your browser could not share the screen.');return}
       screenTrack.onended=()=>{if(screenTrack){screenTrack=null;setVideo();showLocal();announce()}};
-      setVideo();showLocal();announce();if(H.liveEvent)H.liveEvent('shared their screen');if(relay.size)AQ.toast('Screen share only reaches people on a direct connection.');
+      setVideo();showLocal();announce();if(H.liveEvent)H.liveEvent('shared their screen');
     },
     toggleCaptions(){
       if(!inCall)return;
@@ -162,7 +176,7 @@ export function createCall(AQ){
     summarize:()=>summarize(false),
     leave:()=>leave(true)
   };
-  function showLocal(){const m=me(),v=videoTrack();ui.setLocal(myKey(),m.name,m.color,v?new MediaStream([v]):local.stream)}
+  function showLocal(){const m=me(),v=camTrack;ui.setLocal(myKey(),m.name,m.color,v?new MediaStream([v]):local.stream);ui.setState(myKey(),state());ui.setScreen(myKey(),m.name+' (you)',m.color,screenTrack?new MediaStream([screenTrack]):null)}
   ui=createUI(AQ,api);
   return {
     join,leave,inCall:()=>inCall,
@@ -176,7 +190,7 @@ export function createCall(AQ){
         const peer=connectTo(who);peer.onSignal(d).catch(()=>{});
         if(d.t==='offer')announce(who.id);
       }
-      else if(k==='cstate'){if(p.to&&p.to!==myKey())return;if(inCall&&(peers.has(who.id)||relay.has(who.id)))ui.setState(who.id,{mic:p.mic!==false,cam:!!p.cam,share:!!p.share})}
+      else if(k==='cstate'){if(p.to&&p.to!==myKey())return;if(inCall&&(peers.has(who.id)||relay.has(who.id))){const st={mic:p.mic!==false,cam:!!p.cam,share:!!p.share};remoteState.set(who.id,st);ui.setState(who.id,st);ui.setScreen(who.id,who.name,who.color,st.share?remoteScreens.get(who.id)||null:null)}}
       else if(k==='cap'){
         if(!inCall||typeof p.t!=='string')return;
         const t=clip(p.t,300).trim();if(!t)return;
@@ -184,6 +198,7 @@ export function createCall(AQ){
         if(p.fin===1)addLine(who.id,who.name,who.color,t);
       }
       else if(k==='crelay'){if(p.to===myKey())goRelay(who.id,false)}
+      else if(k==='vf'){if(inCall&&relay.has(who.id)&&(p.s===0||p.s===1)){view(who.id,p.s).push(p.d);if(p.s===1){const st=remoteState.get(who.id);if(st&&st.share)ui.setScreen(who.id,who.name,who.color,remoteScreens.get(who.id))}}}
       else if(k==='aud'){if(inCall&&relay.has(who.id)){const pl=players.get(who.id);if(pl)pl.push(p.d)}}
       else if(k==='cbye')drop(who.id);
     }

@@ -9,22 +9,25 @@ export function setRelays(list){
     .map(s=>({urls:s.urls,username:s.username,credential:s.credential}));
   ICE={iceServers:ok.length?[STUN].concat(ok):[STUN,OPEN_RELAY]};
 }
-export function createPeer({send,onStream,onClose,onFail,onUp,onState,audio,video,offerer}){
+export function createPeer({send,onStream,onScreen,onClose,onFail,onUp,onState,audio,video,screen,offerer}){
   const pc=new RTCPeerConnection(ICE);
   // The caller makes the audio and video lines. The person who answers must NOT make their own first:
   // browsers do not reuse them, so the answerer would send nothing. They use the lines from the offer instead.
-  let a=null,v=null;
+  // Lines: audio, camera, screen (camera and screen are separate so people can see both at once).
+  let a=null,v=null,sc=null;
   if(offerer){
-    a=pc.addTransceiver('audio',{direction:'sendrecv'});v=pc.addTransceiver('video',{direction:'sendrecv'});
+    a=pc.addTransceiver('audio',{direction:'sendrecv'});v=pc.addTransceiver('video',{direction:'sendrecv'});sc=pc.addTransceiver('video',{direction:'sendrecv'});
     if(audio)a.sender.replaceTrack(audio);
     if(video)v.sender.replaceTrack(video);
+    if(screen)sc.sender.replaceTrack(screen);
   }
-  let vt=video||null,at=audio||null,failT=0;
+  let vt=video||null,at=audio||null,st=screen||null,failT=0;
   const adopt=()=>{ // answerer: take the lines from the offer and send our tracks on them
     pc.getTransceivers().forEach(t=>{
       const k=t.receiver&&t.receiver.track&&t.receiver.track.kind;
       if(k==='audio'&&!a){a=t;t.direction='sendrecv';if(at)t.sender.replaceTrack(at).catch(()=>{})}
       else if(k==='video'&&!v){v=t;t.direction='sendrecv';if(vt)t.sender.replaceTrack(vt).catch(()=>{})}
+      else if(k==='video'&&!sc){sc=t;t.direction='sendrecv';if(st)t.sender.replaceTrack(st).catch(()=>{})}
     });
   };
   const stream=new MediaStream(),queue=[];let ready=false;
@@ -39,7 +42,11 @@ export function createPeer({send,onStream,onClose,onFail,onUp,onState,audio,vide
   });
   const sendLocal=async type=>{await gathered();sent=true;send({t:type,sdp:pc.localDescription.sdp})};
   pc.onicecandidate=e=>{if(e.candidate&&sent)send({t:'ice',c:{candidate:e.candidate.candidate,sdpMid:e.candidate.sdpMid,sdpMLineIndex:e.candidate.sdpMLineIndex}})};
-  pc.ontrack=e=>{if(!stream.getTracks().includes(e.track))stream.addTrack(e.track);onStream(stream)};
+  pc.ontrack=e=>{
+    // the second video line is the screen; lines keep the same order on both sides
+    const vids=pc.getTransceivers().filter(t=>t.receiver&&t.receiver.track&&t.receiver.track.kind==='video');
+    if(e.track.kind==='video'&&vids.indexOf(e.transceiver)===1){if(onScreen)onScreen(new MediaStream([e.track]));return}
+    if(!stream.getTracks().includes(e.track))stream.addTrack(e.track);onStream(stream)};
   // A short network hiccup must not drop the person: try to reconnect first, give up only if it stays broken.
   pc.onconnectionstatechange=()=>{
     const s=pc.connectionState;clearTimeout(failT);if(onState)onState(s);
@@ -56,7 +63,7 @@ export function createPeer({send,onStream,onClose,onFail,onUp,onState,audio,vide
       else if(d.t==='answer'){await pc.setRemoteDescription({type:'answer',sdp:d.sdp});await flush()}
       else if(d.t==='ice'){if(ready)await pc.addIceCandidate(d.c).catch(()=>{});else queue.push(d.c)}
     },
-    setTrack(kind,track){if(kind==='audio')at=track;else vt=track;const t=kind==='audio'?a:v;return t?t.sender.replaceTrack(track):Promise.resolve()},
+    setTrack(kind,track){if(kind==='audio')at=track;else if(kind==='screen')st=track;else vt=track;const t=kind==='audio'?a:kind==='screen'?sc:v;return t?t.sender.replaceTrack(track):Promise.resolve()},
     close(){clearTimeout(failT);pc.onconnectionstatechange=null;try{pc.close()}catch{}}
   };
 }
