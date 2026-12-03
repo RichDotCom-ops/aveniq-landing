@@ -62,6 +62,7 @@ function init(){
   let last=notes.value;setInterval(()=>{if(notes.value!==last){last=notes.value;later()}},600);
   AQ.hooks=AQ.hooks||{};
   AQ.hooks.pageToggle=()=>pb.click();
+  AQ.hooks.pageSet=on=>{if(!!prefs.page!==!!on){prefs.page=!!on;apply()}};
   AQ.hooks.outlineToggle=()=>ob.click();
   AQ.hooks.textSize=d=>{const i=Math.max(0,Math.min(SIZES.length-1,SIZES.indexOf(prefs.size)+d));prefs.size=SIZES[i];apply()};
   apply();count();outline();

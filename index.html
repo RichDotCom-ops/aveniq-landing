@@ -311,8 +311,16 @@ header .brand-mark{width:29px;height:29px;display:grid;place-items:center;border
 .ws-doc .z[data-z="sketch"],.ws-doc .z[data-z="plan"]{display:none}.ws-doc .ws{grid-template-columns:1fr}
 .ws-doc .pgwrap{overflow:auto;background:rgba(0,0,0,.05);padding:20px 16px 40px}
 .ws-doc .outline{position:sticky;top:0;align-self:flex-start;max-height:70vh;border:1px solid var(--line);border-radius:10px;margin-right:18px}
-.ws-doc #notes{flex:none;width:min(794px,100%);margin:0 auto;padding:64px 72px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.14),0 10px 28px rgba(0,0,0,.08);border-radius:3px;resize:none}
+.ws-doc #notes{flex:none;min-height:1050px;width:min(794px,100%);margin:0 auto;padding:64px 72px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.14),0 10px 28px rgba(0,0,0,.08);border-radius:3px;resize:none}
 @media(max-width:900px){.ws-doc #notes{padding:28px 22px}.outline.show{width:150px}}
+.shell{display:flex;gap:12px;align-items:stretch}.shell .ws{flex:1;min-width:0}
+.rail{display:flex;flex-direction:column;gap:6px;width:76px;flex:none;padding:8px 6px;border:1px solid var(--line);border-radius:14px;background:var(--card);height:fit-content}
+.rail button{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;color:inherit;padding:10px 4px;border-radius:10px;cursor:pointer;font:600 11px Inter,sans-serif;opacity:.75}
+.rail button:hover{background:rgba(0,0,0,.06);opacity:1}.rail button.on{background:#111;color:#fff;opacity:1}
+.rail .ri{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.v-notes .ws,.v-sketch .ws,.v-plan .ws{grid-template-columns:1fr}
+.v-notes .z[data-z="sketch"],.v-notes .z[data-z="plan"],.v-sketch .z[data-z="notes"],.v-sketch .z[data-z="plan"],.v-plan .z[data-z="notes"],.v-plan .z[data-z="sketch"]{display:none}
+@media(max-width:900px){.shell{flex:1;min-height:0}.rail{display:none}.v-notes .z[data-z],.v-sketch .z[data-z],.v-plan .z[data-z]{display:none}.v-notes .z.act,.v-sketch .z.act,.v-plan .z.act{display:flex}}
 </style>
 </head>
 <body>
@@ -1026,6 +1034,7 @@ window.AQ={hooks:H,toStr:toStr,esc:esc,ic:ic,toast:toast,rid:rid,colorFor:colorF
 <script type="module" src="js/call/index.js"></script>
 <script type="module" src="js/menu/index.js"></script>
 <script type="module" src="js/page/index.js"></script>
+<script type="module" src="js/layout/index.js"></script>
 <script type="module" src="js/voice/index.js"></script>
 </body>
 </html>
