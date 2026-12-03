@@ -77,6 +77,7 @@ export function createCall(AQ){
       send:d=>raw('sig',{to:who.id,d}),
       onStream:s=>{if(!joinedSound.has(who.id)){joinedSound.add(who.id);if(AQ.sound)AQ.sound('join')}ui.setStream(who.id,who.name,who.color,s)},
       onClose:()=>drop(who.id),
+      onState:st=>ui.setConn(who.id,st),
       onUp:()=>{const t=slow.get(who.id);if(t){clearTimeout(t);slow.delete(who.id)}},
       audio:local&&local.audio,video:videoTrack(),offerer:!!offerer
     });

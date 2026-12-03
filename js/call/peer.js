@@ -9,7 +9,7 @@ export function setRelays(list){
     .map(s=>({urls:s.urls,username:s.username,credential:s.credential}));
   ICE={iceServers:ok.length?[STUN].concat(ok):[STUN,OPEN_RELAY]};
 }
-export function createPeer({send,onStream,onClose,onUp,audio,video,offerer}){
+export function createPeer({send,onStream,onClose,onUp,onState,audio,video,offerer}){
   const pc=new RTCPeerConnection(ICE);
   // The caller makes the audio and video lines. The person who answers must NOT make their own first:
   // browsers do not reuse them, so the answerer would send nothing. They use the lines from the offer instead.
@@ -32,7 +32,7 @@ export function createPeer({send,onStream,onClose,onUp,audio,video,offerer}){
   pc.ontrack=e=>{if(!stream.getTracks().includes(e.track))stream.addTrack(e.track);onStream(stream)};
   // A short network hiccup must not drop the person: try to reconnect first, give up only if it stays broken.
   pc.onconnectionstatechange=()=>{
-    const s=pc.connectionState;clearTimeout(failT);
+    const s=pc.connectionState;clearTimeout(failT);if(onState)onState(s);
     if(s==='connected'&&onUp)onUp();
     if(s==='closed')onClose();
     else if(s==='disconnected')failT=setTimeout(()=>{if(pc.connectionState!=='connected'&&offerer){try{pc.restartIce()}catch{}}},2500);

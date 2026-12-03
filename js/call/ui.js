@@ -90,11 +90,11 @@ export function createUI(AQ,api){
     let t=tiles.get(id);if(t)return t;
     const root=el('div','tile'),v=document.createElement('video');v.autoplay=true;v.playsInline=true;v.muted=true;
     const av=el('div','av',(name||'?').trim().charAt(0).toUpperCase());av.style.background=color||'#16803c';
-    const nm=el('span','nm',name||'Guest'),flag=el('span','fl');
+    const nm=el('span','nm',name||'Guest'),flag=el('span','fl'),conn=el('span','cn');conn.style.cssText='position:absolute;left:8px;top:8px;font:600 11px Inter,sans-serif;background:rgba(0,0,0,.6);color:#fff;border-radius:99px;padding:3px 8px;z-index:2';conn.hidden=true;
     const au=document.createElement('audio');au.autoplay=true;if(muted)au.muted=true;
-    root.append(v,au,av,nm,flag);grid.appendChild(root);
+    root.append(v,au,av,nm,flag,conn);grid.appendChild(root);
     root.title='Click to spotlight';root.onclick=()=>root.classList.toggle('spot');
-    t={root,v,au,av,nm,flag};tiles.set(id,t);count();return t;
+    t={root,v,au,av,nm,flag,conn};tiles.set(id,t);count();return t;
   }
   const pending=new Set();
   const unlock=el('button','tap','Tap to turn on sound');unlock.type='button';unlock.hidden=true;
@@ -117,6 +117,7 @@ export function createUI(AQ,api){
       if(at.length&&t.akey!==key){t.akey=key;t.au.srcObject=new MediaStream(at);t.au.volume=1;t.au.muted=false}
       if(at.length)playAudio(t)},
     setState(id,s){const t=tiles.get(id);if(!t)return;const show=!!(s.cam||s.share);t.root.classList.toggle('vid',show);t.root.classList.toggle('big',!!s.share);t.flag.textContent=s.share?'Sharing screen':(s.mic===false?'Muted':'')},
+    setConn(id,st){const t=tiles.get(id);if(!t)return;const m={new:'Connecting…',connecting:'Connecting…',connected:'',disconnected:'Reconnecting…',failed:'Cannot connect: network is blocking the call'}[st]||'';t.conn.textContent=m;t.conn.hidden=!m},
     drop(id){const t=tiles.get(id);if(t){t.root.remove();tiles.delete(id);count()}},
     buttons(s){mic.innerHTML=ico(s.mic?'mic':'micoff');cam.innerHTML=ico(s.cam?'cam':'camoff');mic.classList.toggle('off',!s.mic);cam.classList.toggle('on',s.cam);share.classList.toggle('on',s.share)}
   };
