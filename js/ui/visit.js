@@ -14,10 +14,11 @@
       if(!r)src='direct';else if(/marrow\.team$/.test(r))src='internal';else{src=r.slice(0,40);for(var i=0;i<map.length;i++)if(r.indexOf(map[i][0])>-1){src=map[i][1];break}}
       if(!r&&/Instagram|FBAN|FBAV/.test(navigator.userAgent))src='instagram';
       if(!r&&/TikTok|musical_ly|BytedanceWebview/.test(navigator.userAgent))src='tiktok';}
+    var K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxncXFmbnhwdmVmandjcXl2bXh3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyNjE2MDAsImV4cCI6MjExMTgzNzYwMH0.zGf01C-BU1qDnUVNrArGkNNe87Gqshq-MJepZTR-Tsw';
     var mobile=/Mobi|Android|iPhone|iPad/.test(navigator.userAgent);
     fetch('https://lgqqfnxpvefjwcqyvmxw.supabase.co/rest/v1/morrow_visits',{method:'POST',keepalive:true,
       headers:{'Content-Type':'application/json','Prefer':'return=minimal',
-        apikey:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxncXFmbnhwdmVmandjcXl2bXh3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyNjE2MDAsImV4cCI6MjExMTgzNzYwMH0.zGf01C-BU1qDnUVNrArGkNNe87Gqshq-MJepZTR-Tsw'},
+        apikey:K,Authorization:'Bearer '+K},
       body:JSON.stringify({page:page,src:src,mobile:mobile})}).catch(function(){});
   }catch(e){}
 })();
