@@ -89,7 +89,7 @@ function connect(room,isHost){
     saveRoles();broadcastRoles();ui.render();
   }
   function setDef(role){const r=cleanRole(role);if(!isHost||!r)return;sess.def=r;saveRoles();broadcastRoles();ui.render()}
-  AQ.hooks.liveWho=()=>({isHost,def:sess.def,people:sess.people.map(p=>({id:p.id,name:p.name,color:p.color,host:p.id===sess.hostKey,me:p.id===key,role:p.id===sess.hostKey?'edit':(sess.roles[p.id]==='none'?'view':(sess.roles[p.id]||sess.def||'edit'))}))});
+  AQ.hooks.liveWho=()=>({isHost,def:sess.def,people:sess.people.map(p=>({id:p.id,name:p.name,color:p.color,host:p.id===sess.hostKey,me:p.id===key,role:p.id===sess.hostKey?'edit':(sess.roles[p.id]==='none'?'view':(sess.roles[p.id]||(p.lm&&RANK[p.lm]<RANK[sess.def||'edit']?p.lm:'')||sess.def||'edit'))}))});
   AQ.hooks.liveSetRole=setRole;AQ.hooks.liveSetDef=setDef;
   AQ.hooks.liveSend=send;AQ.hooks.liveMode=()=>mode;AQ.hooks.liveHost=()=>isHost;AQ.hooks.liveKey=()=>key;AQ.hooks.liveMe=()=>({name,color});AQ.hooks.liveActive=()=>!!S;AQ.hooks.liveEvent=text=>logEvent(text);
   AQ.hooks.liveSummary=text=>{
@@ -214,7 +214,7 @@ function connect(room,isHost){
       case 'chi':case 'chere':case 'sig':case 'cstate':case 'cbye':case 'cap':case 'crelay':case 'aud':case 'vf':if(AQ.hooks.callMessage)AQ.hooks.callMessage(p,who);break;
       case 'stk':sess.cursors.onStroke(p,who);break;
       case 'bye':
-        if(p.host===true&&!sess.isHost){AQ.toast('The host ended the live session. You keep a copy of this canvas.');leave(false)}
+        if(p.host===true&&!sess.isHost&&who.id===sess.hostKey){AQ.toast('The host ended the live session. You keep a copy of this canvas.');leave(false)}
         break;
     }
   }
@@ -228,7 +228,7 @@ function connect(room,isHost){
   function onPresence(state){
     const list=[];
     Object.keys(state||{}).forEach(k=>(state[k]||[]).forEach(p=>{
-      const c=cleanPeer(p);if(c&&c.id&&!list.some(x=>x.id===c.id))list.push({id:c.id,name:c.name,host:c.host,color:safeColor(p&&p.color,AQ.colorFor(c.id))});
+      const c=cleanPeer(p);if(c&&c.id&&!list.some(x=>x.id===c.id))list.push({id:c.id,name:c.name,host:c.host,lm:(p&&(p.lm==='view'||p.lm==='comment'))?p.lm:'',color:safeColor(p&&p.color,AQ.colorFor(c.id))});
     }));
     sess.peerCount=list.length;sess.peerNames=list.map(x=>x.name);
     // the host is the first person who says so; later claims are ignored
@@ -241,7 +241,7 @@ function connect(room,isHost){
     AQ.setPresence(list,sess.key);
     ui.render();
   }
-  sess.ch=openChannel(AQ.rt(),room,{key,name,color,host:isHost},{
+  sess.ch=openChannel(AQ.rt(),room,{key,name,color,host:isHost,lm:linkMode==='edit'?'':linkMode},{
     onMessage,onPresence,
     onStatus(s){
       if(s==='SUBSCRIBED'){
@@ -367,7 +367,8 @@ function copyLink(m){
   m=m==='view'||m==='comment'?m:'';
   const url=link(S.room,m);
   const done=()=>AQ.toast(m==='view'?'View-only link copied.':m==='comment'?'Comment-only link copied.':'Live link copied. Anyone with it can edit with you.');
-  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(done,()=>AQ.toast(url));else AQ.toast(url);
+  const fb=()=>{if(AQ.hooks.openShare)AQ.hooks.openShare();else AQ.toast(url)};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(done,fb);else fb();
 }
 
 function boot(){

@@ -76,7 +76,7 @@ var GUIDE=[
  ['Work together',[
   ['Live sessions','Tap Live, share the link, and you all type and draw together. Close the tab and come back: the session resumes, even on another device.'],
   ['Who is here','Tap the people pill. The host picks per person: can edit, can comment, or view only. The host can also remove someone.'],
-  ['Share','Copy a link with edit, comment-only or view-only access. Export or print from here too.'],
+  ['Share','See who has access and change it: Owner, Editor, Commenter or Viewer. Copy an invite link for each role, remove someone, or reset links so old ones stop working. Export or print from here too.'],
   ['Comments','Select text and use Insert, Comment on selection. Teammates reply and @mention each other.']]],
  ['Talk',[
   ['Calls','Start a call inside the canvas. CC turns on captions (they also work on Safari and Firefox). Switch between floating, side by side and full screen. Drag the edge of the panel to resize it, or tap the arrow to collapse it to a small bar so your document gets the whole screen. The call keeps going while you switch between Document, Canvas and Plan. Summarize gives an AI recap in the chat.'],

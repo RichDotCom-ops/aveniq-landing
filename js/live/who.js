@@ -4,7 +4,7 @@ export function createWho(AQ){
   const pop=document.createElement('div');pop.className='whop';pop.hidden=true;pop.setAttribute('role','dialog');pop.setAttribute('aria-label','People in this session');
   document.body.appendChild(pop);
   const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-  const LAB={edit:'Can edit',comment:'Can comment',view:'View only'};
+  const LAB={edit:'Editor',comment:'Commenter',view:'Viewer'};
   const init=n=>String(n||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase()||'?';
   function sel(val,opts,onch){
     const s=el('select','whosel');opts.forEach(([v,l])=>{const o=el('option',null,l);o.value=v;if(v===val)o.selected=true;s.appendChild(o)});
@@ -22,15 +22,15 @@ export function createWho(AQ){
       const av=el('span','whoav',init(p.name));av.style.background=p.color;
       const nm=el('div','whon2');const n=el('b',null,p.name);nm.append(n);
       const tags=el('span','whot');
-      if(p.me)tags.append(el('i',null,'You'));if(p.host)tags.append(el('i','h','Host'));
+      if(p.me)tags.append(el('i',null,'You'));if(p.host)tags.append(el('i','h','Owner'));
       nm.append(tags);
       li.append(av,nm);
       if(w.isHost&&!p.me&&!p.host){
-        li.append(sel(p.role,[['edit','Can edit'],['comment','Can comment'],['view','View only'],['remove','Remove']],v=>{
+        li.append(sel(p.role,[['edit','Editor'],['comment','Commenter'],['view','Viewer'],['remove','Remove access']],v=>{
           if(v==='remove'&&!confirm('Remove '+p.name+' from this session?\n\nThey can rejoin with the link. To lock people out, stop the session and start a new one.')){build();return}
           AQ.hooks.liveSetRole(p.id,v);if(v==='remove')setTimeout(build,200)
         }));
-      }else li.append(el('span','whorole',p.host?'Admin':LAB[p.role]||''));
+      }else li.append(el('span','whorole',p.host?'Owner':LAB[p.role]||''));
       ul.append(li);
     });
     pop.append(ul);
@@ -38,8 +38,8 @@ export function createWho(AQ){
       const d=el('div','whod');d.append(el('span',null,'New people can'));
       d.append(sel(w.def,[['edit','Edit'],['comment','Comment only'],['view','View only']],v=>AQ.hooks.liveSetDef(v)));
       pop.append(d);
-      pop.append(el('p','whonote','You are the admin. Changes apply right away for everyone in the session.'));
-    }else pop.append(el('p','whonote','The host controls what each person can do.'));
+      pop.append(el('p','whonote','You are the owner. Changes apply right away. Open Share for invite links.'));
+    }else pop.append(el('p','whonote','The owner controls what each person can do.'));
   }
   function place(){
     const r=box.getBoundingClientRect();

@@ -230,3 +230,49 @@ body.call-split #presence{display:none}
 @keyframes wsIn{from{opacity:.35;transform:translateY(4px)}to{opacity:1;transform:none}}
 #v-app .ws.swap .z.act,#v-app .ws.swap>.z{animation:wsIn .2s ease}
 @media(prefers-reduced-motion:reduce){#v-app .ws.swap .z.act,#v-app .ws.swap>.z{animation:none}body.call-split{transition:none}}
+/* phone header: row 1 = back, title, more; row 2 = labeled actions (Call, Chat, Comment, Share, Save) */
+@media(max-width:700px){
+  #v-app .tbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  #v-app .tbar>#back{order:1;flex:none}
+  #v-app .tbar>.ti{order:2;flex:1 1 0;min-width:0;font-size:18px}
+  #v-app .tbar>.mw{order:3;flex:none}
+  #v-app .tbar::before{content:"";order:4;flex-basis:100%;height:0}
+  #v-app .tbar>#call-btn,#v-app .tbar>#chat-btn,#v-app .tbar>#cm-btn,#v-app .tbar>#share-btn,#v-app .tbar>#save{
+    order:5;flex:1 1 0;min-width:0;min-height:54px!important;height:auto;padding:6px 2px!important;border-radius:14px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;line-height:1.1}
+  #v-app .tbar>#call-btn[hidden],#v-app .tbar>#chat-btn[hidden],#v-app .tbar>#cm-btn[hidden]{display:none!important}
+  #v-app .tbar>#call-btn{order:5}#v-app .tbar>#chat-btn{order:6}#v-app .tbar>#cm-btn{order:7}#v-app .tbar>#share-btn{order:8}#v-app .tbar>#save{order:9}
+  #v-app .tbar>* .i{width:20px;height:20px;margin:0}
+  #v-app .tbar>#call-btn span,#v-app .tbar>#share-btn span,#v-app .tbar>#save span,#v-app .tbar>#cm-btn .cmlab{display:block!important;font-size:11.5px!important;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  #v-app .tbar>#chat-btn::after{content:"Chat";font-size:11.5px;font-weight:600}
+  #v-app .tbar>#chat-btn .badge{position:absolute;top:4px;right:8px}
+  #v-app .tbar>#chat-btn,#v-app .tbar>#cm-btn{position:relative}
+  #v-app .tbar>#cm-btn .cmn{position:absolute;top:4px;right:8px}
+  /* the call button is the one people look for: make it stand out */
+  #v-app .tbar>#call-btn{background:#16803c;color:#fff;border-color:#16803c}
+  #v-app .tbar>#call-btn.live-on{background:#c2410c;border-color:#c2410c}
+  #v-app .tbar>#share-btn{background:var(--card,#fff);color:var(--ink,#12361f);border:1px solid var(--line)}
+  #v-app .tbar>#share-btn.is-live{background:#e8f7ee;border-color:#9fdcb5;color:#0f5c2b}
+  #v-app .tbar>#save{background:var(--card,#fff);color:var(--ink,#12361f);border:1px solid var(--line)}
+  #v-app .tbar>.st{order:10}
+}
+/* share dialog */
+.shr .shr-ppl{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
+.shr .shr-p{display:flex;align-items:center;gap:10px;min-height:44px}
+.shr .shr-av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 12px Inter,sans-serif;flex:none}
+.shr .shr-n{flex:1;min-width:0;display:flex;flex-direction:column}
+.shr .shr-n b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shr .shr-n small{color:var(--mut);font-size:12px}
+.shr .shr-role{width:auto;min-width:130px;min-height:40px;margin:0}
+.shr .shr-tag{font-size:12px;color:var(--mut);padding:4px 10px;border:1px solid var(--line);border-radius:99px}
+.shr .shr-empty{color:var(--mut);font-size:13px;padding:4px 0}
+.shr .shr-links{display:grid;gap:8px}
+.shr .shr-link{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.shr .shr-link b{display:block;font-size:14px}.shr .shr-link small{color:var(--mut);font-size:12px}
+.shr .shr-link .btn{flex:none;min-height:40px}
+.shr .shr-def{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--mut)}
+.shr .shr-def .in{width:auto;min-height:40px;margin:0}
+.shr .danger{color:#b42318;border-color:#f3c0bb}
+.shr .shr-note{font-size:12px;color:var(--mut);margin:10px 0 0}
+@media(max-width:700px){.mdl{width:100%!important;max-width:100%!important;max-height:92dvh;border-radius:18px 18px 0 0!important;margin-top:auto}.mdl-back{align-items:flex-end!important;padding:0!important}.shr .shr-role{min-width:118px}}
+body:has(.mdl-back) .helpfab,body:has(.mdl-back) .helpbubble{display:none}
