@@ -79,7 +79,7 @@ var GUIDE=[
   ['Share','Copy a link with edit, comment-only or view-only access. Export or print from here too.'],
   ['Comments','Select text and use Insert, Comment on selection. Teammates reply and @mention each other.']]],
  ['Talk',[
-  ['Calls','Start a call inside the canvas. CC turns on captions (they also work on Safari and Firefox). Switch between floating, side by side and full screen. Drag the panel's edge to resize it, or tap the arrow to collapse it to a small bar so your document gets the whole screen. The call keeps going while you switch between Document, Canvas and Plan. Summarize gives an AI recap in the chat.'],
+  ['Calls','Start a call inside the canvas. CC turns on captions (they also work on Safari and Firefox). Switch between floating, side by side and full screen. Drag the edge of the panel to resize it, or tap the arrow to collapse it to a small bar so your document gets the whole screen. The call keeps going while you switch between Document, Canvas and Plan. Summarize gives an AI recap in the chat.'],
   ['Chat','Open it any time. On your own it is a private line to Morrow AI; in a live session it is the team chat. Message the session. @name mentions someone; if they are away, it waits in their inbox next time they open Morrow.'],
   ['Reminders','Ask Morrow to remind you or the team. They show up when people next open Morrow.']]],
  ['Morrow AI (your teammate in the chat)',[
