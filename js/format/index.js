@@ -133,6 +133,12 @@ function init(){
     eye,mkb('find','Find and replace (Ctrl+F)',openFind),mkb('imp','Import a file',()=>file.click()),mkb('hist','Version history',openHistory)
   );
   zone.insertBefore(bar,pg);zone.insertBefore(fr,pg);zone.appendChild(file);
+  // one toolbar like a word processor: voice typing first, then formatting, then font / size / outline / page
+  const zh=zone.querySelector('.zh');
+  if(zh){const ms=['mic-status','mic','micstop'].map(i=>document.getElementById(i)).filter(Boolean);
+    const g=el('span','tgrp tmic');ms.forEach(m=>g.append(m));bar.insertBefore(g,bar.firstChild);bar.insertBefore(el('span','tsep'),g.nextSibling);
+    zh.classList.add('zh-moved')}
+  if(pg){bar.append(el('span','tsep'));const g=el('span','tgrp tpg');while(pg.firstChild)g.append(pg.firstChild);bar.append(g);pg.hidden=true;pg.classList.add('pg-moved')}
   // ---- keys ----
   notes.addEventListener('keydown',e=>{
     const m=e.ctrlKey||e.metaKey;if(!m)return;const k=e.key.toLowerCase();

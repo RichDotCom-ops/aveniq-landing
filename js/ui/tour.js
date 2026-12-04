@@ -66,7 +66,7 @@ function end(done){running=false;if(els.root)els.root.hidden=true;document.body.
 /* "Everything Morrow can do": a plain guide to every feature */
 var GUIDE=[
  ['Write and capture',[
-  ['Notes','Type, paste a chat log, or tap the mic and talk. Tag owners with @name. Start fast with a template (Meeting sync, Bug fix plan).'],
+  ['Notes','Your document is a full page. One toolbar has the mic, formatting, font and size. Type, paste a chat log, or tap the mic and talk. Tag owners with @name. Start fast with a template (Meeting sync, Bug fix plan).'],
   ['Sketch','Draw boxes, circles, arrows and sticky notes. Pinch or scroll to zoom. Press F for full screen.'],
   ['Formatting','Bold, headings, lists, links, find and replace, import a file, and version history are in the notes toolbar.']]],
  ['Turn it into a plan',[
