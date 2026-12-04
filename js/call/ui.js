@@ -160,7 +160,7 @@ apply()};
     // a separate tile for someone's shared screen, so their camera stays visible next to it
     setScreen(id,name,color,stream){const k=id+'#s';if(!stream){const t=tiles.get(k);if(t){t.root.remove();tiles.delete(k);count()}return}
       const t=tile(k,name+' · screen',color,true);t.root.classList.add('vid','big','scr');t.flag.textContent='Sharing screen';if(t.v.srcObject!==stream){t.v.srcObject=stream;t.v.play&&t.v.play().catch(()=>{})}},
-    setConn(id,st){const t=tiles.get(id);if(!t)return;const m={new:'Connecting…',connecting:'Connecting…',connected:'',disconnected:'Reconnecting…',failed:'Reconnecting…',relay:'Via Morrow'}[st]||'';t.conn.textContent=m;t.conn.hidden=!m},
+    setConn(id,st){const t=tiles.get(id);if(!t)return;const m={new:'Connecting…',connecting:'Connecting…',connected:'',disconnected:'Reconnecting…',failed:'Reconnecting…',relay:'Via Marrow'}[st]||'';t.conn.textContent=m;t.conn.hidden=!m},
     drop(id){[id,id+'#s'].forEach(k=>{const t=tiles.get(k);if(t){t.root.remove();tiles.delete(k)}});count()},
     buttons(s){mic.innerHTML=ico(s.mic?'mic':'micoff');cam.innerHTML=ico(s.cam?'cam':'camoff');mic.classList.toggle('off',!s.mic);cam.classList.toggle('on',s.cam);share.classList.toggle('on',s.share)}
   };

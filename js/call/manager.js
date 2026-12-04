@@ -43,7 +43,7 @@ export function createCall(AQ){
   }
   async function summarize(auto){
     if(summarizing)return;
-    if(words()<20){AQ.toast(ccOn||transcript.length?'Not enough captions yet. Keep talking, then try again.':'Turn on captions (CC) so Morrow can hear the call.');return}
+    if(words()<20){AQ.toast(ccOn||transcript.length?'Not enough captions yet. Keep talking, then try again.':'Turn on captions (CC) so Marrow can hear the call.');return}
     if(!(H.liveSummary)){AQ.toast('Summaries need a live session.');return}
     summarizing=true;ui.summaryBusy(true);
     try{
@@ -95,7 +95,7 @@ export function createCall(AQ){
     if(!players.has(id))players.set(id,createPlayer());
     ensureSender();ui.setConn(id,'relay');
     if(!joinedSound.has(id)){joinedSound.add(id);if(AQ.sound)AQ.sound('join')}
-    if(!relayNote){relayNote=true;AQ.toast('Connected through Morrow. Video and screen share are lower quality on this route.')}
+    if(!relayNote){relayNote=true;AQ.toast('Connected through Marrow. Video and screen share are lower quality on this route.')}
   }
   function connectTo(who,offerer){
     if(peers.has(who.id))return peers.get(who.id);

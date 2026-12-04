@@ -94,8 +94,8 @@ function connect(room,isHost){
   AQ.hooks.liveSend=send;AQ.hooks.liveMode=()=>mode;AQ.hooks.liveHost=()=>isHost;AQ.hooks.liveKey=()=>key;AQ.hooks.liveMe=()=>({name,color});AQ.hooks.liveActive=()=>!!S;AQ.hooks.liveEvent=text=>logEvent(text);
   AQ.hooks.liveSummary=text=>{
     const id=AQ.rid(10),at=Date.now(),t=String(text||'').slice(0,1600);
-    chat.addText({name:'Morrow AI',color:'#16803c'},t,false,{id,at});
-    send('sum',{id,at,t});sess.hist.add({id,at,u:'ai',n:'Morrow AI',c:'#16803c',t});
+    chat.addText({name:'Marrow AI',color:'#16803c'},t,false,{id,at});
+    send('sum',{id,at,t});sess.hist.add({id,at,u:'ai',n:'Marrow AI',c:'#16803c',t});
     chat.open&&chat.open();
   };
   sess.cursors=createCursors(AQ,send);
@@ -205,8 +205,8 @@ function connect(room,isHost){
       case 'voice':onVoice(who,p.m,p.u,p.d,p);break;
       case 'evt':{const m=cleanMsg({id:p.id,at:p.at,u:p.u,n:who.name,c:who.color,e:p.e});if(m){sess.hist.note(m);chat.addEvent(who,m.e,m.at,m.id,false)}break}
       case 'sum':{
-        const m=cleanMsg({id:p.id,at:p.at,u:'ai',n:'Morrow AI',c:'#16803c',t:p.t});
-        if(m){sess.hist.note(m);chat.addText({name:'Morrow AI',color:'#16803c'},m.t,false,{id:m.id,at:m.at});if(AQ.hooks.callSumSeen)AQ.hooks.callSumSeen();notifyMention('Morrow AI',m.t);chat.open&&chat.open()}
+        const m=cleanMsg({id:p.id,at:p.at,u:'ai',n:'Marrow AI',c:'#16803c',t:p.t});
+        if(m){sess.hist.note(m);chat.addText({name:'Marrow AI',color:'#16803c'},m.t,false,{id:m.id,at:m.at});if(AQ.hooks.callSumSeen)AQ.hooks.callSumSeen();notifyMention('Marrow AI',m.t);chat.open&&chat.open()}
         break}
       case 'cmt':if(roleOf(who.id)==='view')break;if(AQ.hooks.onCmt)AQ.hooks.onCmt(p,who);break;
       case 'cur':sess.cursors.onCursor(p,who);break;
@@ -316,10 +316,10 @@ let assistant=null;
 const recentMsgs=[];
 function noteRecent(n,t){recentMsgs.push(n+': '+String(t).slice(0,300));while(recentMsgs.length>14)recentMsgs.shift()}
 function nudge(name,t,mine){
-  if(!S||ASK_RE.test(t)||name==='Morrow AI'||(S.mode&&S.mode!=='edit'))return;
+  if(!S||ASK_RE.test(t)||(name==='Marrow AI'||name==='Morrow AI')||(S.mode&&S.mode!=='edit'))return;
   const f=firstName(name),s=detect(t,name.split(/\s+/)[0]);if(!s)return;
   chat.suggest(s,x=>{
-    if(x.kind==='remind'){assistant&&assistant.ask('@morrow '+x.text);return}
+    if(x.kind==='remind'){assistant&&assistant.ask('@marrow '+x.text);return}
     const it={a:[],d:[],b:[]};
     if(x.kind==='action')it.a.push({task:x.text,owner:x.owner||'',due:x.due||''});else if(x.kind==='decision')it.d.push(x.text);else it.b.push(x.text);
     const n=assistant?assistant.addItems(it):0;
@@ -328,10 +328,10 @@ function nudge(name,t,mine){
 }
 function soloName(){const m=AQ.state().me;return (m&&m.name)||'You'}
 function sendText(t){
-  if(!S){ // no live session: the chat is a private line to Morrow AI
+  if(!S){ // no live session: the chat is a private line to Marrow AI
     chat.addText({name:soloName(),color:'#16803c'},t,true,{id:AQ.rid(10),at:Date.now()});
     noteRecent(soloName(),t);
-    if(assistant)assistant.ask('@morrow '+t.replace(ASK_RE,'$1'));
+    if(assistant)assistant.ask('@marrow '+t.replace(ASK_RE,'$1'));
     return;
   }
   const m={id:AQ.rid(10),at:Date.now(),u:uid,n:S.name,c:S.color,t};
@@ -372,7 +372,7 @@ function copyLink(m){
 }
 
 function boot(){
-  assistant=createAssistant(AQ,{solo:()=>!S,typing:on=>chat.typing&&chat.typing(on),post:t=>{noteRecent('Morrow AI',t);if(S&&AQ.hooks.liveSummary)AQ.hooks.liveSummary(t);else{chat.addText({name:'Morrow AI',color:'#16803c'},t,false,{id:AQ.rid(10),at:Date.now()});chat.open&&chat.open()}},people:()=>(S&&S.peerNames||[]).filter(n=>n!==(S&&S.name)),myName:()=>S?S.name:soloName(),canEdit:()=>!S||S.mode==='edit',recent:()=>recentMsgs.join('\n'),remind:setReminder,notify:notifyOffline});
+  assistant=createAssistant(AQ,{solo:()=>!S,typing:on=>chat.typing&&chat.typing(on),post:t=>{noteRecent('Marrow AI',t);if(S&&AQ.hooks.liveSummary)AQ.hooks.liveSummary(t);else{chat.addText({name:'Marrow AI',color:'#16803c'},t,false,{id:AQ.rid(10),at:Date.now()});chat.open&&chat.open()}},people:()=>(S&&S.peerNames||[]).filter(n=>n!==(S&&S.name)),myName:()=>S?S.name:soloName(),canEdit:()=>!S||S.mode==='edit',recent:()=>recentMsgs.join('\n'),remind:setReminder,notify:notifyOffline});
   createInbox(AQ);
   createWho(AQ);
   chat=createChat(AQ,{sendText,sendVoice,myName:()=>S?S.name:'',uid:()=>uid,fetchAudio:id=>S.hist.fetchAudio(id)});

@@ -11,10 +11,10 @@ export function createChat(AQ,api){
   const tabC=el('button','tab on','Chat'),tabA=el('button','tab','Activity');head.append(tabC,tabA,close);
   const list=el('div','chat-l');list.setAttribute('aria-live','polite');
   const act=el('div','chat-l act');act.hidden=true;
-  const row=el('div','chat-r'),inp=el('input','in');inp.placeholder='Message, or ask Morrow anything…';inp.maxLength=500;
+  const row=el('div','chat-r'),inp=el('input','in');inp.placeholder='Message, or ask Marrow anything…';inp.maxLength=500;
   const mic=el('button','tb');mic.title='Record a voice message';mic.innerHTML='<svg class="i"><use href="#i-mic"/></svg>';
   const send=el('button','tb');send.title='Send';send.innerHTML='<svg class="i"><use href="#i-send"/></svg>';
-  const ai=el('button','tb ai');ai.title='Ask Morrow AI (click, then say or type what you need)';ai.setAttribute('aria-label','Ask Morrow AI');ai.innerHTML='<svg class="i"><use href="#i-spark"/></svg>';
+  const ai=el('button','tb ai');ai.title='Ask Marrow AI (click, then say or type what you need)';ai.setAttribute('aria-label','Ask Marrow AI');ai.innerHTML='<svg class="i"><use href="#i-spark"/></svg>';
   const sug=el('div','chat-s');sug.hidden=true;
   row.append(inp,ai,mic,send);box.append(head,list,act,sug,row);
   const tab=a=>{list.hidden=a;act.hidden=!a;row.hidden=a;tabC.classList.toggle('on',!a);tabA.classList.toggle('on',a)};
@@ -83,7 +83,7 @@ export function createChat(AQ,api){
     e.append(dot,el('span','',(who.mine?'You':who.name)+' '+text),el('time','',new Date(at||Date.now()).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})));return e;
   }
   function addEvent(who,text,at,id,mine){if(!once(id))return;act.appendChild(eventNode(Object.assign({mine},who),text,at));act.scrollTop=act.scrollHeight}
-  // Morrow's own suggestions: one-tap cards for things it noticed in the chat
+  // Marrow's own suggestions: one-tap cards for things it noticed in the chat
   let auto=false;try{auto=localStorage.getItem('aq_auto')==='1'}catch{}
   const shown=new Set();
   function suggest(s,accept){
@@ -96,7 +96,7 @@ export function createChat(AQ,api){
     const gone=()=>{c.remove();sug.hidden=!sug.children.length};
     add.onclick=()=>{accept(s);gone()};no.onclick=gone;
     const al=el('label','sga'),cb=el('input');cb.type='checkbox';al.append(cb,document.createTextNode(' Always'));al.title='Add things like this automatically from now on';
-    cb.onchange=()=>{auto=cb.checked;try{localStorage.setItem('aq_auto',auto?'1':'0')}catch{}if(auto){accept(s);gone();AQ.toast('Morrow will add tasks, decisions and blockers from chat automatically. Turn off in the chat Activity tab.')}};
+    cb.onchange=()=>{auto=cb.checked;try{localStorage.setItem('aq_auto',auto?'1':'0')}catch{}if(auto){accept(s);gone();AQ.toast('Marrow will add tasks, decisions and blockers from chat automatically. Turn off in the chat Activity tab.')}};
     c.append(ic,tx,add,no);if(s.kind!=='remind')c.append(al);
     sug.appendChild(c);while(sug.children.length>2)sug.firstChild.remove();sug.hidden=false;
     setTimeout(()=>{if(c.isConnected)gone()},45000);
@@ -105,21 +105,21 @@ export function createChat(AQ,api){
   function typing(on){
     if(tnode){tnode.remove();tnode=null}
     if(!on)return;
-    tnode=el('div','msg typing');tnode.append(el('span','who','Morrow AI'),el('div','body','Thinking…'));
+    tnode=el('div','msg typing');tnode.append(el('span','who','Marrow AI'),el('div','body','Thinking…'));
     list.appendChild(tnode);list.scrollTop=list.scrollHeight;
   }
   function sendText(){const t=inp.value.trim().slice(0,500);if(!t)return;inp.value='';api.sendText(t)}
-  // "Ask Morrow": say it out loud (where the browser can listen) or type after the @morrow prefix
+  // "Ask Marrow": say it out loud (where the browser can listen) or type after the @marrow prefix
   let sr=null;
   ai.onclick=()=>{
     const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
     if(sr){try{sr.stop()}catch{}return}
-    if(!SR){inp.value=/^\s*@(morrow|ai)\b/i.test(inp.value)?inp.value:'@morrow '+inp.value;inp.focus();return}
+    if(!SR){inp.value=/^\s*@(m[oa]rrow|ai)\b/i.test(inp.value)?inp.value:'@marrow '+inp.value;inp.focus();return}
     sr=new SR();sr.lang=navigator.language||'en-US';sr.interimResults=true;sr.continuous=false;
     ai.classList.add('rec');inp.placeholder='Listening… say what you need';let heard='';
-    sr.onresult=e=>{heard=Array.from(e.results).map(r=>r[0].transcript).join(' ').trim();inp.value=('@morrow '+heard).slice(0,500)};
+    sr.onresult=e=>{heard=Array.from(e.results).map(r=>r[0].transcript).join(' ').trim();inp.value=('@marrow '+heard).slice(0,500)};
     sr.onerror=e=>{if(e&&(e.error==='not-allowed'||e.error==='service-not-allowed'))AQ.toast('Microphone blocked for voice requests.')};
-    sr.onend=()=>{sr=null;ai.classList.remove('rec');inp.placeholder='Message, or ask Morrow anything…';if(heard.length>2)sendText();else inp.value=''};
+    sr.onend=()=>{sr=null;ai.classList.remove('rec');inp.placeholder='Message, or ask Marrow anything…';if(heard.length>2)sendText();else inp.value=''};
     try{sr.start()}catch{sr=null;ai.classList.remove('rec')}
   };
   send.onclick=sendText;inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendText()}});
@@ -131,8 +131,8 @@ export function createChat(AQ,api){
   };
   return {
     addText,addVoice,setHistory,addEvent,suggest,typing,setAuto(v){auto=!!v;try{localStorage.setItem('aq_auto',v?'1':'0')}catch{}},open(){show(true)},
-    setActive(on){solo=false;mic.hidden=false;btn.hidden=!on;if(!on)show(false);inp.placeholder='Message, or ask Morrow anything…'},
-    setSolo(on){solo=!!on;btn.hidden=!on;mic.hidden=!!on;if(on)inp.placeholder='Ask Morrow anything…';else show(false)},
+    setActive(on){solo=false;mic.hidden=false;btn.hidden=!on;if(!on)show(false);inp.placeholder='Message, or ask Marrow anything…'},
+    setSolo(on){solo=!!on;btn.hidden=!on;mic.hidden=!!on;if(on)inp.placeholder='Ask Marrow anything…';else show(false)},
     reset(){list.textContent='';act.textContent='';urls.forEach(u=>URL.revokeObjectURL(u));urls=[];seen=new Set();items=[];unread=0;badge.hidden=true;if(rec){rec.cancel();rec=null;mic.classList.remove('rec')}}
   };
 }

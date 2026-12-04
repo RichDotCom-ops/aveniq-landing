@@ -1,6 +1,6 @@
-// Morrow AI in the chat: write "@morrow tell @Sam to review the plan by Friday".
+// Marrow AI in the chat: write "@marrow tell @Sam to review the plan by Friday".
 // The AI answers in the chat, messages the people you mention, and adds the work to the plan.
-// Matches @morrow anywhere in a message (and common misspellings), so "hey @morrow what's left?" works too.
+// Matches @marrow anywhere in a message (and common misspellings), so "hey @marrow what's left?" works too.
 export const ASK_RE=/(^|\s)(?:@(?:m[oa]rr?[oa]?w|moro|ai)|(?:hey|hi|ok|okay|yo|hello)[\s,]+m[oa]rr?[oa]?w)\b[\s,:\-]*|^m[oa]rr?[oa]?w\b[\s,:\-]+(?=\S)/i;
 export function createAssistant(AQ,{solo,typing,post,people,myName,canEdit,recent,remind,notify}){
   let busy=false;
@@ -36,7 +36,7 @@ export function createAssistant(AQ,{solo,typing,post,people,myName,canEdit,recen
     if(n){AQ.setPlan(P);AQ.persist()}
     return n;
   }
-  const HELP='I am Morrow AI. I can see your notes, plan, sketch and call captions. Try: "@morrow what is left to do?", "@morrow tell @Sam to review the plan by Friday", "@morrow remind us tomorrow at 9", "@morrow mark the budget task done", or "@morrow summarize the call".';
+  const HELP='I am Marrow AI. I can see your notes, plan, sketch and call captions. Try: "@marrow what is left to do?", "@marrow tell @Sam to review the plan by Friday", "@marrow remind us tomorrow at 9", "@marrow mark the budget task done", or "@marrow summarize the call".';
   function markDone(list){
     if(!list||!list.length||!canEdit())return [];
     const cur=AQ.state().cur,P=cur&&cur.plan;if(!P)return [];
@@ -50,8 +50,8 @@ export function createAssistant(AQ,{solo,typing,post,people,myName,canEdit,recen
     const q=text.replace(ASK_RE,'$1').trim();
     if(!q){post('Hi! What do you need? Try "what is left?", "write an agenda in the notes" or "remind me tomorrow at 9".');return}
     if(/^(help|\?|what can you do\??|commands)$/i.test(q)){post(HELP);return}
-    if(busy){AQ.toast('Morrow AI is still working on your last request.');return}
-    busy=true;if(typing)typing(true);else AQ.toast('Morrow AI is on it…');
+    if(busy){AQ.toast('Marrow AI is still working on your last request.');return}
+    busy=true;if(typing)typing(true);else AQ.toast('Marrow AI is on it…');
     try{
       const notes=(AQ.$('#notes')||{}).value||'';
       const payload=JSON.stringify({mode:'assist',now:nowLocal(),question:q,from:myName(),people:people(),notes:notes.slice(0,5000),plan:planText(),sketch:sketchText(),transcript:(AQ.hooks.callTranscript&&AQ.hooks.callTranscript())||'',chat:recent?recent():''});
@@ -81,7 +81,7 @@ export function createAssistant(AQ,{solo,typing,post,people,myName,canEdit,recen
       let wrote=false;
       if(A.notes_add&&canEdit()){
         const ta=AQ.$('#notes');
-        if(ta){const cur=ta.value||'';ta.value=cur+(cur&&!/\n$/.test(cur)?'\n\n':'')+A.notes_add;ta.dispatchEvent(new Event('input',{bubbles:true}));wrote=true;AQ.toast('Morrow added to the notes.')}
+        if(ta){const cur=ta.value||'';ta.value=cur+(cur&&!/\n$/.test(cur)?'\n\n':'')+A.notes_add;ta.dispatchEvent(new Event('input',{bubbles:true}));wrote=true;AQ.toast('Marrow added to the notes.')}
       }else if(A.notes_add)post('You have view-only access, so I could not write in the notes.');
       if(A.organize&&canEdit()){setTimeout(()=>{const b=AQ.$('#org')||AQ.$('#org2');if(b&&!b.disabled)b.click()},wrote?400:0)}
       if(n||dn.length){
@@ -92,7 +92,7 @@ export function createAssistant(AQ,{solo,typing,post,people,myName,canEdit,recen
         if(!A.reply)post('Plan updated: '+bits.join(', ')+'.'+(dn.length?' Done: '+dn.join('; '):''));
       }else if((A.actions.length||A.done.length)&&!canEdit())post('You have view-only access, so I could not change the plan. Ask the host for edit access.');
       if(rn&&!A.reply)post('Okay, I set '+rn+' reminder'+(rn===1?'':'s')+'.');
-      if(!A.reply&&!A.messages.length&&!A.actions.length&&!(A.done||[]).length&&!A.notes_add&&!A.organize&&!rn)post('I did not find anything to do there. Try: @morrow tell @Sam to review the plan.');
+      if(!A.reply&&!A.messages.length&&!A.actions.length&&!(A.done||[]).length&&!A.notes_add&&!A.organize&&!rn)post('I did not find anything to do there. Try: @marrow tell @Sam to review the plan.');
     }catch{post('Sorry, I could not reach the AI. Try again in a moment.')}
     finally{busy=false;if(typing)typing(false)}
   }

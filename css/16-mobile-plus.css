@@ -201,7 +201,7 @@
 @media(min-width:701px) and (max-width:900px){#v-app .tbar{padding-right:112px}#zs .zh{padding-right:62px}}
 #clr{font-size:13px}
 @media(pointer:coarse){#cv-size button{min-width:36px;min-height:36px}.assign{min-height:34px;padding:4px 10px}.padd{min-height:40px}}
-#chat .chat-l:not(.act):empty::before{content:"Ask Morrow anything. Try \201Chey morrow, plan our week\201D or \201Cadd buy snacks to the notes\201D.";display:block;margin:28px 18px;color:var(--mut);font-size:14px;line-height:1.5;text-align:center}
+#chat .chat-l:not(.act):empty::before{content:"Ask Marrow anything. Try \201Chey marrow, plan our week\201D or \201Cadd buy snacks to the notes\201D.";display:block;margin:28px 18px;color:var(--mut);font-size:14px;line-height:1.5;text-align:center}
 @media(pointer:coarse){#chat .chat-h .tab{min-height:36px;padding:0 12px}}
 /* meeting panel: collapse + resize */
 #call .call-grip{position:absolute;top:0;bottom:0;width:10px;z-index:6;cursor:ew-resize;touch-action:none;display:none}

@@ -1,4 +1,4 @@
-// Morrow quietly reads the chat and spots things worth keeping: promises, tasks, decisions, blockers, reminders.
+// Marrow quietly reads the chat and spots things worth keeping: promises, tasks, decisions, blockers, reminders.
 // It never calls the AI for this (free and instant). It offers a one-tap card; people can switch on "Auto-add".
 const DAYS='today|tonight|tomorrow|tmrw|monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun|eod|end of (?:the )?(?:day|week)|next week|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \\d{1,2}';
 const DUE=new RegExp('\\b(?:by|before|until|on)\\s+('+DAYS+')\\b','i');

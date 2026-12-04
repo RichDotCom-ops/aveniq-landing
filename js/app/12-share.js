@@ -16,5 +16,5 @@ async function shareView(){
   go('share');$('#sh-t').textContent='Loading…';$('#sh-b').innerHTML='';
   var r;try{r=sb?await sbA.rpc('aveniq_cv_get_share',{p_id:m[1]}):{error:1}}catch(e){r={error:1}}
   if(r.error||!r.data||!r.data.length){$('#sh-t').textContent='Link not found';$('#sh-b').innerHTML='<p class="empty">This plan doesn’t exist, was removed, or couldn’t be loaded.</p>';return}
-  $('#sh-t').textContent=toStr(r.data[0].title)||'Meeting plan';$('#sh-b').innerHTML=html(r.data[0].plan,1);document.title=(toStr(r.data[0].title)||'Plan')+' · Morrow';
+  $('#sh-t').textContent=toStr(r.data[0].title)||'Meeting plan';$('#sh-b').innerHTML=html(r.data[0].plan,1);document.title=(toStr(r.data[0].title)||'Plan')+' · Marrow';
 }

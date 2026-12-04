@@ -50,7 +50,7 @@ function aiUpgrade(raw,shapes,flows,old,q){
   .catch(function(){if(lim){toast(lim);return}if(!q)toast('AI did not answer'+(why?' ('+why.slice(0,60)+')':'')+'. Showing the quick plan.')})
   .then(function(){organizing=false;btn.disabled=false;btn.classList.remove('busy')});
 }
-// Re-organizing must not throw away what people did by hand: ticked items, assigned owners and items added by Morrow AI.
+// Re-organizing must not throw away what people did by hand: ticked items, assigned owners and items added by Marrow AI.
 function mergePlans(nw,old){
   old=sanitizePlan(old);if(!nw||!old)return nw;
   var norm=function(t){return toStr(t).toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()};

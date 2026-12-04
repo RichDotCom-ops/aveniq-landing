@@ -6,7 +6,7 @@
     if(box)return;
     box=document.createElement('div');box.className='mdl-back';box.hidden=true;
     box.innerHTML='<div class="mdl fbm" role="dialog" aria-modal="true" aria-label="Send feedback"><div class="mdl-h"><h3>Send feedback</h3><button class="ib" id="fb-x" aria-label="Close">&times;</button></div><div class="mdl-b">'
-     +'<p class="fbp">Morrow is in beta. Tell us what broke or what you wish it did.</p>'
+     +'<p class="fbp">Marrow is in beta. Tell us what broke or what you wish it did.</p>'
      +'<div class="fbk" role="radiogroup" aria-label="Type"><button type="button" class="on" data-k="bug">Bug</button><button type="button" data-k="idea">Idea</button><button type="button" data-k="other">Other</button></div>'
      +'<textarea class="in" id="fb-m" rows="5" maxlength="2000" placeholder="What happened? What did you expect?"></textarea>'
      +'<input class="in" id="fb-e" type="email" maxlength="160" placeholder="Your email (optional, only if you want a reply)" autocomplete="email">'
@@ -34,6 +34,6 @@
   }
   function open(){build();box.hidden=false;setTimeout(function(){box.querySelector('#fb-m').focus()},30)}
   function close(){if(box)box.hidden=true}
-  H.feedback=open;window.MorrowFeedback=open;
+  H.feedback=open;window.MarrowFeedback=open;
   document.addEventListener('click',function(e){var t=e.target.closest('[data-feedback]');if(t){e.preventDefault();open()}});
 })();

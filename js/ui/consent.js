@@ -18,7 +18,7 @@
     box=document.createElement('div');box.className='ckb';box.setAttribute('role','dialog');box.setAttribute('aria-label','Cookie settings');
     var h=document.createElement('h2');h.textContent='Cookies and local storage';
     var p=document.createElement('p');
-    p.appendChild(document.createTextNode('Morrow saves a few things in your browser. Essential ones keep you signed in and keep your work safe. Optional ones remember your font, view, sound setting and version history. We use no ads or tracking. '));
+    p.appendChild(document.createTextNode('Marrow saves a few things in your browser. Essential ones keep you signed in and keep your work safe. Optional ones remember your font, view, sound setting and version history. We use no ads or tracking. '));
     var a=document.createElement('a');a.href='privacy.html';a.textContent='Read the privacy policy';p.appendChild(a);p.appendChild(document.createTextNode('.'));
     var r=document.createElement('div');r.className='r';
     var e=document.createElement('button');e.type='button';e.textContent='Essential only';e.onclick=function(){choose('essential')};

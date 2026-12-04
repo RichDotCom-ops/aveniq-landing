@@ -80,7 +80,7 @@ async function pdfToMarkdown(buf){
     out.push(ps.join('\n\n'));
   }
   const text=out.join('\n\n').replace(/\n{3,}/g,'\n\n').trim();
-  if(!text)throw new Error('No text found. This PDF looks like a scan or pictures, which Morrow cannot read yet.');
+  if(!text)throw new Error('No text found. This PDF looks like a scan or pictures, which Marrow cannot read yet.');
   return (doc.numPages>pages?'<!-- Only the first '+pages+' pages were imported. -->\n\n':'')+text;
 }
 export async function fileToMarkdown(file){

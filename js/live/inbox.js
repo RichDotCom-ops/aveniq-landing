@@ -10,7 +10,7 @@ export function createInbox(AQ){
     x.onclick=()=>c.remove();c.append(h,p,x);host().prepend(c);
     while(box.children.length>4)box.lastChild.remove();
     if(AQ.sound)AQ.sound('mention');
-    try{if('Notification' in window&&Notification.permission==='granted'&&document.hidden)new Notification(r.kind==='reminder'?'Morrow reminder':'Morrow',{body:r.text})}catch{}
+    try{if('Notification' in window&&Notification.permission==='granted'&&document.hidden)new Notification(r.kind==='reminder'?'Marrow reminder':'Marrow',{body:r.text})}catch{}
   }
   async function check(){
     const st=AQ.state(),sb=AQ.sb&&AQ.sb();

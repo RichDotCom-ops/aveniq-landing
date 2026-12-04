@@ -112,7 +112,7 @@ function init(){
   function openHistory(){
     hist.snap('Manual',false);
     const body=el('div','mdl-b'),list=hist.list();
-    if(!list.length)body.appendChild(el('p','empty','No earlier versions yet. Morrow keeps one every few minutes while you write, and when you save.'));
+    if(!list.length)body.appendChild(el('p','empty','No earlier versions yet. Marrow keeps one every few minutes while you write, and when you save.'));
     list.forEach((s,i)=>{
       const row=el('div','hrow'),info=el('div','hinfo');
       info.append(el('strong','',new Date(s.t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' · '+s.label),el('span','',hist.words(s.notes)+' words'),el('em','',(s.notes.replace(/\s+/g,' ').slice(0,90))||'(empty)'));

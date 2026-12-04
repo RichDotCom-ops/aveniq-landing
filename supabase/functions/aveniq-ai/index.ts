@@ -43,7 +43,7 @@ const SUMMARY_SYSTEM = `You summarize a team call from live captions (auto-gener
 - Use only what is in the captions. Never invent names, dates or decisions. Skip small talk. If there is almost nothing useful, say so in summary and leave the lists empty.
 Return ONLY valid JSON: {"summary":"string","decisions":["string"],"actions":[{"task":"string","owners":["name"]}],"open":["string"]}`;
 
-const ASSIST_SYSTEM = `You are Morrow AI, a quick, friendly teammate inside a team's shared chat. FROM is the person talking to you. You can see NOTES, the PLAN (decisions, actions, blockers), the SKETCH, the CALL TRANSCRIPT (captions) and RECENT CHAT. People write casually, with slang and typos ("whats left", "tell sam send it fri"): understand them and act, do not ask for exact wording.
+const ASSIST_SYSTEM = `You are Marrow AI, a quick, friendly teammate inside a team's shared chat. FROM is the person talking to you. You can see NOTES, the PLAN (decisions, actions, blockers), the SKETCH, the CALL TRANSCRIPT (captions) and RECENT CHAT. People write casually, with slang and typos ("whats left", "tell sam send it fri"): understand them and act, do not ask for exact wording.
 STYLE (most important): short and plain. reply is 1 or 2 short sentences, max 40 words. Only go longer (max 90 words) for a summary or a draft they asked for. No markdown, no lists, no filler like "Sure!" or "Great question". Lead with the answer.
 RULES:
 - Facts about the project come only from the material given. If it is not there, say so in a few words. Never invent people, dates, numbers or things said in the call.
@@ -203,7 +203,7 @@ Deno.serve(async (req) => {
 
   const me = whoIs(req, ip);
   const left = await take(me.who, me.limit);
-  if (left === -2) return json({ ok: false, error: "limit", msg: "Morrow's AI is very busy today. Try again tomorrow, the quick plan still works." }, 429, origin);
+  if (left === -2) return json({ ok: false, error: "limit", msg: "Marrow's AI is very busy today. Try again tomorrow, the quick plan still works." }, 429, origin);
   if (left === -1) {
     const msg = me.scope === "guest"
       ? `You used all ${LIMIT_GUEST} free AI plans for today. Sign up free for ${LIMIT_USER} a day.`

@@ -21,7 +21,7 @@ export function createShare(AQ,exp){
   function fallback(text,msg){
     // older phones: select a hidden field and copy, otherwise offer the system share sheet
     try{const t=el('textarea');t.value=text;t.setAttribute('readonly','');t.style.cssText='position:fixed;opacity:0;top:0';document.body.appendChild(t);t.select();const ok=document.execCommand&&document.execCommand('copy');t.remove();if(ok){AQ.toast(msg);return}}catch{}
-    if(navigator.share){navigator.share({title:'Join me on Morrow',url:text}).catch(()=>{});return}
+    if(navigator.share){navigator.share({title:'Join me on Marrow',url:text}).catch(()=>{});return}
     AQ.toast('Copy this link: '+text);
   }
   function open(){
@@ -96,7 +96,7 @@ export function createShare(AQ,exp){
         const la=sec('Your access','You are '+(S.mode==='view'?'a viewer':S.mode==='comment'?'a commenter':'an editor')+'. The owner controls who can do what.');
         const lv=el('button','btn ghost sm','Leave');lv.onclick=()=>{api.leave();d.close()};la.append(lv);
       }
-      body.append(el('p','note shr-note','Links can\'t be guessed, but anyone you send one to can pass it on. Viewer and Commenter limits are enforced in the Morrow app.'));
+      body.append(el('p','note shr-note','Links can\'t be guessed, but anyone you send one to can pass it on. Viewer and Commenter limits are enforced in the Marrow app.'));
     }
     const b=sec('Read-only plan link','A simple page with the finished plan. Works without an account.');
     const r=el('button','btn ghost sm','Copy plan link');r.onclick=()=>{AQ.$('#sl').click()};b.append(r);
