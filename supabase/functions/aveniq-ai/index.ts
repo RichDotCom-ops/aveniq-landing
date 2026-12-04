@@ -3,6 +3,8 @@ import postgres from "npm:postgres@3.4.4";
 
 const ALLOW = [
   "https://richdotcom-ops.github.io",
+  "https://marrow.team",
+  "https://www.marrow.team",
   "http://localhost:3000",
   "http://localhost:5173",
   "http://127.0.0.1:5500",

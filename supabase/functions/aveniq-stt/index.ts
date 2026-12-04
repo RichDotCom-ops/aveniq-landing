@@ -5,6 +5,8 @@ import postgres from "npm:postgres@3.4.4";
 // Limits: 8 clips a minute per IP, plus a daily cap per person and for everyone, so the key can't be drained.
 const ALLOW = [
   "https://richdotcom-ops.github.io",
+  "https://marrow.team",
+  "https://www.marrow.team",
   "http://localhost:3000",
   "http://localhost:5173",
   "http://127.0.0.1:5500",
