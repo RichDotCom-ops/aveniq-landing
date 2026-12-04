@@ -24,7 +24,8 @@ let chat={setActive(){},reset(){},addText(){},addVoice(){},setHistory(){},addEve
 const uid=(()=>{try{let u=localStorage.getItem('aq_uid');if(!u){u=AQ.rid(10);localStorage.setItem('aq_uid',u)}return u}catch{return AQ.rid(10)}})();
 const B64_RE=/^[A-Za-z0-9+/]+={0,2}$/;
 
-const link=(room,m)=>location.origin+location.pathname+'?live='+room+(m==='view'||m==='comment'?'&m='+m:'');
+// invite links go through join.html so pasted links preview as "Join my meeting on Marrow"
+const link=(room,m)=>location.origin+location.pathname.replace(/[^/]*$/,'')+'join.html?live='+room+(m==='view'||m==='comment'?'&m='+m:'');
 const count=()=>S?Math.max(1,S.peerCount):0;
 function status(t){AQ.setStatus(t)}
 
