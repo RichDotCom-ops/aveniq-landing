@@ -318,3 +318,5 @@ body:has(.mdl-back) .helpfab,body:has(.mdl-back) .helpbubble{display:none}
   :root:not([data-theme="light"]) #v-app.v-notes.ws-doc #notes{background:#18221b;color:#e3ede6;box-shadow:0 1px 2px rgba(0,0,0,.5),0 8px 30px rgba(0,0,0,.35)}
 }
 @media(min-width:901px){body:has(#v-app.view.on)>header .wrap{max-width:none;padding-left:24px;padding-right:24px}}
+/* logo: the "m" stays dark on the lime square in every theme */
+.brand-mark,.brand .mk{color:#0e2415!important}
