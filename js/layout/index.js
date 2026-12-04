@@ -20,6 +20,7 @@ function init(){
     b.append(s,t);b.onclick=()=>show(k);rail.appendChild(b);btns[k]=b;
   });
   function show(k){
+    if(cur!==k){ws.classList.remove('swap');void ws.offsetWidth;ws.classList.add('swap');clearTimeout(show.t);show.t=setTimeout(()=>ws.classList.remove('swap'),260)}
     cur=k;try{localStorage.setItem('aq_view',k)}catch(e){}
     app.classList.remove('v-notes','v-sketch','v-plan','v-all');app.classList.add('v-'+k);
     Object.keys(btns).forEach(x=>btns[x].classList.toggle('on',x===k));

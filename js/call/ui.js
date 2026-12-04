@@ -10,7 +10,9 @@ const P={
   float:'<rect x="3" y="4" width="18" height="16" rx="2"/><rect x="12" y="12" width="7" height="6" rx="1"/>',
   split:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M13 4v16"/>',
   full:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
-  end:'<path d="M3 12c5-4 13-4 18 0l-2 3-4-1.5v-2.5a10 10 0 00-6 0v2.5L5 15z"/>'
+  end:'<path d="M3 12c5-4 13-4 18 0l-2 3-4-1.5v-2.5a10 10 0 00-6 0v2.5L5 15z"/>',
+  min:'<path d="M6 15l6-6 6 6"/>',
+  max:'<path d="M6 9l6 6 6-6"/>'
 };
 const ico=n=>`<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#"/>${P[n]}</svg>`.replace('<use href="#"/>','');
 export function createUI(AQ,api){
@@ -30,12 +32,45 @@ export function createUI(AQ,api){
   const chb=el('button','cm');chb.type='button';chb.title='Open the chat';chb.setAttribute('aria-label','Chat');chb.innerHTML='<svg class="i"><use href="#i-chat"/></svg><span>Chat</span>';
   chb.onclick=()=>{const b=document.getElementById('chat-btn');if(b)b.click()};
   tools.append(ccb,sumb,chb);
+  // collapse: shrink the meeting to a small bar so the document gets the whole screen (the call keeps going)
+  let mini=false;try{mini=sessionStorage.getItem('aq_callmini')==='1'}catch{}
+  const minb=el('button','cm cmin');minb.type='button';
+  const setMini=on=>{mini=on;try{sessionStorage.setItem('aq_callmini',on?'1':'0')}catch{}
+apply()};
+  minb.onclick=e=>{e.stopPropagation();setMini(!mini)};
+  modes.append(minb);
   head.append(title,tools,modes);
+  // tap the collapsed bar's title to open it again
+  title.style.cursor='pointer';title.onclick=()=>{if(mini)setMini(false)};
+  // resize: drag the panel's edge (side-by-side: left edge sets its width; floating: right edge)
+  const grip=el('div','call-grip');grip.setAttribute('role','separator');grip.setAttribute('aria-orientation','vertical');grip.setAttribute('aria-label','Resize the meeting panel');grip.tabIndex=0;grip.title='Drag to resize';
+  const W_KEY='aq_callw',FW_KEY='aq_callfw';
+  const clampW=w=>Math.round(Math.max(300,Math.min(w,window.innerWidth*.7)));
+  const clampF=w=>Math.round(Math.max(280,Math.min(w,window.innerWidth-24)));
+  function setW(w,save){
+    if(mode==='split'){w=clampW(w);document.body.style.setProperty('--callw',w+'px');if(save)try{localStorage.setItem(W_KEY,w)}catch{}}
+    else if(mode==='float'){w=clampF(w);box.style.setProperty('--callfw',w+'px');if(save)try{localStorage.setItem(FW_KEY,w)}catch{}}
+  }
+  function loadW(){
+    let w=0,f=0;try{w=+localStorage.getItem(W_KEY)||0;f=+localStorage.getItem(FW_KEY)||0}catch{}
+    if(w)document.body.style.setProperty('--callw',clampW(w)+'px');else document.body.style.removeProperty('--callw');
+    if(f)box.style.setProperty('--callfw',clampF(f)+'px');
+  }
+  grip.addEventListener('pointerdown',e=>{
+    if(mode==='full'||mini)return;e.preventDefault();grip.setPointerCapture(e.pointerId);box.classList.add('resizing');
+    const r=box.getBoundingClientRect();
+    const move=ev=>setW(mode==='split'?window.innerWidth-ev.clientX:ev.clientX-r.left,false);
+    const up=ev=>{grip.removeEventListener('pointermove',move);grip.removeEventListener('pointerup',up);grip.removeEventListener('pointercancel',up);box.classList.remove('resizing');setW(box.getBoundingClientRect().width,true);window.dispatchEvent(new Event('resize'))};
+    grip.addEventListener('pointermove',move);grip.addEventListener('pointerup',up);grip.addEventListener('pointercancel',up);
+  });
+  grip.addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();const w=box.getBoundingClientRect().width,d=e.key==='ArrowLeft'?40:-40;setW(mode==='split'?w+d:w-d,true)});
+  grip.addEventListener('dblclick',()=>{try{localStorage.removeItem(mode==='split'?W_KEY:FW_KEY)}catch{}if(mode==='split')document.body.style.removeProperty('--callw');else box.style.removeProperty('--callfw')});
   const wide=()=>window.matchMedia('(min-width:901px)').matches;
   function setMode(m,fromFs){
     if(m==='split'&&!wide())m='full'; // phones have no room for two columns
     const wasFull=mode==='full';
     mode=m;try{sessionStorage.setItem(MODE_KEY,m)}catch{}
+    if(mini&&!fromFs){mini=false;try{sessionStorage.setItem('aq_callmini','0')}catch{}}
     apply();
     if(!fromFs){
       if(m==='full'&&box.requestFullscreen&&!document.fullscreenElement)box.requestFullscreen().catch(()=>{});
@@ -45,8 +80,12 @@ export function createUI(AQ,api){
   function apply(){
     const on=!box.hidden;
     box.classList.remove('m-float','m-split','m-full');box.classList.add('m-'+mode);
-    document.body.classList.toggle('call-split',on&&mode==='split');
-    document.body.classList.toggle('call-full',on&&mode==='full');
+    box.classList.toggle('mini',mini);
+    {minb.innerHTML=ico(mini?'max':'min');const tip=mini?'Expand the meeting panel':'Collapse the meeting panel';minb.title=tip;minb.setAttribute('aria-label',tip);minb.setAttribute('aria-expanded',mini?'false':'true')}
+    document.body.classList.toggle('call-split',on&&mode==='split'&&!mini);
+    document.body.classList.toggle('call-full',on&&mode==='full'&&!mini);
+    document.body.classList.toggle('call-mini',on&&mini);
+    if(on&&mini&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});
     Object.keys(mbtn).forEach(k=>{mbtn[k].classList.toggle('on',k===mode);mbtn[k].setAttribute('aria-pressed',k===mode?'true':'false')});
     mbtn.split.hidden=!wide();
   }
@@ -61,7 +100,8 @@ export function createUI(AQ,api){
   end.classList.add('end');
   if(!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia))share.hidden=true; // phones can't share their screen
   bar.append(mic,cam,share,end);const ccBox=el('div','call-cc');ccBox.setAttribute('aria-live','polite');ccBox.hidden=true;
-  box.append(head,grid,ccBox,bar);document.body.appendChild(box);
+  box.append(grip,head,grid,ccBox,bar);document.body.appendChild(box);
+  loadW();
   const tiles=new Map();
   // captions: one line per speaker, fading after a few seconds of quiet
   const capLines=new Map();let ccShow=false;
@@ -107,7 +147,7 @@ export function createUI(AQ,api){
   }
   function count(){title.textContent='Call · '+[...tiles.keys()].filter(k=>!String(k).endsWith('#s')).length}
   return {
-    open(){box.hidden=false;apply();if(mode==='full'&&box.requestFullscreen&&!document.fullscreenElement)box.requestFullscreen().catch(()=>{})},
+    open(){box.hidden=false;loadW();apply();if(mode==='full'&&!mini&&box.requestFullscreen&&!document.fullscreenElement)box.requestFullscreen().catch(()=>{})},
     close(){box.hidden=true;grid.textContent='';tiles.clear();count();apply();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})},
     isOpen:()=>!box.hidden,
     setCaption,clearCaptions,setCC,summaryBusy,offerSummary,

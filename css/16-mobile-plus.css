@@ -203,3 +203,30 @@
 @media(pointer:coarse){#cv-size button{min-width:36px;min-height:36px}.assign{min-height:34px;padding:4px 10px}.padd{min-height:40px}}
 #chat .chat-l:not(.act):empty::before{content:"Ask Morrow anything. Try \201Chey morrow, plan our week\201D or \201Cadd buy snacks to the notes\201D.";display:block;margin:28px 18px;color:var(--mut);font-size:14px;line-height:1.5;text-align:center}
 @media(pointer:coarse){#chat .chat-h .tab{min-height:36px;padding:0 12px}}
+/* meeting panel: collapse + resize */
+#call .call-grip{position:absolute;top:0;bottom:0;width:10px;z-index:6;cursor:ew-resize;touch-action:none;display:none}
+#call .call-grip::after{content:"";position:absolute;top:50%;left:3px;width:4px;height:44px;margin-top:-22px;border-radius:4px;background:rgba(255,255,255,.22);transition:background .15s}
+#call .call-grip:hover::after,#call .call-grip:focus-visible::after,#call.resizing .call-grip::after{background:#5fd38a}
+#call.m-split .call-grip{display:block;left:-3px}
+#call.m-float{width:var(--callfw,min(420px,calc(100vw - 24px)))}
+#call.m-float .call-grip{display:block;right:-3px}
+#call.resizing,body:has(#call.resizing){user-select:none}
+#call.resizing video{pointer-events:none}
+body.call-split{transition:padding-right .2s ease}
+body.call-split:has(#call.resizing){transition:none}
+#call .cmin{margin-left:2px}
+/* collapsed: a small bar; audio keeps playing */
+#call.mini{width:auto!important;max-width:calc(100vw - 24px);height:auto!important;top:auto!important;right:auto!important;left:16px!important;bottom:16px!important;border-radius:999px!important;box-shadow:0 10px 30px rgba(0,0,0,.35)!important;flex-direction:row!important;align-items:center;padding:4px 6px 4px 4px;inset:auto auto 16px 16px!important;z-index:84}
+#call.mini .call-g{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;opacity:0;pointer-events:none}
+#call.mini .call-cc,#call.mini .call-grip,#call.mini .call-h .call-m:not(:last-child),#call.mini .call-m .cm:not(.cmin),#call.mini .cb[title^="Camera"],#call.mini .cb[title^="Share"],#call.mini .tap{display:none!important}
+#call.mini .call-h{padding:0 4px 0 12px;border:0;background:none;gap:6px}
+#call.mini .call-h strong{font-size:13px;white-space:nowrap}
+#call.mini .call-b{padding:0;gap:6px;border:0;background:none}
+#call.mini .cb{width:40px;height:40px}
+@media(max-width:900px){#call.mini{left:10px!important;bottom:calc(84px + env(safe-area-inset-bottom,0px))!important;inset:auto auto calc(84px + env(safe-area-inset-bottom,0px)) 10px!important}}
+/* people are already shown in the call tiles; the pill would cover the toolbar in the narrower space */
+body.call-split #presence{display:none}
+/* smooth section switching */
+@keyframes wsIn{from{opacity:.35;transform:translateY(4px)}to{opacity:1;transform:none}}
+#v-app .ws.swap .z.act,#v-app .ws.swap>.z{animation:wsIn .2s ease}
+@media(prefers-reduced-motion:reduce){#v-app .ws.swap .z.act,#v-app .ws.swap>.z{animation:none}body.call-split{transition:none}}
