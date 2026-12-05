@@ -59,3 +59,11 @@
 #v-landing .demo-card video{display:block;width:100%;aspect-ratio:16/10;background:#f6f8f5;object-fit:cover}
 #v-landing .demo-card figcaption{padding:10px 14px;font-size:12px;font-weight:700;color:#536159}
 @media (max-width:760px){#v-landing .demo-art{min-height:0;margin-top:8px}#v-landing .demo-card{transform:none}}
+#v-landing .demo-vwrap{position:relative}
+#v-landing .demo-card video{aspect-ratio:16/9}
+#v-landing .demo-sound{position:absolute;right:12px;bottom:12px;border:0;border-radius:99px;padding:9px 14px;font:800 12px "DM Sans",sans-serif;color:#0e2415;background:#b6f36a;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
+#v-landing .demo-sound:hover{transform:translateY(-1px)}
+#v-landing .demo-card{max-width:640px}
+#v-landing .demo-art{display:block;width:100%}
+#v-landing .demo-card{width:100%;margin-inline:auto}
+@media (min-width:761px){#v-landing .hero.hero{max-width:1180px;grid-template-columns:1fr 1.2fr;gap:48px}}
