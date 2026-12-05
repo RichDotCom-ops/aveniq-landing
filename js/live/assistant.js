@@ -54,6 +54,7 @@ export function createAssistant(AQ,{solo,typing,post,people,myName,canEdit,recen
     busy=true;if(typing)typing(true);else AQ.toast('Marrow AI is on it…');
     try{
       const notes=(AQ.$('#notes')||{}).value||'';
+      window.mtrack&&window.mtrack('ai_ask');
       const payload=JSON.stringify({mode:'assist',now:nowLocal(),question:q,from:myName(),people:people(),notes:notes.slice(0,5000),plan:planText(),sketch:sketchText(),transcript:(AQ.hooks.callTranscript&&AQ.hooks.callTranscript())||'',chat:recent?recent():''});
       const url=AQ.cfg.stt.replace('aveniq-stt','aveniq-ai'),tok=await token();
       const go=async()=>{

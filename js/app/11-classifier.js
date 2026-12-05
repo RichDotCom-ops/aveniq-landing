@@ -25,6 +25,7 @@ var organizing=false;
 function organize(q,noai){
   var raw=$('#notes').value.trim(),shapes=objs.filter(function(o){return o&&o.l&&o.t!=='pen'&&o.t!=='arrow'});
   if(!raw&&!shapes.length){if(!q)toast('Add some notes or shapes first');return Promise.resolve()}
+  if(window.mtrack)mtrack('plan_made');
   var old={};(cur.plan?cur.plan.a:[]).forEach(function(x){if(x&&x.t)old[toStr(x.t).toLowerCase()]=!!x.done});
   function at(x,y){var b=null;shapes.forEach(function(s){var z=bb(s);var pad=24/vscale;if(x>=z[0]-pad&&x<=z[2]+pad&&y>=z[1]-pad&&y<=z[3]+pad)b=s});return b}
   var flows=[];objs.forEach(function(a){if(!a||a.t!=='arrow')return;var p=at(a.x,a.y),z=at(a.x2,a.y2);if(p&&z&&p!==z)flows.push(toStr(p.l)+' → '+toStr(z.l))});

@@ -26,7 +26,7 @@ $('#a-go').onclick=async function(){
   var lab=b.textContent;b.textContent='Please wait…';b.disabled=true;msg('');
   try{
     if(mode==='reset'){r=await sb.auth.updateUser({password:pw});if(!r.error){toast('Password updated');go('dash')}}
-    else if(mode==='signup'){r=await sb.auth.signUp({email:em,password:pw,options:{data:{name:$('#a-name').value.trim()},emailRedirectTo:location.origin+location.pathname}});if(!r.error&&!r.data.session){msg('Check your email to confirm your account, then log in.',1);b.disabled=false;b.textContent=lab;return}}
+    else if(mode==='signup'){r=await sb.auth.signUp({email:em,password:pw,options:{data:{name:$('#a-name').value.trim()},emailRedirectTo:location.origin+location.pathname}});if(!r.error&&window.mtrack)mtrack('signup');if(!r.error&&!r.data.session){msg('Check your email to confirm your account, then log in.',1);b.disabled=false;b.textContent=lab;return}}
     else r=await sb.auth.signInWithPassword({email:em,password:pw});
   }catch(e){r={error:{message:'Network problem. Try again.'}}}
   b.disabled=false;b.textContent=lab;

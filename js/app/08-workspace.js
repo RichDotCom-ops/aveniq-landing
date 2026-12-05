@@ -1,7 +1,7 @@
 "use strict";
 /* ---------- workspace ---------- */
 function blank(){return{id:null,title:'',notes:'',objs:[],plan:null,comments:[]}}
-function save(){cur.title=$('#title').value;cur.notes=$('#notes').value;cur.objs=objs;cur.upd=Date.now();sv('aq_draft',cur);tplShow()}
+function save(){cur.title=$('#title').value;cur.notes=$('#notes').value;if(window.mtrack&&cur.notes.trim().length>15)mtrack('notes_typed');cur.objs=objs;cur.upd=Date.now();sv('aq_draft',cur);tplShow()}
 function persist(){save();clearTimeout(persistT);if(me&&sb&&(cur.id||saving)){if(saving)pend=1;else queue()}if(H.changed)H.changed()}
 function changed(){persist();auto()}
 function auto(){if(!autoOn||view!=='app')return;clearTimeout(autoT);autoT=setTimeout(function(){organize(1)},2500)}

@@ -6,6 +6,7 @@ $('#fs').onclick=function(){isFs?exitFs():enterFs()};
 document.addEventListener('fullscreenchange',function(){if(!document.fullscreenElement&&isFs)exitFs()});
 
 function go(v,arg){
+  if(v==='app'&&window.mtrack)mtrack('app_open');
   stopRecording();if(isFs)exitFs();
   if((v==='dash'||v==='set')&&!me){v='auth';arg='login'}
   if(v!=='share'&&/[?&]s=/.test(location.search))try{history.replaceState(null,'',location.pathname)}catch(e){}
