@@ -111,3 +111,6 @@
 @keyframes s2wave{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
 @media(max-width:900px){#v-landing .s2-grid{grid-template-columns:1fr}#v-landing .s2-mid{transform:rotate(90deg);height:30px}}
 @media (prefers-reduced-motion: reduce){#v-landing .s2-grid.s2-js .s2-chat li,#v-landing .s2-grid.s2-js .s2-pop{opacity:1;transform:none}}
+#v-landing .ig-link{position:relative;z-index:1;display:inline-flex;align-items:center;gap:8px;margin-top:16px;padding:8px 14px;border-radius:99px;border:1px solid rgba(209,245,152,.35);color:#d9f2cf;font-size:13px;font-weight:700}
+#v-landing .ig-link:hover{background:rgba(209,245,152,.1);color:#fff}
+#v-landing .ig-link svg{width:16px;height:16px}
